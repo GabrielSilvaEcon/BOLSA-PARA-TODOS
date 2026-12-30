@@ -11,6 +11,7 @@ import 'efeitos_home.dart';
 import 'moedas_voando.dart';
 import 'pecas_ouro.dart' show barlow, escalaArte;
 import 'personagem/aro_vip.dart';
+import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
 import 'som.dart';
 import 'treino/alvos.dart';
@@ -82,8 +83,6 @@ class TopoJogador extends StatelessWidget {
 
   Widget _jogador() {
     final p = (eu['perfil'] as Map?) ?? const {}, cfg = personagemDe(p['personagem']), n = eu['nivel'] as Map?;
-    // sem fundo escolhido, o círculo fica azul-claro: o dourado se misturaria com o aro
-    final rosto = {...cfg, if (cfg['fundo'] == 'auto') 'fundo': 'ceu'};
     final nome = '${p['nome'] ?? p['usuario'] ?? ''}'.trim();
     Widget linha(String t, TextStyle e, {Key? key}) => FittedBox(fit: BoxFit.scaleDown, child: Text(t, key: key, maxLines: 1, style: e));
     return _toque(
@@ -93,12 +92,10 @@ class TopoJogador extends StatelessWidget {
           SizedBox(width: 5 * v),
           SizedBox.square(
             dimension: 190 * v,
+            // solto na frente do cenário, sem círculo; quem tem o Passe Premium continua com a borda dele em volta
             child: AroVip(
               de: cfg,
-              child: CustomPaint(
-                painter: _Aro(v),
-                child: Padding(padding: EdgeInsets.all(7 * v), child: ClipOval(child: Transform.scale(scale: 1.16, child: PersonagemFigura(cfg: rosto, tamanho: 176 * v, busto: true)))),
-              ),
+              child: OverflowBox(maxWidth: 230 * v, maxHeight: 230 * v, child: PersonagemFigura(cfg: cfg, tamanho: (temVip(cfg) ? 172 : 222) * v, cabe: true)),
             ),
           ),
           SizedBox(width: 24 * v),
@@ -171,18 +168,26 @@ class _Mais extends CustomPainter {
 }
 
 /// O aro fino de ouro do rosto.
-class _Aro extends CustomPainter {
-  const _Aro(this.v);
-  final double v;
-  @override
-  void paint(Canvas c, Size s) {
-    final a = Offset.zero & s;
-    c.drawCircle(a.center, s.width / 2, _deg(a, const [Color(0xFFF2D693), Color(0xFFBE9450)]));
-    c.drawCircle(a.center, s.width / 2 - 4.5 * v, Paint()..color = const Color(0xFF0B1626));
-  }
+/// O cenário que a pessoa escolheu no perfil, atrás de todo o topo da tela inicial. Escurece para o lado do nome e some embaixo, na sala.
+class CenarioTopo extends StatelessWidget {
+  const CenarioTopo({super.key, required this.eu});
+  final Map eu;
 
   @override
-  bool shouldRepaint(_Aro o) => o.v != v;
+  Widget build(BuildContext context) {
+    final p = (eu['perfil'] as Map?)?['personagem'];
+    if (eu['perfil'] == null) return const SizedBox.shrink(); // ainda chegando: não pisca o cenário de outra pessoa
+    return IgnorePointer(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, .72, 1]).createShader(r),
+        child: Stack(fit: StackFit.expand, children: [
+          MiniCenario(personagemDe(p)['cenario']!, rosto: const SizedBox.shrink()),
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00061C4D), Color(0x85061C4D), Color(0x99061C4D)], stops: [.08, .36, .75]))),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Valor em T\$ do cabeçalho. Quando sobe (lucro de partida), conta do valor antigo até o novo, brilha em verde e mostra "+T\$ X" subindo.
