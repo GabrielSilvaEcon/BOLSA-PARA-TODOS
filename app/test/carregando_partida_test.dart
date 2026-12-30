@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/partida.dart';
-import 'package:tickerhunters/personagem/aro_vip.dart' show ArteVip;
 import 'package:tickerhunters/portal.dart' show confrontoAtual;
 
 /// Servidor que demora: a partida fica no carregamento.
@@ -32,7 +31,7 @@ void main() {
 
   testWidgets('vindo do portal: o VS (você x adversário) continua enquanto o gráfico carrega, uma vez só', (t) async {
     confrontoAtual = {
-      'voce': {'nome': 'Hunter', 'avatar_img': 'pg:{"vip":"2026-12"}'},
+      'voce': {'nome': 'Hunter'},
       'adversarios': [
         {'nome': 'luana.swing'},
       ],
@@ -41,7 +40,6 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('carregando_vs')), findsOneWidget);
     expect(find.text('luana.swing'), findsOneWidget);
-    expect(find.byType(ArteVip), findsOneWidget);                                  // só quem tem o Premium leva a borda
     expect(find.text('PREPARANDO\nA PARTIDA'), findsOneWidget);
     expect(confrontoAtual, isNull);
     await t.pumpWidget(const SizedBox());

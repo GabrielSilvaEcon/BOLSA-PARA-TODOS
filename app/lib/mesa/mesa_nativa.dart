@@ -9,7 +9,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../avisos_batalha.dart';
-import '../personagem/aro_vip.dart';
 import 'boleta_dobravel.dart';
 import 'pulso_avatar.dart';
 import '../perfil.dart' show imagemAvatar;
@@ -655,15 +654,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             dimension: 74 * u,
             child: PulsoAvatar(
               resultado: aberto,
-              child: AroVip(
-                de: img,
-                rosto: .84,
-                furo: .97,
-                // só um fio de cor, para dizer de quem é o lado; quem tem o Premium mostra a borda dele
-                child: temVip(img)
-                    ? ClipOval(child: imagemAvatar(img))
-                    : DecoratedBox(position: DecorationPosition.foreground, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: aro, width: 1.5)), child: ClipOval(child: imagemAvatar(img))),
-              ),
+              // só um fio de cor, para dizer de quem é o lado
+              child: DecoratedBox(position: DecorationPosition.foreground, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: aro, width: 1.5)), child: ClipOval(child: imagemAvatar(img))),
             ),
           );
       Widget linha(String t, double alt, TextStyle e, {Key? key}) => SizedBox(height: alt * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, key: key, maxLines: 1, style: e.copyWith(fontSize: e.fontSize! * u, fontFeatures: const [FontFeature.tabularFigures()]))));

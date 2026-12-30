@@ -20,7 +20,7 @@ class _Api extends Api {
           'abas': [
             _aba('cabelo', [('short04', 0)]),
             _aba('corpo', [('masculino', 0), ('feminino', 0)]),
-            _aba('jaqueta', [('original', 0), ('rosa', 120)]),
+            _aba('jaqueta', [('original', 0), ('rosa', 120)])..['itens'].add({'id': 'ouro', 'nome': 'Jaqueta dourada', 'preco_tc': 900, 'liberado': false, 'disponivel': true, 'so_em': {'texto': 'Pass Premium', 'como': 'vem com o Pass Premium'}}),
             _aba('calca', [('original', 0)]),
             _aba('tenis', [('original', 0), ('ouro', 0)]),
           ]
@@ -45,6 +45,18 @@ void main() {
     expect(o[10], greaterThan(o[8] * 2), reason: 'tênis branco virou azul');
     expect(o.sublist(12, 16), arte.sublist(12, 16), reason: 'detalhe dourado');
     expect(o.sublist(16), [0, 0, 0, 0]);
+  });
+
+  test('a jaqueta do Passe brilha como metal: dourada, com reflexos, e o contorno preto continua', () {
+    const n = 150;
+    Uint8List pinta(List<int> ponto) => tingir((arte: Uint8List.fromList([for (var i = 0; i < n; i++) ...ponto]), mascara: Uint8List.fromList([for (var i = 0; i < n; i++) ...[255, 0, 0, 255]]), larg: 1, alt: n, largM: 1, altM: n, cores: [coresUniforme['jaqueta']!['ouro'], null, null]));
+    final o = pinta([36, 48, 84, 255]), verm = [for (var i = 0; i < n; i++) o[i * 4]]..sort();
+    for (var i = 0; i < n; i++) {
+      expect(o[i * 4] > o[i * 4 + 1] && o[i * 4 + 1] > o[i * 4 + 2], isTrue, reason: 'ponto $i é dourado');
+    }
+    expect(verm.last - verm.first, greaterThan(20), reason: 'tem reflexo');
+    final preto = pinta([4, 4, 6, 255]);
+    expect([for (var i = 0; i < n; i++) preto[i * 4]].reduce((a, b) => a > b ? a : b), lessThan(80));
   });
 
   test('no uniforme original é a própria arte; toda arte do corpo tem máscara', () {
@@ -101,6 +113,16 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('TIRAR'), findsOneWidget);
     expect(find.byKey(const Key('editor_salvar')), findsNothing, reason: 'não dá para salvar sem comprar');
+    await t.tap(find.text('TIRAR'));
+    await t.pump(const Duration(milliseconds: 400));
+    // a jaqueta do Passe: dá para experimentar, mas não há botão de comprar
+    expect(find.descendant(of: find.byKey(const ValueKey('opcao_jaqueta_ouro')), matching: find.text('Pass Premium')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('opcao_jaqueta_ouro')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const ValueKey('opcao_jaqueta_ouro')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('teste_exclusiva')), findsOneWidget);
+    expect(find.byKey(const Key('teste_comprar')), findsNothing);
     await t.tap(find.text('TIRAR'));
     await t.pump(const Duration(milliseconds: 400));
     await t.ensureVisible(find.byKey(const ValueKey('opcao_tenis_ouro')));

@@ -12,9 +12,15 @@ import 'personagem/personagem.dart' show personagemDe;
 
 part 'corpo_mulher.dart';
 
+/// O dourado da jaqueta do Passe Premium: em vez de uma cor só, [tingir] pinta com brilho de metal.
+const _ouroMetal = 0xF2B632;
+
+/// Do vinco ao reflexo: (claridade da arte, r, g, b).
+const _metal = [(0, 58, 28, 4), (150, 158, 92, 12), (256, 238, 172, 38), (330, 255, 214, 92), (430, 255, 246, 196)];
+
 /// As cores do uniforme (os mesmos ids do servidor, personagem.py). A cor que o app não conhece, ou "original", é a da arte.
 const coresUniforme = {
-  'jaqueta': {'vermelho': 0xC8283A, 'verde': 0x1B8A50, 'roxo': 0x7340B8, 'rosa': 0xE2558F, 'laranja': 0xE87420, 'turquesa': 0x18A3A8, 'preto': 0x33363F, 'branco': 0xEDEEF3},
+  'jaqueta': {'vermelho': 0xC8283A, 'verde': 0x1B8A50, 'roxo': 0x7340B8, 'rosa': 0xE2558F, 'laranja': 0xE87420, 'turquesa': 0x18A3A8, 'preto': 0x33363F, 'branco': 0xEDEEF3, 'ouro': 0xF2B632},
   'calca': {'marinho': 0x26407E, 'cinza': 0x7E8694, 'caqui': 0xA98C60, 'vinho': 0x7E2238, 'roxo': 0x54358A, 'verde': 0x4E6440, 'branco': 0xE6E3DA},
   'tenis': {'vermelho': 0xE2434B, 'azul': 0x4AA3F0, 'verde': 0x4CC47E, 'rosa': 0xF58CB8, 'laranja': 0xFF8A2B, 'ouro': 0xF6CB55, 'preto': 0x4A4E59},
 };
@@ -142,6 +148,19 @@ Uint8List tingir(Tinta t) {
         if (cor == null || m[j + k] < 4) continue;
         var w = m[j + k] * limpo ~/ 255;
         if (k < 2) w = w * (256 - rampa(luz, 92, 128)) >> 8;
+        if (k == 0 && cor == _ouroMetal) {
+          // reflexos largos em diagonal, como tecido metalizado, por cima do sombreado da arte
+          final onda = sin((x * .8 + y) * 6.2832 / 150), claro = luz * 256 / base[k], c = (claro * 1.02 + (onda > 0 ? 105 : 45) * onda * min(1, claro / 200)).clamp(0, 429); // o contorno preto continua preto
+          var q = 1;
+          while (c >= _metal[q].$1) {
+            q++;
+          }
+          final p = _metal[q - 1], n = _metal[q], f = (c - p.$1) / (n.$1 - p.$1);
+          r += ((p.$2 + (n.$2 - p.$2) * f).round() - r0) * w ~/ 256;
+          g += ((p.$3 + (n.$3 - p.$3) * f).round() - g0) * w ~/ 256;
+          b += ((p.$4 + (n.$4 - p.$4) * f).round() - b0) * w ~/ 256;
+          continue;
+        }
         final s = min(luz * 256 ~/ base[k], 320);
         r += (min(((cor >> 16) & 255) * s >> 8, 255) - r0) * w ~/ 256;
         g += (min(((cor >> 8) & 255) * s >> 8, 255) - g0) * w ~/ 256;

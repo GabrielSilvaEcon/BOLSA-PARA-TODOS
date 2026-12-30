@@ -9,7 +9,6 @@ import 'cena_arte.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'pecas_ouro.dart' show barlow;
 import 'perfil.dart' show imagemAvatar;
-import 'personagem/aro_vip.dart' show ArteVip, temVip;
 import 'portal.dart' show confrontoAtual, dicasCarregando;
 import 'vs.dart' show SimboloVs;
 
@@ -134,7 +133,7 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
 /// Onde está a ponta da luz verde, em pontos da arte.
 double _ponta(double p) => 140 + 910 * p;
 
-/// Você x adversário no alto: rosto, faixa com o nome, e a borda do Passe para quem tem. Desenhado em 1189 x 202.
+/// Você x adversário no alto: rosto e faixa com o nome. Desenhado em 1189 x 202.
 class _Confronto extends StatelessWidget {
   const _Confronto(this.c);
   final Map<String, dynamic> c;
@@ -171,10 +170,7 @@ class _Confronto extends StatelessWidget {
               child: const SizedBox.expand(),
             ),
             ClipOval(child: SizedBox.square(dimension: 168, child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox.square(dimension: 168, child: imagemAvatar(j['avatar_img']))))),
-            if (temVip(j['avatar_img']))
-              const OverflowBox(maxWidth: 230, maxHeight: 230, child: ArteVip(lado: 230))
-            else
-              const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.fromBorderSide(BorderSide(color: Color(0xFFEDB149), width: 11))), child: SizedBox.expand()),
+            const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.fromBorderSide(BorderSide(color: Color(0xFFEDB149), width: 11))), child: SizedBox.expand()),
           ]),
         ),
       ],

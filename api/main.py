@@ -1448,7 +1448,7 @@ def colecao_ver(q: Quem = Depends(quem)) -> dict:
     par = paralelo({"compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "pers": lambda: _pg_salvo(q), "saldo": lambda: TC.saldo(cid)})
     try:
         agora = datetime.now(timezone.utc)
-        out = CO.montar(TC.produtos(), TC.vigentes(par["compras"].get()), par["eq"].get(), par["pers"].get(), agora.astimezone(timezone(timedelta(hours=-3))).date(), agora, TC._de_iso)
+        out = CO.montar(TC.produtos(), _pecas_do_passe(cid, TC.vigentes(par["compras"].get())), par["eq"].get(), par["pers"].get(), agora.astimezone(timezone(timedelta(hours=-3))).date(), agora, TC._de_iso)
         return {**out, "saldo": int(par["saldo"].get() or 0)}
     except Exception as e:
         _erro(e, 503)
@@ -2035,19 +2035,14 @@ def _passe_somar(q: "Quem", pid: str, resultado: str) -> dict | None:
         return None
 
 
-def _vip_marcar(q: "Quem", doc: dict) -> str:
-    """O rosto do jogador para a tela do Pass (já com a borda, se tiver). Quem tem o Passe Premium da temporada ganha a borda exclusiva no avatar (marca "vip" no personagem). Se falhar, o passe continua valendo
-    e a próxima abertura da tela do Pass tenta de novo."""
-    try:
-        import perfis as PF
-        pf = PF.sanear(banco.perfil_jogador_ler(q.ator))
-        if doc["premium"] and pf.get("personagem") and pf["personagem"].get("vip") != doc["temp"]:
-            pf["personagem"]["vip"] = doc["temp"]
-            banco.perfil_jogador_gravar(q.ator, pf)
-        return _avatar_img(None, pf.get("personagem"))
-    except Exception as e:
-        banco.registrar_erro("api.passe_vip", e)
-        return ""
+def _pecas_do_passe(cid: str, vigentes: list[dict]) -> list[dict]:
+    """Os itens em vigor da pessoa, mais a jaqueta dourada se ela tem ou já teve o Passe Premium. Não é uma entrega à parte: acompanha o Trono de Ouro
+    (que o Premium dá para sempre e o reembolso tira). Quem comprou com TC, antes de o Trono existir, é reconhecido pelo livro de moedas."""
+    import passe_batalha as PS
+    c = next((c for c in vigentes if c["produto_id"] == PS.ITEM_PREMIUM), None)
+    if not c and cid:
+        c = next((x for x in banco._selecionar("tc_livro", {"chave": f"passe:{cid}:2026-12"}, None, limite=1) if x.get("tipo") == "debito" and x.get("estado") == "confirmada"), None)
+    return [*vigentes, {"produto_id": PS.JAQUETA, "criado_em": c.get("criado_em")}] if c else vigentes
 
 
 def _passe_ref(doc: dict, trilha: str, n: int) -> str:
@@ -2109,9 +2104,8 @@ def _passe_desenho(q: "Quem", doc: dict) -> dict:
 @app.get("/passe")
 def passe_tela(q: Quem = Depends(quem)) -> dict:
     doc = _passe_doc(q)
-    rosto = _vip_marcar(q, doc)
     import compras_play as CP
-    return {**_passe_desenho(q, doc), "avatar_img": rosto, "saldo_tc": TC.saldo(q.conta.get("id")), "venda": CP.aberta()}
+    return {**_passe_desenho(q, doc), "avatar_img": _avatar_img(None, _pg_salvo(q)), "saldo_tc": TC.saldo(q.conta.get("id")), "venda": CP.aberta()}
 
 
 class PasseResgateIn(BaseModel):
@@ -2178,7 +2172,7 @@ def _passe_liberar(q: "Quem") -> dict:
     c = TC.conceder_item(cid, PS.ITEM_PREMIUM, _passe_req(cid), "passe")
     if c and c["estado"] == "estornada":                    # tinha sido reembolsado e comprou de novo
         banco._atualizar("tc_compras", {"id": c["id"]}, {"estado": "confirmada"})
-    return {**_passe_desenho(q, doc), "avatar_img": _vip_marcar(q, doc)}
+    return {**_passe_desenho(q, doc), "avatar_img": _avatar_img(None, _pg_salvo(q))}
 
 
 def _passe_req(cid: str) -> str:
@@ -2187,18 +2181,18 @@ def _passe_req(cid: str) -> str:
 
 
 def _passe_tirar(email: str, cid: str, temp: str) -> None:
-    """Passe reembolsado na Google Play: fecha a trilha premium daquela temporada, tira a borda e, sem outro Passe pago, o item exclusivo."""
+    """Passe reembolsado na Google Play: fecha a trilha premium daquela temporada e, sem outro Passe pago, tira o Trono de Ouro e a jaqueta dourada."""
     import compras_play as CP
     import passe_batalha as PS
     doc = banco.sis_estado_ler(email, CHAVE_PASSE) or {}
     if doc.get("temp") == temp and doc.get("premium"):
         banco.sis_estado_gravar(email, CHAVE_PASSE, {**doc, "premium": False})
-    pf = banco.sis_estado_ler(email, "perfil_jogador") or {}
-    if (pf.get("personagem") or {}).get("vip") == temp:
-        pf["personagem"].pop("vip")
-        banco.sis_estado_gravar(email, "perfil_jogador", pf)
     if not any(x.get("produto") == CP.PASSE and x.get("estado") == "entregue" and x.get("temp") != temp for x in CP.minhas(email)):
         banco._atualizar("tc_compras", {"id": f"c_{_passe_req(cid)}"}, {"estado": "estornada"})
+        pf = banco.sis_estado_ler(email, "perfil_jogador") or {}
+        if (pf.get("personagem") or {}).get("jaqueta") == "ouro" and not any(c["produto_id"] == PS.JAQUETA for c in _pecas_do_passe(cid, TC.beneficios_ativos(cid))):
+            pf["personagem"]["jaqueta"] = "original"
+            banco.sis_estado_gravar(email, "perfil_jogador", pf)
 
 
 # ------------------------------------------------------------------ compras com dinheiro (compras_play.py)
@@ -2229,7 +2223,7 @@ def compras_confirmar(b: CompraPlayIn, q: Quem = Depends(quem)) -> dict:
         CG.anotar("compra_invalida")
         SEN.contar(q.email, "compra", {"produto": b.produto})
         raise HTTPException(400, str(e))
-    return {**r, "passe": {**_passe_desenho(q, _passe_doc(q)), "avatar_img": _vip_marcar(q, _passe_doc(q))}} if b.produto == CP.PASSE else r
+    return {**r, "passe": {**_passe_desenho(q, _passe_doc(q)), "avatar_img": _avatar_img(None, _pg_salvo(q))}} if b.produto == CP.PASSE else r
 
 
 # ------------------------------------------------------------------ avisos no celular com o jogo fechado (empurrar.py)
@@ -4358,7 +4352,7 @@ def _pg_compradas(q: "Quem") -> set:
     """Peças do personagem compradas na Loja: {"campo:peça"} (compras de itens "av_..." em vigor)."""
     try:
         out = set()
-        for c in TC.vigentes(TC.compras(q.conta.get("id"))):
+        for c in _pecas_do_passe(q.conta.get("id"), TC.vigentes(TC.compras(q.conta.get("id")))):
             ef = (TC.produto(c["produto_id"]) or {}).get("efeito") or {}
             if ef.get("kind") == "avatar":
                 out.add(f"{ef['campo']}:{ef['peca']}")
@@ -4398,9 +4392,6 @@ def perfil_personagem_salvar(b: PersonagemCfg, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, str(e))
     try:
         atual = PF.sanear(banco.perfil_jogador_ler(q.ator))
-        ps = _passe_doc(q)                                   # a borda do Premium vem do passe, nunca do que o editor mandou
-        if ps["premium"]:
-            cfg["vip"] = ps["temp"]
         atual["personagem"] = cfg
         atual["atualizado"] = PG.agora_iso()
         banco.perfil_jogador_gravar(q.ator, atual)

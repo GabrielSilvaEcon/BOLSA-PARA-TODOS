@@ -188,18 +188,19 @@ def _itens_avatar() -> list[dict]:
                 rar = "lendario" if p["preco_tc"] >= 450 else "epico" if p["preco_tc"] >= 220 else "raro" if p["preco_tc"] >= 80 else "comum"
                 out.append(_item(f"av_{campo}_{p['id']}", "avatar", p["nome"], f"Item para o seu avatar ({nome_cat}).", rar, p["preco_tc"],
                                  RARIDADES[rar]["cor"], {"campo": campo, "peca": p["id"]}))
-                out[-1]["so_liga"] = p.get("so_liga")
+                out[-1].update(so_liga=p.get("so_liga"), so_em=p.get("so_em"))
     return out
 
 
 ITENS_AVATAR = _itens_avatar()
 ITENS_LIGA = [i for i in ITENS_AVATAR if i["so_liga"]]       # só se ganham no caminho da liga: não se vendem nem saem de cofre ou do Passe
-ITENS_AVATAR = [i for i in ITENS_AVATAR if not i["so_liga"]]
+ITENS_PASSE = [i for i in ITENS_AVATAR if i["so_em"]]        # a jaqueta dourada: só de quem tem ou já teve o Pass Premium
+ITENS_AVATAR = [i for i in ITENS_AVATAR if not i["so_liga"] and not i["so_em"]]
 # Tema visual e moldura saíram do jogo (decisão do dono): continuam no código para quem já tem, mas não são vendidos.
 RETIRADOS = {"tema", "moldura"}
 ITENS = [i for i in ITENS if i["efeito"]["kind"] not in RETIRADOS]
 ITENS_SAZONAIS = [i for i in ITENS_SAZONAIS if i["efeito"]["kind"] not in RETIRADOS]
-TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR + ITENS_LIGA
+TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR + ITENS_LIGA + ITENS_PASSE
 POR_ID = {i["id"]: i for i in TODOS}
 
 

@@ -52,7 +52,6 @@ Map<String, String> personagemDe(Object? x) {
       final v = x[k];
       if (v is String && v.isNotEmpty) m[k] = v;
     }
-    if (x['vip'] is String) m['vip'] = x['vip'] as String; // borda do Passe Premium (aro_vip.dart)
   }
   return m;
 }

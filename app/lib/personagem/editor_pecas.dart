@@ -637,7 +637,9 @@ class BarraTeste extends StatelessWidget {
           SizedBox(width: 24 * u),
           Expanded(
             flex: 7,
-            child: item['so_liga'] != null
+            child: item['so_em'] is Map
+                ? Text('Não se vende sozinho: ${(item['so_em'] as Map)['como']}.', key: const Key('teste_exclusiva'), textAlign: TextAlign.center, style: rubik(33 * u))
+                : item['so_liga'] != null
                 ? Text(comoGanhaLiga(item['so_liga']), key: const Key('teste_liga'), textAlign: TextAlign.center, style: rubik(33 * u))
                 : Pressionavel(key: const Key('teste_comprar'), aoTocar: aoComprar, child: BotaoVerde('COMPRAR · ${item['preco_tc']} TC', u: u)),
           ),

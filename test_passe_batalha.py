@@ -159,21 +159,50 @@ def test_50_niveis_com_o_melhor_no_fim():
     assert len(itens) == len(set(itens)) == 8
 
 
-def test_premium_da_a_borda_e_so_o_servidor_marca(cli):
-    import banco
-    import perfis as PF
+def _veste(cli, cor="ouro"):
     import personagem as PG
+    return cli.post("/perfil/personagem", json={"personagem": {**PG.PADRAO, "jaqueta": cor}})
+
+
+def _na_colecao(cli):
+    return next(i for a in cli.get("/colecao").json()["abas"] for g in a["grupos"] for i in g["itens"] if i["id"] == P.JAQUETA)
+
+
+def test_jaqueta_dourada_e_de_quem_tem_ou_ja_teve_o_premium(cli):
+    """Não se vende nem sai de cofre. Vem com o Premium e continua nas outras temporadas; o reembolso tira, também do corpo."""
+    import api.main as API
+    import banco
+    import loja_catalogo as LC
+    import tickercoins as TC
     from test_api import EU
-    vip = lambda: (PF.sanear(banco.sis_estado_ler(EU, "perfil_jogador")).get("personagem") or {}).get("vip")
-    t = PG.temporada()
-    assert t == cli.get("/passe").json()["temp"]
-    r = cli.post("/perfil/personagem", json={"personagem": {**PG.PADRAO, "vip": t}})
-    assert r.status_code == 200 and "vip" not in r.json()["personagem"] and vip() is None      # ninguém se dá a borda pelo editor
-    banco.sis_estado_gravar(EU, "passe_batalha", {**P.vazio(t), "premium": True})
-    assert '"vip"' in cli.get("/passe").json()["avatar_img"]
-    assert vip() == t and '"vip"' in cli.get("/eu").json()["avatar_img"]
-    assert cli.post("/perfil/personagem", json={"personagem": {**PG.PADRAO, "pele": "pele5"}}).json()["personagem"]["vip"] == t   # editar não tira
-    assert "vip" not in PG.normalizar({**PG.PADRAO, "vip": "2020-01"})                         # temporada passada: a borda some
+    conta = banco.sis_conta_por_email(EU)
+    cid = conta["id"]
+    TC.creditar(cid, 5000, "teste", "teste", "jaqueta:ini")
+    assert P.JAQUETA not in {i["id"] for i in LC.ITENS_AVATAR} | {i["id"] for i in cli.get("/loja").json()["itens"]} and not TC.pode_comprar(cid, P.JAQUETA)[0]
+    assert _veste(cli).status_code == 400 and "Pass Premium" in _veste(cli).json()["detail"]
+    assert not _na_colecao(cli)["tem"] and _na_colecao(cli)["so_em"]["texto"] == "Pass Premium"
+    q = API.Quem(conta=conta, email=EU, token="t")
+    temp = API._passe_doc(q)["temp"]
+    API._passe_liberar(q)
+    assert _na_colecao(cli)["tem"] and _veste(cli).status_code == 200
+    banco.sis_estado_gravar(EU, API.CHAVE_PASSE, P.vazio("2020-01"))                              # virou a temporada
+    assert _veste(cli, "original").status_code == 200 and _veste(cli).status_code == 200
+    assert '"vip"' not in cli.get("/passe").json()["avatar_img"]                                  # a borda roxa saiu do jogo
+    API._passe_tirar(EU, cid, temp)
+    assert '"jaqueta": "ouro"' not in cli.get("/eu").json()["avatar_img"].replace('":"', '": "') and _veste(cli).status_code == 400 and not _na_colecao(cli)["tem"]
+
+
+def test_jaqueta_dourada_de_quem_comprou_o_premium_com_tc(cli):
+    """Nos primeiros dias o Premium se comprava com TC e ainda não dava o Trono: essas pessoas também já tiveram o Passe."""
+    import banco
+    import tickercoins as TC
+    from test_api import EU
+    cid = banco.sis_conta_por_email(EU)["id"]
+    TC.creditar(cid, 5000, "teste", "teste", "jaqueta:ini")
+    TC.creditar(cid, 10, "passe", "Ticker Pass", f"passe:{cid}:2026-12:g3")                       # só ganhou prêmio do Passe grátis
+    assert _veste(cli).status_code == 400
+    TC.debitar(cid, 300, "loja", "Passe Premium 2026-12", f"passe:{cid}:2026-12", "2026-12")
+    assert _na_colecao(cli)["tem"] and _veste(cli).status_code == 200
 
 
 def _mostrado(cli):

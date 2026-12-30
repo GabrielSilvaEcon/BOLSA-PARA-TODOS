@@ -1,4 +1,4 @@
-import 'dart:convert' show jsonDecode;
+import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
@@ -14,6 +14,7 @@ import 'compras.dart';
 import 'comemoracao.dart' show ComemoracaoCapa, verComemoracao;
 import 'confete.dart';
 import 'confirmacao.dart' show mostrarRecado;
+import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'previa_item.dart';
 import 'mesa_pecas.dart' show Confere;
@@ -21,9 +22,7 @@ import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'passe_pecas.dart';
 import 'pecas_ouro.dart' show BotaoOuro, barlow, cinzaLetra, janelaOuro, larguraMaxArte;
-import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
-import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart' show MiniCenario;
 import 'protecao.dart' show Protecao;
 import 'responsavel_tela.dart' show abrirResponsavel;
@@ -136,9 +135,9 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
         (c, u) => [
               TextoOuro('PASSE PREMIUM', tam: 96 * u),
               SizedBox(height: 100 * u),
-              // o que só quem ativa tem: a borda no rosto e o Trono de Ouro (toque para ver inteiro)
+              // o que só quem ativa tem: a jaqueta dourada e o Trono de Ouro (toque para ver inteiro)
               Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                _rostoVip(400 * u),
+                SizedBox(width: 400 * u, height: 520 * u, child: _comJaqueta()),
                 SizedBox(width: 90 * u),
                 Semantics(
                   button: true,
@@ -160,7 +159,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               SizedBox(height: 60 * u),
               Text('Comemoração Trono de Ouro: na hora e sua para sempre', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
               SizedBox(height: 22 * u),
-              Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
+              Text('Jaqueta dourada exclusiva: na hora e sua para sempre', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
               SizedBox(height: 34 * u),
               Text('Abre a pista premium. Você ganha exatamente os prêmios que estão à mostra, cada um ao chegar no nível dele. Nada é sorteado.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
               SizedBox(height: 34 * u),
@@ -235,12 +234,16 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     }
   }
 
-  Widget _rostoVip(double tam) => SizedBox.square(
-        dimension: tam,
-        child: AroVip(de: const {'vip': '1'}, furo: .97, child: ClipOval(child: ColoredBox(color: const Color(0xFF7CC8F5), child: imagemAvatar(_d?['avatar_img'])))),
+  /// A pessoa com a jaqueta dourada, que só quem tem ou já teve o Passe pode usar.
+  Widget _comJaqueta() => FittedBox(
+        child: SizedBox(
+          width: posesDanca[1].larg,
+          height: posesDanca[1].alt + 70, // a cabeça passa um pouco por cima da arte da pose
+          child: Align(alignment: Alignment.bottomCenter, child: SizedBox(width: posesDanca[1].larg, height: posesDanca[1].alt, child: CorpoDanca(1, key: const Key('passe_jaqueta'), avatar: 'pg:${jsonEncode({...?_personagem, 'jaqueta': 'ouro'})}'))),
+        ),
       );
 
-  /// A comemoração de quem ativou: o rosto já com a borda exclusiva, raios e confete, com o que acabou de abrir.
+  /// A comemoração de quem ativou: a pessoa com a jaqueta dourada, raios e confete, com o que acabou de abrir.
   Future<void> _festa() {
     final prontos = [for (final l in (_d!['linhas'] as List).cast<Map>()) if ((l['p'] as Map)['pode'] == true) l].length;
     return showGeneralDialog<void>(
@@ -258,7 +261,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               dimension: 300,
               child: Stack(alignment: Alignment.center, children: [
                 Positioned.fill(child: _efeito(RaiosLuz(_luz))),
-                Salta(child: Flutua(altura: 8, child: _rostoVip(180))),
+                Salta(child: Flutua(altura: 8, child: SizedBox(height: 280, child: _comJaqueta()))),
                 SizedBox.square(dimension: 270, child: _efeito(Brilhos(_luz, quantos: 12, tam: 16))),
               ]),
             ),
@@ -266,7 +269,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 30),
-              child: Text('O Trono de Ouro já está em Minha Coleção, na aba Batalha.\n${prontos == 0 ? 'Jogue e ganhe os prêmios dos dois lados.' : prontos == 1 ? '1 prêmio premium já está esperando você.' : '$prontos prêmios premium já estão esperando você.'}',
+              child: Text('A Jaqueta dourada e o Trono de Ouro já estão em Minha Coleção.\n${prontos == 0 ? 'Jogue e ganhe os prêmios dos dois lados.' : prontos == 1 ? '1 prêmio premium já está esperando você.' : '$prontos prêmios premium já estão esperando você.'}',
                   textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(height: 22),

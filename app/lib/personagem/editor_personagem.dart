@@ -433,7 +433,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
       key: ValueKey('opcao_${campo}_$id'),
       u: u,
       nome: '${it['nome']}',
-      preco: _livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
+      preco: _livre(it) ? null : it['so_em'] is Map ? '${(it['so_em'] as Map)['texto']}' : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
       escolhido: _cfg[campo] == id,
       aoTocar: () => _escolher(campo, id),
       child: PecaSozinha(campo, id, cfg: _cfg, disco: true),
