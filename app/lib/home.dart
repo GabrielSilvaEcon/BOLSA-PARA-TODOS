@@ -243,8 +243,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     }
   }
 
-  Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};
-
   /// Home ainda chegando: os mesmos blocos em cinza, no lugar de um giro no vazio.
   Widget _esqueleto() => const Column(children: [
         Esqueleto(altura: 58, raio: 18),
