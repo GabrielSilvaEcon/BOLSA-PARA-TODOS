@@ -1,5 +1,6 @@
 // Editor do personagem (criação no primeiro acesso e "Editar avatar" no perfil), nas medidas da arte aprovada (largura 1125): o rosto
 // no medalhão, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show mapEquals;
@@ -19,11 +20,14 @@ import 'comprar_peca.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
 import '../toque.dart';
+import '../corpo_inteiro.dart' show CorpoDanca, posesDanca;
+import '../uniforme.dart' show coresUniforme;
 
 /// Uma categoria do editor: as cores (bolinhas) em cima e as peças (cartões) embaixo. Os nomes dos campos são os do servidor.
 typedef _Aba = ({String id, String nome, String? cor, List<String> pecas});
 const List<_Aba> _abasTela = [
   (id: 'cabelo', nome: 'CABELO', cor: 'cor_cabelo', pecas: ['cabelo']),
+  (id: 'uniforme', nome: 'CORPO', cor: null, pecas: ['corpo', 'jaqueta', 'calca', 'tenis']),
   (id: 'pele', nome: 'PELE', cor: 'pele', pecas: ['detalhe']),
   (id: 'fundo', nome: 'FUNDO', cor: null, pecas: ['fundo']),
   (id: 'olhos', nome: 'OLHOS', cor: null, pecas: ['olhos']),
@@ -33,10 +37,10 @@ const List<_Aba> _abasTela = [
   (id: 'acessorios', nome: 'ACESSÓRIOS', cor: null, pecas: ['chapeu', 'brinco', 'piercing']),
   (id: 'sobrancelhas', nome: 'SOBRANCELHAS', cor: null, pecas: ['sobrancelhas']),
 ];
-const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING'};
+const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING', 'corpo': 'CORPO', 'jaqueta': 'JAQUETA', 'calca': 'CALÇA', 'tenis': 'TÊNIS'};
 
 /// O que dá para mexer no primeiro avatar.
-const _noKit = {'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
+const _noKit = {'corpo', 'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
 
 class EditorPersonagem extends StatefulWidget {
   const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1, this.kit, this.inicial});
@@ -176,7 +180,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _sortear() {
     final r = Random(), novo = {..._cfg};
     _itens.forEach((campo, itens) {
-      if (campo == 'fundo' || campo == 'cenario') return; // sorteia o rosto, não o que fica atrás dele
+      if (campo == 'fundo' || campo == 'cenario' || campo == 'corpo' || coresUniforme.containsKey(campo)) return; // sorteia só o rosto
       final livres = [for (final i in itens) if (_livre(i)) '${i['id']}'];
       if (livres.isEmpty || !novo.containsKey(campo)) return;
       novo[campo] = livres.contains('nenhum') && r.nextDouble() < .6 ? 'nenhum' : livres[r.nextInt(livres.length)];
@@ -278,9 +282,19 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
       );
 
   // ---- o palco: medalhão com o rosto e o botão Sortear (`v` = unidade da arte, menor quando o palco encolhe)
+  static const _corpoPalco = 610 / 922;
   Widget _palco(double v) => ClipRect(
         child: Stack(alignment: Alignment.topCenter, children: [
             Positioned.fill(child: CenarioPerfil(_cfg['cenario']!, desenho: (calmo) => FundoPalco(v, calmo: calmo))),
+            if (_aba == 'uniforme')
+              // de corpo inteiro, para ver a roupa
+              Positioned(
+                bottom: 22 * v,
+                width: posesDanca[1].larg * _corpoPalco * v,
+                height: posesDanca[1].alt * _corpoPalco * v,
+                child: CorpoDanca(1, key: const Key('editor_corpo'), avatar: 'pg:${jsonEncode(_cfg)}'),
+              )
+            else
             Positioned(
               top: (526 - 257 - 197) * v,
               width: 514 * v,
@@ -299,7 +313,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                 ),
               ),
             ),
-            Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
+            if (_aba != 'uniforme') Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
             if ((_itens['cenario'] ?? const []).isNotEmpty)
               Positioned(
                 right: 60 * v,

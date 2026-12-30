@@ -11,6 +11,7 @@ import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
 import 'comemoracao.dart' show ComemoracaoCapa;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
+import 'uniforme.dart' show coresUniforme;
 import 'visual_batalha.dart';
 
 /// O nome sem o tipo na frente: a linha de baixo da placa já diz o que é.
@@ -38,6 +39,7 @@ String tipoDoItem(Map it) => switch (it['kind']) {
           'boca' => 'Boca do avatar',
           'sobrancelhas' => 'Sobrancelhas do avatar',
           'fundo' => 'Fundo do avatar',
+          'jaqueta' || 'calca' || 'tenis' => 'Uniforme do jogador',
           _ => 'Peça do avatar',
         },
       'combo' => switch (itensDoCombo(it).where((i) => i['tem'] != true).length) { 1 => '1 item', final n => '$n itens por um preço só' },
@@ -96,6 +98,10 @@ class ItemPalco extends StatelessWidget {
     if (p['tipo'] == 'golpe') return _em(u, 60, 10, 800, 720, GolpeCapa('${p['golpe']}', cfg: cfg));
     if (_quadroDe(p, cfg, rosto: vestido ? null : const SizedBox.shrink()) case final arte?) return _em(u, 69, 187, 781, 490, _quadro(u, arte));
     if (p['tipo'] == 'avatar' && !vestido) return _em(u, 154, 130, 610, 610, PecaSozinha('${p['campo']}', '${p['peca']}', cfg: cfg, disco: true));
+    if (coresUniforme.containsKey(p['campo'])) {
+      final d = posesDanca[1], k = 800 / d.alt;
+      return _em(u, 459 - d.larg * k / 2, 45, d.larg * k, 800, CorpoDanca(1, avatar: 'pg:${jsonEncode({...cfg, '${p['campo']}': '${p['peca']}'})}'));
+    }
     // o chapéu taparia o cabelo e o brinco
     if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) 'chapeu': 'nenhum', '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u, cabe: true, disco: p['campo'] == 'fundo'));
     return _em(u, 199, 187, 520, 490, FittedBox(alignment: Alignment.bottomCenter, child: PreviaItem(p.cast<String, dynamic>(), tamanho: null)));

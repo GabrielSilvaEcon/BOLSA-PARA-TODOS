@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'personagem/personagem.dart';
+import 'uniforme.dart';
 
 part 'corpo_quadros.dart';
 
@@ -64,10 +66,10 @@ class CorpoErguido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
-        final w = z.maxWidth, lado = .208 * w / .2896;
+        final w = z.maxWidth, k = w / 560, ela = corpoEla('liga/corpo_ergue', avatar), rosto = ela?.rosto ?? const Offset(279.8, 92.4), lado = (ela?.raio ?? 116.5) * k / .2896;
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned(left: .4996 * w - .477 * lado, top: .165 * w - .508 * lado, width: lado, height: lado, child: _rostoCorpo(avatar, Movimento.festa._expressao)),
-          const Positioned.fill(child: Image(image: AssetImage('assets/liga/corpo_ergue.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          Positioned(left: rosto.dx * k - .477 * lado, top: rosto.dy * k - .508 * lado, width: lado, height: lado, child: _rostoCorpo(avatar, Movimento.festa._expressao)),
+          camadaCorpo('liga/corpo_ergue', avatar, const Rect.fromLTWH(0, 0, 560, 833), k),
         ]);
       });
 }
@@ -95,16 +97,16 @@ class CorpoDanca extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
-        final p = posesDanca[n], k = z.maxWidth / p.larg, lado = PoseDanca.raio * k / .2896;
+        final p = posesDanca[n], arte = 'resultado/danca${n + 1}', ela = corpoEla(arte, avatar), rosto = ela?.rosto ?? p.rosto, k = z.maxWidth / p.larg, lado = (ela?.raio ?? PoseDanca.raio) * k / .2896;
         return Stack(clipBehavior: Clip.none, children: [
           Positioned(
-            left: p.rosto.dx * k - .477 * lado,
-            top: p.rosto.dy * k - .508 * lado,
+            left: rosto.dx * k - .477 * lado,
+            top: rosto.dy * k - .508 * lado,
             width: lado,
             height: lado,
             child: Transform.rotate(angle: p.giro, alignment: const Alignment(-.046, .016), child: _rostoCorpo(avatar, n == 3 ? const {'boca': 'variant22', 'olhos': 'variant22'} : Movimento.festa._expressao)),
           ),
-          Positioned.fill(child: Image(image: AssetImage('assets/resultado/danca${n + 1}.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          camadaCorpo(arte, avatar, Rect.fromLTWH(0, 0, p.larg, p.alt), k),
         ]);
       });
 }
@@ -124,7 +126,7 @@ class CorpoTrono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
-        final k = z.maxWidth / 1024, r = rostos[n], b = _corpos[n], lado = raio * k / .2896;
+        final arte = 'resultado/trono_corpo${n + 1}', k = z.maxWidth / 1024, r = corpoEla(arte, avatar)?.rosto ?? rostos[n], lado = raio * k / .2896;
         const larg = raio * 2.3, alt = larg * 145 / 460;
         return Stack(clipBehavior: Clip.none, children: [
           Positioned(
@@ -135,8 +137,7 @@ class CorpoTrono extends StatelessWidget {
             child: Transform.rotate(
                 angle: balanco, alignment: const Alignment(-.046, .5), child: _rostoCorpo(avatar, n == 0 ? Movimento.festa._expressao : const {'boca': 'variant02', 'olhos': 'variant04'}, coroado: true)),
           ),
-          Positioned.fromRect(
-              rect: Rect.fromLTRB(b.left * k, b.top * k, b.right * k, b.bottom * k), child: Image.asset('assets/resultado/trono_corpo${n + 1}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          camadaCorpo(arte, avatar, _corpos[n], k),
           if (coroa > 0)
             Positioned(
               left: (r.dx - larg / 2) * k,
@@ -165,6 +166,9 @@ class CorpoInteiro extends StatefulWidget {
   final double escala;
   final bool parado;
 
+  /// A arte do movimento, já com o uniforme da pessoa (para carregar antes de a cena começar).
+  static ImageProvider arte(Movimento m, Object? avatar) => arteCorpo('resultado/${m._folha.arte}', avatar);
+
   static Size tamanho(Movimento m, double escala) => Size(m.medida * escala, m.medida * escala * m._folha.alt / m._folha.larg);
 
   /// Onde ficam os pés (meio dos tênis, chão) dentro do tamanho.
@@ -186,7 +190,7 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
 
   void _busca() {
     _st?.removeListener(_ouve);
-    _st = AssetImage('assets/resultado/${widget.movimento._folha.arte}.webp').resolve(createLocalImageConfiguration(context))..addListener(_ouve);
+    _st = arteCorpo('resultado/${widget.movimento._folha.arte}', widget.avatar).resolve(createLocalImageConfiguration(context))..addListener(_ouve);
   }
 
   @override
@@ -198,7 +202,7 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
   @override
   void didUpdateWidget(CorpoInteiro v) {
     super.didUpdateWidget(v);
-    if (v.movimento != widget.movimento) _busca();
+    if (v.movimento != widget.movimento || v.avatar != widget.avatar) _busca();
     if (v.movimento != widget.movimento || v.avatar != widget.avatar) _rosto = _monta();
   }
 
@@ -206,6 +210,21 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
   void dispose() {
     _st?.removeListener(_ouve);
     super.dispose();
+  }
+
+  Widget _dela(Movimento m, double s, double k, Widget rosto) {
+    final f = folhasEla['resultado/${m._folha.arte}']!, j = _jeitoDela(m, widget.parado ? const {Movimento.festa: .675, Movimento.triste: 1.5}[m] ?? 0 : s), lado = f.raio * k / .2896;
+    final r = f.rostos[j.quadro] + j.tronco - Offset(0, j.pulo) + (m == Movimento.triste ? Offset(0, j.tronco.dy * .4) : Offset.zero);
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: r.dx * k - .477 * lado,
+        top: r.dy * k - .508 * lado,
+        width: lado,
+        height: lado,
+        child: Opacity(opacity: _img == null ? 0 : 1, child: Transform.rotate(angle: j.giro, alignment: const Alignment(-.046, .4), child: rosto)),
+      ),
+      Positioned.fill(child: CustomPaint(painter: _PintorDela(_img, f, j, k))),
+    ]);
   }
 
   @override
@@ -218,6 +237,7 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
         valueListenable: widget.tempo,
         child: _rosto,
         builder: (_, s, rosto) {
+          if (ehEla(widget.avatar)) return _dela(m, s, w / m.medida, rosto!);
           final q = widget.parado ? m._parado : m._quadro(s), r = f.rosto, lado = r[q * 4 + 2] / .2896 * w;
           return Stack(clipBehavior: Clip.none, children: [
             Positioned(
@@ -225,13 +245,32 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
               top: r[q * 4 + 1] * w - .508 * lado,
               width: lado,
               height: lado,
-              child: Transform.rotate(angle: -r[q * 4 + 3] * pi / 180, alignment: const Alignment(-.046, .016), child: rosto),
+              // a cabeça espera o corpo: a roupa colorida leva um instante para ficar pronta
+              child: Opacity(opacity: _img == null ? 0 : 1, child: Transform.rotate(angle: -r[q * 4 + 3] * pi / 180, alignment: const Alignment(-.046, .016), child: rosto)),
             ),
             Positioned.fill(child: CustomPaint(painter: _PintorQuadro(_img, f, q))),
           ]);
         },
       ),
     );
+  }
+}
+
+/// O jeito do corpo feminino num instante: o quadro da folha, quanto o tronco andou a partir da cintura (em pontos da arte), o giro da cabeça e a altura do pulo.
+typedef _Jeito = ({int quadro, Offset tronco, double giro, double pulo});
+
+_Jeito _jeitoDela(Movimento m, double s) {
+  switch (m) {
+    case Movimento.pronto: // balança na guarda
+      final a = s * 2 * pi / 1.15;
+      return (quadro: 0, tronco: Offset(5 * sin(a / 2), 7 - 7 * cos(a)), giro: .02 * sin(a / 2), pulo: 0);
+    case Movimento.triste: // murcha uma vez e fica respirando
+      final cai = Curves.easeInOut.transform(((s - .25) / .8).clamp(0.0, 1.0));
+      return (quadro: 0, tronco: Offset(-7 * cai, 20 * cai + 3.5 * cai * sin(s * 1.9)), giro: -.17 * cai + .015 * cai * sin(s * 1.9), pulo: 0);
+    case Movimento.festa: // duas batidas na guarda, duas com o braço no alto; troca de pose sempre no agachar
+      const batida = .45;
+      final b = s / batida, n = b.floor() % 4, f = b - b.floor(), alto = n == 1 || n == 2, lado = b.floor().isEven ? 1.0 : -1.0, sobe = sin(pi * f);
+      return (quadro: alto ? 1 : 0, tronco: Offset(9 * lado * sobe, 20 * pow(1 - sobe, 3).toDouble()), giro: .05 * lado * sobe, pulo: (alto ? 34 : 9) * sobe);
   }
 }
 
@@ -249,4 +288,36 @@ class _PintorQuadro extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorQuadro o) => o.img != img || o.q != q || o.f != f;
+}
+
+/// O corpo feminino em três faixas: o tronco anda inteiro, as pernas esticam e inclinam junto, e os tênis ficam no chão.
+class _PintorDela extends CustomPainter {
+  const _PintorDela(this.img, this.f, this.j, this.k);
+  final ui.Image? img;
+  final FolhaEla f;
+  final _Jeito j;
+  final double k;
+
+  @override
+  void paint(Canvas c, Size z) {
+    if (img == null) return;
+    final w = f.onde.width, h = f.onde.height, x0 = j.quadro * w, y1 = f.cintura, y2 = f.tornozelo, d = j.tronco, tinta = Paint()..filterQuality = FilterQuality.medium;
+    void faixa(double de, double ate) => c.drawImageRect(img!, Rect.fromLTRB(x0 + .5, de, x0 + w - .5, ate), Rect.fromLTRB(.5, de, w - .5, ate), tinta);
+    c.save();
+    c.scale(k);
+    c.translate(f.onde.left, f.onde.top - j.pulo);
+    faixa(y2 - 1, h);
+    // y2 fica parado e y1 vai para y1 + d
+    final e = (y2 - y1 - d.dy) / (y2 - y1), i = -d.dx / (y2 - y1);
+    c.save();
+    c.transform(Float64List.fromList([1, 0, 0, 0, i, e, 0, 0, 0, 0, 1, 0, -i * y2, y2 - e * y2, 0, 1]));
+    faixa(y1 - 1, y2);
+    c.restore();
+    c.translate(d.dx, d.dy);
+    faixa(0, y1);
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PintorDela o) => o.img != img || o.j != j || o.k != k || o.f != f;
 }

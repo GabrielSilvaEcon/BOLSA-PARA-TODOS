@@ -150,14 +150,25 @@ CATALOGO: dict[str, dict] = {
     "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", NOMES_BRINCO[i], preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]
                + [_p("br_argolao", "Argolão", preco=80), _p("br_raio", "Raio", preco=80), _p("br_barras", "Alta e baixa", preco=120), _p("br_diamante", "Diamante", preco=250)]},
 }
+# Cores do uniforme (jaqueta com luvas, calça e tênis). Só a original é grátis (decisão do dono). O app pinta com as cores de app/lib/uniforme.dart.
+_TONS = {"jaqueta": ("Jaqueta", 120, (("vermelho", "vermelha"), ("verde", "verde"), ("roxo", "roxa"), ("rosa", "rosa"), ("laranja", "laranja"), ("turquesa", "turquesa"), ("preto", "preta"), ("branco", "branca"))),
+         "calca": ("Calça", 80, (("marinho", "azul-marinho"), ("cinza", "cinza"), ("caqui", "cáqui"), ("vinho", "vinho"), ("roxo", "roxa"), ("verde", "verde-musgo"), ("branco", "branca"))),
+         "tenis": ("Tênis", 80, (("vermelho", "vermelho"), ("azul", "azul"), ("verde", "verde"), ("rosa", "rosa"), ("laranja", "laranja"), ("ouro", "dourado"), ("preto", "preto")))}
+UNIFORME = tuple(_TONS)
+for _c, (_nome, _preco, _tons) in _TONS.items():
+    CATALOGO[_c] = {"nome": _nome, "pecas": [_p("original", "Original")] + [_p(i, f"{_nome} {n}", preco=_preco) for i, n in _tons]}
+# O corpo que aparece na busca, no resultado e nos golpes. Escolher é grátis: aparência de ninguém depende de pagar.
+CATALOGO["corpo"] = {"nome": "Corpo", "pecas": [_p("masculino", "Masculino"), _p("feminino", "Feminino")]}
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "fundo": FUNDOS}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
 ABAS = [("pele", "Pele"), ("fundo", "Fundo"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
-        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing"), ("cenario", "Cenário")]
+        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing"), ("cenario", "Cenário"),
+        ("corpo", "Corpo"), ("jaqueta", "Jaqueta"), ("calca", "Calça"), ("tenis", "Tênis")]
 
 PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
           "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum",
-          "barba": "nenhum", "fundo": "auto", "cenario": "alta"}
+          "barba": "nenhum", "fundo": "auto", "cenario": "alta",
+          "corpo": "masculino", "jaqueta": "original", "calca": "original", "tenis": "original"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 
@@ -261,6 +272,8 @@ def de_bot(nome: str) -> dict:
         out["detalhe"] = "nenhum"
     if rng.random() < 0.3:
         out["barba"] = rng.choice([i for i, p in _ids("barba").items() if p["preco_tc"] <= PRECO_BOT])
+    if out["cabelo"].startswith("long") and out["barba"] == "nenhum" and out["detalhe"] != "mustache":
+        out["corpo"] = "feminino"
     return out
 
 

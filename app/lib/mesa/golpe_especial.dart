@@ -12,6 +12,7 @@ import '../avisos_batalha.dart';
 import '../efeitos_home.dart';
 import '../personagem/personagem.dart';
 import '../som.dart';
+import '../uniforme.dart' show arteCorpo;
 import 'golpe_arte.dart';
 
 const _entra = 0.55, _carrega = 1.1, _solta = 2.3, _volta = 3.3; // segundos desde a ativação
@@ -94,6 +95,9 @@ class _GolpeEspecialState extends State<GolpeEspecial> with SingleTickerProvider
     _carregou = true;
     for (final n in artesDoGolpe(_golpe)) {
       precacheImage(AssetImage('assets/golpe/$n.webp'), context, onError: (_, __) {});
+    }
+    for (final p in posesGolpe) {
+      precacheImage(arteCorpo('golpe/pose${p.n}', widget.avatar), context, onError: (_, __) {});
     }
   }
 

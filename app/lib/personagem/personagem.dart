@@ -9,6 +9,8 @@ import '../idioma/pecas.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../uniforme.dart' show PecaUniforme, coresUniforme;
+
 /// A licença pede o nome de quem criou, o endereço dela e o aviso de que mudamos as peças.
 const creditoPersonagem = 'Personagens: estilo "Adventurer" de Lisa Wischofsky, via DiceBear, com alterações nossas. Licença CC BY 4.0: toque para ler.';
 final licencaPersonagem = Uri.parse('https://creativecommons.org/licenses/by/4.0/');
@@ -40,6 +42,7 @@ const personagemPadrao = <String, String>{
   'pele': 'pele3', 'cabelo': 'short04', 'cor_cabelo': 'castanho_esc', 'olhos': 'variant12', 'sobrancelhas': 'variant03', 'boca': 'variant23',
   'detalhe': 'nenhum', 'oculos': 'nenhum', 'brinco': 'nenhum', 'chapeu': 'nenhum', 'piercing': 'nenhum',
   'barba': 'nenhum', 'fundo': 'auto', 'cenario': 'alta',
+  'corpo': 'masculino', 'jaqueta': 'original', 'calca': 'original', 'tenis': 'original',
 };
 
 Map<String, String> personagemDe(Object? x) {
@@ -208,6 +211,7 @@ class PecaSozinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (campo == 'corpo' || coresUniforme.containsKey(campo)) return PecaUniforme(campo, id, corpo: cfg['corpo']);
     if (campo == 'fundo') {
       return FractionallySizedBox(
         widthFactor: .86,

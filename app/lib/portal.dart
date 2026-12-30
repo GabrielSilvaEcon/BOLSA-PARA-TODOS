@@ -12,6 +12,7 @@ import 'som.dart';
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'mesa_trade.dart' show TrocaPlano;
 import 'busca_cena.dart';
+import 'corpo_inteiro.dart' show CorpoInteiro, Movimento;
 import 'efeitos_home.dart' show Efeitos;
 import 'pecas_ouro.dart' show barlow;
 import 'preparando.dart' show cenarioPreparando;
@@ -204,6 +205,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     } catch (_) {}
     if (!mounted) return;
     final advs = (c?['adversarios'] as List?)?.whereType<Map>().toList() ?? const <Map>[], temAdv = advs.isNotEmpty;
+    if (temAdv) unawaited(precacheImage(CorpoInteiro.arte(Movimento.pronto, advs.first['avatar_img']), context, onError: (_, __) {}));
     if (temAdv) unawaited(precacheImage(AssetImage('assets/perfil/cenario_${cenarioDoAvatar(advs.first['avatar_img'])}.webp'), context, onError: (_, __) {}));
     confrontoAtual = temAdv ? c : null;
     confrontoPartida = confrontoAtual; // o topo da mesa mostra os avatares dos dois

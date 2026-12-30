@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../personagem/personagem.dart';
+import '../uniforme.dart';
 
 /// Os golpes que existem. "energia" é o grátis; os outros são itens (loja_catalogo.py, tipo "golpe"). Nome que o app não conhece vira energia.
 const golpesConhecidos = {'energia', 'touro', 'urso', 'foguete', 'sino', 'baleia'};
@@ -42,7 +43,7 @@ const _tam = {
 double altoGolpe(String n, double larg) => larg * _tam[n]!.height / _tam[n]!.width;
 
 /// As imagens que cada golpe usa (para carregar antes de a cena começar).
-List<String> artesDoGolpe(String golpe) => ['cenario', for (var i = 1; i <= 4; i++) 'pose$i', for (final n in _tam.keys) if (n.startsWith(golpe) || (golpe == 'foguete' && n == 'blocos')) n];
+List<String> artesDoGolpe(String golpe) => ['cenario', for (final n in _tam.keys) if (n.startsWith(golpe) || (golpe == 'foguete' && n == 'blocos')) n];
 
 Widget imagemGolpe(String n) => Image.asset('assets/golpe/$n.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium, gaplessPlayback: true);
 
@@ -54,10 +55,10 @@ class CorpoGolpe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, bc) {
-        final k = bc.maxWidth / p.larg, lado = p.raio * 1.03 / .2896 * k;
+        final k = bc.maxWidth / p.larg, ela = corpoEla('golpe/pose${p.n}', cfg), rosto = ela?.rosto ?? p.rosto, lado = (ela?.raio ?? p.raio) * 1.03 / .2896 * k;
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned(left: p.rosto.dx * k - .477 * lado, top: p.rosto.dy * k - .508 * lado, width: lado, height: lado, child: PersonagemFigura(cfg: cfg, tamanho: lado)),
-          Positioned.fill(child: imagemGolpe('pose${p.n}')),
+          Positioned(left: rosto.dx * k - .477 * lado, top: rosto.dy * k - .508 * lado, width: lado, height: lado, child: PersonagemFigura(cfg: cfg, tamanho: lado)),
+          camadaCorpo('golpe/pose${p.n}', cfg, Rect.fromLTWH(0, 0, p.larg, p.alt), k),
         ]);
       });
 }

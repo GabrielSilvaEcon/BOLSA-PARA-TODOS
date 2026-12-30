@@ -1477,7 +1477,7 @@ def colecao_usar(c: UsarItem, q: Quem = Depends(quem)) -> dict:
         atual = PF.sanear(banco.perfil_jogador_ler(q.ator)).get("personagem")
     except Exception as e:
         _erro(e, 503)
-    return perfil_personagem_salvar(PersonagemCfg(personagem={**PG.PADRAO, **(atual or {}), campo: "nenhum" if c.tirar else peca}), q)
+    return perfil_personagem_salvar(PersonagemCfg(personagem={**PG.PADRAO, **(atual or {}), campo: (PG.PADRAO[campo] if campo in PG.UNIFORME else "nenhum") if c.tirar else peca}), q)
 
 
 # ------------------------------------------------------------------ rankings (só partidas online contam)
@@ -4390,7 +4390,9 @@ def perfil_personagem_salvar(b: PersonagemCfg, q: Quem = Depends(quem)) -> dict:
             antes = PF.sanear(banco.perfil_jogador_ler(q.ator)).get("personagem")
         except Exception:
             antes = None
-        cfg = PG.validar(b.personagem, PG.liberadas(_pg_compradas(q), antes))
+        # o app antigo não conhece o uniforme: o que ele não manda continua como está
+        novo = {**{k: antes[k] for k in (*PG.UNIFORME, "corpo") if antes and k in antes}, **b.personagem} if isinstance(b.personagem, dict) else b.personagem
+        cfg = PG.validar(novo, PG.liberadas(_pg_compradas(q), antes))
     except PG.ErroPersonagem as e:
         raise HTTPException(400, str(e))
     try:
