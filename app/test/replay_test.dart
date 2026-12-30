@@ -105,6 +105,19 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('a sua saída nunca some atrás de uma operação do adversário no mesmo lugar', (t) async {
+    final m = tela(), saiu = ((m['mesa'] as Map)['operacoes'] as List)[0] as Map;
+    // o adversário entra na mesma vela e no mesmo preço em que você sai, e entra de novo logo depois
+    ((m['adversarios'] as List)[0] as Map)['ops'] = [
+      {'direcao': 'baixa', 'preco_entrada': saiu['preco_saida'], 'indice_entrada': 30, 'preco_saida': 31.3, 'indice_saida': 33, 'pct': -.3},
+      {'direcao': 'baixa', 'preco_entrada': 31.3, 'indice_entrada': 35, 'preco_saida': 31.0, 'indice_saida': 39, 'pct': 1},
+    ];
+    await abre(t, m);
+    await t.pump(const Duration(seconds: 60));
+    expect(marca('eu', 'entrou'), findsOneWidget);
+    expect(marca('eu', 'saiu'), findsOneWidget);
+  });
+
   testWidgets('o replay sai com o fundo de batalha que o jogador usa', (t) async {
     addTearDown(() => visualBatalha.value = const VisualBatalha());
     await abre(t, tela());

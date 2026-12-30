@@ -278,7 +278,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
           onHorizontalDragUpdate: (d) => _irPara((d.localPosition.dx - 36 * u) / (1300 * u)),
           child: CustomPaint(
             size: Size(1372 * u, 110 * u),
-            painter: _PintorTempo(u, _a.value, [for (final e in _ev) if (e.indice >= _ini) (((e.indice - _ini) / max(1, _velas.length - 1 - _ini)).clamp(0, 1).toDouble(), _d.cor(e))]),
+            painter: _PintorTempo(u, _a.value, [for (final e in [..._ev.where((e) => !e.eu), ..._ev.where((e) => e.eu)]) if (e.indice >= _ini) (((e.indice - _ini) / max(1, _velas.length - 1 - _ini)).clamp(0, 1).toDouble(), _d.cor(e))]),
           ),
         ),
       );
@@ -418,18 +418,34 @@ class CenaReplay extends StatelessWidget {
         },
       );
 
-  /// Os rostos nas entradas e saídas. Quando dois caem no mesmo lugar, o mais novo fica inteiro e o antigo vira uma bolinha.
+  /// Os rostos nas entradas e saídas. As suas têm prioridade; depois, as mais novas. Quando dois caem no mesmo lugar, o outro sobe (ou desce)
+  /// preso por um fio ao seu preço; só sem espaço nenhum ele vira uma bolinha.
   List<Widget> _marcas(_Escala e, double u) {
-    final ocupado = <Rect>[], etiquetas = <Widget>[], out = <Widget>[];
-    for (final ev in d.ev.reversed) {
-      if (ev.indice > _k || ev.indice >= d.velas.length) continue;
-      final cor = d.cor(ev), ponta = e.ponta(ev), baixo = e.embaixo(ev), centro = ponta.translate(0, (baixo ? 64 : -64) * u);
-      final circulo = Rect.fromCircle(center: centro, radius: 46 * u);
-      if (ocupado.any((r) => r.overlaps(circulo.deflate(8 * u)))) {
+    final ocupado = <Rect>[], etiquetas = <Widget>[], out = <Widget>[], fios = <Widget>[];
+    final visiveis = [for (final ev in d.ev.reversed) if (ev.indice <= _k && ev.indice < d.velas.length) ev];
+    // primeiro o lugar de cada rosto, para nenhuma etiqueta cobrir um deles
+    final lugares = <EventoReplay, Offset>{};
+    for (final ev in [...visiveis.where((x) => x.eu), ...visiveis.where((x) => !x.eu)]) {
+      final ponta = e.ponta(ev), baixo = e.embaixo(ev);
+      for (final dist in const [64.0, 158.0, 252.0, 346.0]) {
+        final centro = ponta.translate(0, (baixo ? dist : -dist) * u), circulo = Rect.fromCircle(center: centro, radius: 46 * u);
+        if (dist > 64 && (circulo.top < 8 * u || circulo.bottom > e.s.height - 8 * u)) break;
+        if (ocupado.any((r) => r.overlaps(circulo.deflate(8 * u)))) continue;
+        ocupado.add(circulo);
+        lugares[ev] = centro;
+        if (dist > 64) {
+          fios.add(Positioned(left: ponta.dx - 2 * u, top: min(ponta.dy, centro.dy), width: 4 * u, height: (centro.dy - ponta.dy).abs(), child: ColoredBox(color: d.cor(ev).$1)));
+        }
+        break;
+      }
+    }
+    for (final ev in [...visiveis.where((x) => x.eu), ...visiveis.where((x) => !x.eu)]) {
+      final cor = d.cor(ev), ponta = e.ponta(ev), baixo = e.embaixo(ev), centro = lugares[ev];
+      if (centro == null) {
         out.add(Positioned(left: ponta.dx - 11 * u, top: ponta.dy - 11 * u, child: Semantics(label: ev.texto, child: Container(width: 22 * u, height: 22 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: cor.$1, border: Border.all(color: const Color(0xFF1B3974), width: 3 * u))))));
         continue;
       }
-      ocupado.add(circulo);
+      final circulo = Rect.fromCircle(center: centro, radius: 46 * u);
       final larg = (ev.entrada ? 262.0 : ev.pct == null ? 222.0 : 304.0 + (_pct(ev.pct!).length - 6) * 20) * u;
       Rect caixa(bool direita) => Rect.fromLTWH(direita ? centro.dx : centro.dx - larg, centro.dy - 32 * u, larg, 64 * u);
       final lado = [ev.entrada, !ev.entrada].where((d) => caixa(d).left >= 10 * u && caixa(d).right <= e.direita + 6 * u && !ocupado.where((r) => r != circulo).any((r) => r.overlaps(caixa(d)))).firstOrNull;
@@ -463,7 +479,7 @@ class CenaReplay extends StatelessWidget {
         child: Semantics(label: ev.texto, child: CustomPaint(painter: _PintorPino(u, cor.$1, baixo), child: Padding(padding: EdgeInsets.only(top: (baixo ? 18 : 0) * u, bottom: (baixo ? 0 : 18) * u), child: _Rosto(d.foto(ev), cor, u: u, tam: 92, fio: 6)))),
       ));
     }
-    return [...etiquetas.reversed, ...out.reversed];
+    return [...fios, ...etiquetas.reversed, ...out.reversed];
   }
 }
 
@@ -648,7 +664,7 @@ class _PintorPlay extends CustomPainter {
   bool shouldRepaint(_PintorPlay o) => o.qual != qual || o.u != u;
 }
 
-/// A barra do tempo: dourada até agora, com um ponto da cor do jogador em cada operação.
+/// A barra do tempo: dourada até agora, com um ponto da cor do jogador em cada operação (os seus por cima).
 class _PintorTempo extends CustomPainter {
   _PintorTempo(this.u, this.v, this.pontos);
   final double u, v;
