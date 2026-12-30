@@ -64,9 +64,12 @@ class _PartidaCanceladaState extends State<PartidaCancelada> with SingleTickerPr
       child: MediaQuery.withNoTextScaling(
         child: CenaArte(
           foco: 1300,
-          fundo: Image.asset('assets/cancelada/fundo.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+          // as luzes seguem a arte, que em tablet é maior que a cena
+          fundo: LayoutBuilder(builder: (_, c) => Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/cancelada/fundo.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+            IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Luzes(_vivo, c.maxWidth / 1189)))),
+          ])),
           filhos: (u) => [
-            Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Luzes(_vivo, u))))),
             Positioned(
               left: 100 * u,
               right: 100 * u,
@@ -143,15 +146,15 @@ class _Luzes extends CustomPainter {
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 12 * u));
     }
 
-    facho(const Offset(174, 535), const Offset(130, 1190), const Offset(560, 1190), const Color(0xFF4FB4F0), .10 + .10 * sin(s * 2 * pi * 13 / 60));
+    facho(const Offset(131, 500), const Offset(100, 1160), const Offset(470, 1160), const Color(0xFF4FB4F0), .10 + .10 * sin(s * 2 * pi * 13 / 60));
     // a cada 5 s pisca duas vezes e morre
     final f = s % 5, pisca = f < .09 || (f > .2 && f < .42) ? .30 * (f < .2 ? 1 : 1 - (f - .2) / .22) : 0.0;
-    facho(const Offset(1014, 535), const Offset(640, 1190), const Offset(1060, 1190), const Color(0xFFFF6A6A), pisca);
-    final o = const Offset(594, 732) * u, bate = .5 + .5 * sin(s * 2 * pi * 40 / 60), r = 240 * u;
+    facho(const Offset(1057, 500), const Offset(725, 1160), const Offset(1090, 1160), const Color(0xFFFF6A6A), pisca);
+    final o = const Offset(595, 681) * u, bate = .5 + .5 * sin(s * 2 * pi * 40 / 60), r = 240 * u;
     c.drawCircle(o, r, Paint()
       ..blendMode = BlendMode.plus
       ..shader = RadialGradient(colors: [const Color(0xFFFF3030).withValues(alpha: .06 * bate), const Color(0xFFFF3030).withValues(alpha: .20 * bate), const Color(0x00FF3030)], stops: const [0, .62, 1]).createShader(Rect.fromCircle(center: o, radius: r)));
-    for (final (i, (x, y, t)) in const [(729.0, 610.0, 24.0), (755.0, 654.0, 12.0), (434.0, 804.0, 15.0), (420.0, 640.0, 12.0), (770.0, 830.0, 14.0)].indexed) {
+    for (final (i, (x, y, t)) in const [(743.0, 548.0, 24.0), (771.0, 596.0, 12.0), (416.0, 757.0, 15.0), (410.0, 590.0, 12.0), (776.0, 785.0, 14.0)].indexed) {
       final k = max(0.0, sin(s * 2 * pi * (18 + 5 * i) / 60 + i * 1.9));
       if (k > 0) pintaEstrela(c, Offset(x, y) * u, t * u * (.6 + .7 * k), const Color(0xFFFFB3A6).withValues(alpha: k));
     }

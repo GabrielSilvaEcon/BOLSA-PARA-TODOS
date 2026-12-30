@@ -221,7 +221,7 @@ class CenaBusca extends StatelessWidget {
                 : null,
           ),
           CustomPaint(
-            painter: _FaixaNome(u, eu),
+            painter: FaixaNome(u, eu),
             child: Container(
               width: larg * u,
               constraints: BoxConstraints(minHeight: 122 * u),
@@ -245,8 +245,8 @@ class CenaBusca extends StatelessWidget {
 }
 
 /// O fundo da faixa do nome: azul (você) ou vermelho (adversário), de pontas em diagonal, com fio dourado.
-class _FaixaNome extends CustomPainter {
-  const _FaixaNome(this.u, this.eu);
+class FaixaNome extends CustomPainter {
+  const FaixaNome(this.u, this.eu);
   final double u;
   final bool eu;
 
@@ -266,7 +266,7 @@ class _FaixaNome extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FaixaNome o) => o.u != u || o.eu != eu;
+  bool shouldRepaint(FaixaNome o) => o.u != u || o.eu != eu;
 }
 
 /// Metade de cima ou de baixo da tela, cortada na diagonal. [y] = altura do corte na esquerda e na direita.

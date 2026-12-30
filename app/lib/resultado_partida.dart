@@ -637,7 +637,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                       child: SingleChildScrollView(
                         child: Stack(children: [
                           // o chão da arena acompanha o tamanho do palco
-                          Positioned(left: 0, right: 0, top: desce + 1153 * (r0 - u), child: const Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.fitWidth, alignment: Alignment.topCenter)),
+                          Positioned.fill(child: ArenaPalco(desce + 1153 * (r0 - u))),
                           Positioned(left: 0, right: 0, top: desce + 1180 * r0, height: 330 * r0, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1934), fundo])))),
                           Positioned(left: 0, right: 0, top: desce + 1508 * r0, bottom: 0, child: const ColoredBox(color: fundo)),
                           Padding(

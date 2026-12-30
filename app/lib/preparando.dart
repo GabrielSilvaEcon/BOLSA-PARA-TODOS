@@ -57,9 +57,8 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
     final demora = t > 6, pct = _pct(t), entra = Curves.easeOutCubic.transform((s / .45).clamp(0.0, 1.0)), dica = (_primeira + t ~/ 4) % dicasCarregando.length;
     return CenaArte(
       foco: 1600,
-      fundo: const Image(image: cenarioPreparando, fit: BoxFit.fill, gaplessPlayback: true),
+      fundo: LayoutBuilder(builder: (_, c) => CustomPaint(foregroundPainter: _Luzes(s, c.maxWidth / 1189), child: const Image(image: cenarioPreparando, fit: BoxFit.fill, gaplessPlayback: true))),
       filhos: (u) => [
-        Positioned.fill(child: CustomPaint(painter: _Luzes(s, u))),
         if (_topo != null)
           Positioned(key: const Key('carregando_vs'), left: 0, top: (214 - 90 * (1 - entra)) * u, width: 1189 * u, height: 202 * u, child: Opacity(opacity: entra, child: FittedBox(fit: BoxFit.fill, child: SizedBox(width: 1189, height: 202, child: _topo)))),
         if (_topo != null) Positioned(left: (594 - 118) * u, top: (318 - 118 * SimboloVs.proporcao) * u, child: Transform.scale(scale: 1 + .03 * sin(s * 4), child: SimboloVs(largura: 236 * u, batida: (s / .9).clamp(0.0, 1.0)))),
@@ -187,7 +186,7 @@ class _Luzes extends CustomPainter {
   void paint(Canvas c, Size z) {
     Offset o(double x, double y) => Offset(x * u, y * u);
     const azul = Color(0xFF7CD0FF), verm = Color(0xFFFF8088);
-    for (final (i, (x, y, dx, r, cor)) in const [(95.0, 1597.0, 210.0, 44.0, azul), (330.0, 1552.0, 90.0, 30.0, azul), (858.0, 1552.0, -90.0, 30.0, verm), (1090.0, 1597.0, -210.0, 44.0, verm)].indexed) {
+    for (final (i, (x, y, dx, r, cor)) in const [(102.0, 1598.0, 150.0, 40.0, azul), (331.0, 1549.0, 70.0, 28.0, azul), (858.0, 1549.0, -70.0, 28.0, verm), (1087.0, 1598.0, -150.0, 40.0, verm)].indexed) {
       final p = .55 + .45 * sin(s * 2.6 + i * 1.4), q = o(x, y);
       c.drawCircle(q, r * 2.6 * u, Paint()
         ..blendMode = BlendMode.plus

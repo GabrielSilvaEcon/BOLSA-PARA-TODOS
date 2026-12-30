@@ -155,7 +155,7 @@ class _VitoriaTreinoTelaState extends State<VitoriaTreinoTela> {
                   key: Key(voce ? 'treino_total' : 'treino_rival'),
                   style: barlow((voce ? 84 : 74) * r, forte: true, cor: voce ? const Color(0xFF45D37C) : const Color(0xFFB7C1CF)).copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * r, offset: Offset(0, 4 * r))]));
               return Stack(children: [
-                Positioned(left: 0, right: 0, top: desce + 1153 * (r - u), child: const Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.fitWidth, alignment: Alignment.topCenter)),
+                Positioned.fill(child: ArenaPalco(desce + 1153 * (r - u))),
                 Positioned(left: 0, right: 0, top: desce + 1180 * r, height: 330 * r, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1934), fundo])))),
                 Positioned(left: 0, right: 0, top: desce + 1508 * r, bottom: 0, child: const ColoredBox(color: fundo)),
                 Positioned(
