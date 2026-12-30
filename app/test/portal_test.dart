@@ -15,7 +15,7 @@ class _Api extends Api {
     if (c == '/trade/fila') return ++consultas >= achaEm ? {'estado': 'partida', 'id': 's1'} : {'estado': 'fila'};
     if (c.endsWith('/confronto')) {
       if (!comConfronto) throw ApiErro('sem confronto');
-      return {'voce': {'nome': 'ANA_H'}, 'adversarios': [{'nome': 'Rafa'}]};
+      return {'voce': {'nome': 'ANA_H', 'cla': 'Touros'}, 'adversarios': [{'nome': 'Rafa', 'cla': 'Lobos', 'avatar_img': 'pg:{"cenario":"neon"}'}]};
     }
     return {};
   }
@@ -53,20 +53,23 @@ Future<void> _avanca(WidgetTester t, int ms) async {
 }
 
 void main() {
-  testWidgets('busca: cápsula com "???"; achou: ela se abre, aparecem o nome real e o VS, e a partida abre', (t) async {
+  testWidgets('busca: sombra e lupa; achou: aparecem o nome, o clã e o VS, e a partida abre', (t) async {
     final api = _Api(achaEm: 2);
     await _abre(t, api);
     await t.tap(find.text('BATALHAR'));
     await _avanca(t, 1000);
-    expect(find.text('PROCURANDO\nADVERSÁRIO'), findsOneWidget);
-    expect(find.text('???'), findsOneWidget);
+    expect(find.text('PROCURANDO...'), findsOneWidget);
+    expect(find.byKey(const Key('busca_lupa')), findsOneWidget);
+    expect(find.byKey(const Key('busca_adv')), findsNothing);
     expect(find.text('Rafa'), findsNothing, reason: 'nenhum adversário antes da confirmação');
     await _avanca(t, 4000); // 2ª consulta acha a partida
     await _avanca(t, 2600);
-    expect(find.text('ADVERSÁRIO\nENCONTRADO'), findsOneWidget);
-    expect(find.text('Você'), findsOneWidget);
+    expect(find.text('ADVERSÁRIO ENCONTRADO'), findsOneWidget);
+    expect(find.text('ANA_H'), findsOneWidget);
     expect(find.text('Rafa'), findsOneWidget);
-    expect(find.text('???'), findsNothing);
+    expect(find.byKey(const Key('busca_lupa')), findsNothing);
+    expect(find.text('Touros'), findsOneWidget);
+    expect(find.text('Lobos'), findsOneWidget);
     expect(find.byType(SimboloVs), findsOneWidget);
     await _avanca(t, 3000);
     expect(find.text('PARTIDA'), findsOneWidget);
@@ -88,7 +91,7 @@ void main() {
     await _abre(t, api);
     await t.tap(find.text('BATALHAR'));
     await _avanca(t, 1000);
-    expect(find.text('BUSCA\nENCERRADA'), findsOneWidget);
+    expect(find.text('BUSCA ENCERRADA'), findsOneWidget);
     expect(find.textContaining('Sem internet'), findsOneWidget);
     expect(find.text('Rafa'), findsNothing);
     await t.tap(find.text('VOLTAR'));

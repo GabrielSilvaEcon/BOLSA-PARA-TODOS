@@ -189,7 +189,6 @@ flutter:
     - assets/avisos/
     - assets/golpe/
     - assets/vs/
-    - assets/busca/
     - assets/evoluir/
 
 # Ícone do app no Android (gerado no build do APK pelo robô app_apk): touro de ouro contra urso vermelho

@@ -1,5 +1,5 @@
+import 'dart:convert';
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -8,396 +8,307 @@ import 'idioma/pecas.dart';
 import 'cena_arte.dart';
 import 'conquistas_batalha.dart' show VitrineMedalhas;
 import 'corpo_inteiro.dart';
-import 'escudo.dart';
 import 'pecas_ouro.dart' show barlow;
+import 'personagem/cenario.dart' show CenarioPerfil;
+import 'personagem/editor_pecas.dart' show FundoPalco;
+import 'personagem/personagem.dart' show personagemPadrao;
 import 'resultado_paineis.dart';
 import 'vs.dart';
 
-const _nomes = {'bronze': 'SARDINHA', 'prata': 'ATUM', 'ouro': 'PEIXE-ESPADA', 'platina': 'TUBARÃO', 'diamante': 'ORCA', 'lenda': 'BALEIA'};
-
 const _niveisBot = {'Normal': 'Nível normal', 'Difícil': 'Nível difícil', 'Mestre': 'Nível mestre'};
 
-/// A cena da busca: você em pé na arena e, do outro lado, a cápsula que está trazendo o adversário. Medidas em pontos da tela aprovada
-/// (1189 x 2576). [entrada] vai de 0 a 1 depois que o servidor confirma o adversário: a cápsula se abre, ele aparece e o VS bate no meio.
+/// O cenário do perfil que vem junto do avatar ("pg:{...}").
+String cenarioDoAvatar(Object? avatar) {
+  if (avatar is String && avatar.startsWith('pg:')) {
+    try {
+      final c = (jsonDecode(avatar.substring(3)) as Map)['cenario'];
+      if (c is String && RegExp(r'^\w+$').hasMatch(c)) return c;
+    } catch (_) {}
+  }
+  return personagemPadrao['cenario']!;
+}
+
+/// A busca de adversário: a tela partida na diagonal, você embaixo e o adversário em cima, cada um de corpo inteiro no cenário do seu perfil.
+/// Medidas em pontos da tela aprovada (1170 x 2535). [entrada] vai de 0 a 1 depois que o servidor confirma o adversário: a sombra ganha rosto,
+/// o cenário dele acende e o VS bate no meio.
 class CenaBusca extends StatelessWidget {
-  const CenaBusca({super.key, required this.liga, required this.titulo, required this.tempo, required this.relogio, required this.entrada, required this.avatarVoce, required this.adv, required this.voce, required this.rodape, this.parada = false});
-  final String liga, titulo, tempo;
+  const CenaBusca({super.key, required this.titulo, required this.tempo, required this.relogio, required this.entrada, required this.avatarVoce, required this.adv, required this.voce, required this.rodape, this.nomeVoce, this.claVoce, this.parada = false});
+  final String titulo, tempo;
 
   /// Segundos desde que a tela abriu.
   final ValueNotifier<double> relogio;
   final Animation<double> entrada;
   final Object? avatarVoce;
 
+  /// O que o aparelho já sabe de você, enquanto o servidor não manda o confronto.
+  final String? nomeVoce, claVoce;
+
   /// Os dois jogadores do confronto; null enquanto o servidor não confirma (nada é inventado).
   final Map? voce, adv;
 
-  /// Dica, planos e cancelar (ou o erro), com a escala da tela.
+  /// Planos e cancelar (ou o erro), com a escala da tela.
   final Widget Function(double u) rodape;
 
-  /// A busca acabou sem adversário: a cápsula apaga.
+  /// A busca acabou sem adversário.
   final bool parada;
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, bc) {
-        final w = bc.maxWidth, h = bc.maxHeight, pad = MediaQuery.paddingOf(context);
-        // a cena inteira cabe na tela: em aparelho baixo encolhe; em aparelho alto sobra céu em cima e chão embaixo
-        final u = min(w / 1189, (h - pad.bottom * .5) / (2576 - (pad.top > 0 ? 40 : 0))), sobra = max(0.0, h - pad.bottom * .5 - 2576 * u), y0 = max(sobra / 2, pad.top - 100 * u);
-        final f = max(w / 1189, u + sobra / 1700);
-        double fase(double a, double b, [Curve cv = Curves.linear]) => cv.transform(((entrada.value - a) / (b - a)).clamp(0.0, 1.0));
-        return ColoredBox(
-          color: const Color(0xFF162A5E),
-          child: Stack(clipBehavior: Clip.hardEdge, children: [
-            AnimatedBuilder(
-              animation: Listenable.merge([relogio, entrada]),
-              builder: (context, _) {
-                final t = relogio.value, achou = entrada.value > 0, bate = fase(.53, .60), treme = (sin(fase(.03, .22) * pi) * 5 + (bate > 0 ? (1 - bate) * 16 : 0)) * u;
-                final abre = fase(.16, .34, Curves.easeOutCubic), some = 1 - fase(0, .10), clarao = sin(fase(.13, .34) * pi);
-                // a câmera chega perto dos dois quando a cápsula se abre
-                final zoom = 1 + .1 * fase(.16, .5, Curves.easeInOut);
-                return Transform(
-                  transform: Matrix4.translationValues(sin(t * 71) * treme, cos(t * 59) * treme, 0)..scaleByDouble(zoom, zoom, 1, 1),
-                  origin: Offset(w / 2, y0 + 250 * u),
-                  child: SizedBox(
-                    width: w,
-                    height: h,
-                    child: Stack(clipBehavior: Clip.none, children: [
-                      Positioned(left: (w - 1189 * f) / 2, top: y0 + 1700 * (u - f), width: 1189 * f, height: 2576 * f, child: const Image(image: AssetImage('assets/busca/cenario.webp'), fit: BoxFit.fill)),
-                      Positioned(
-                        left: (w - 1189 * u) / 2,
-                        top: y0,
-                        width: 1189 * u,
-                        height: 2576 * u,
-                        child: Stack(clipBehavior: Clip.none, children: [
-                          Positioned.fill(child: CustomPaint(painter: _Fundo(t, u, parada ? .15 : 1, 1 - fase(.45, .55)))),
-                          ..._voce(t, u),
-                          ..._capsula(t, u, abre, clarao),
-                          if (some > 0) Positioned(left: 474 * u, top: 1216 * u, width: 240 * u, height: 160 * u, child: Opacity(opacity: some, child: _vsApagado(u))),
-                          if (clarao > 0)
-                            Positioned(
-                              left: 208 * u,
-                              top: 640 * u,
-                              width: 1400 * u,
-                              height: 1400 * u,
-                              child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Colors.white.withValues(alpha: clarao), Colors.white.withValues(alpha: .92 * clarao), const Color(0xFFFFA89A).withValues(alpha: .5 * clarao), const Color(0x00FF4040)], stops: const [0, .3, .55, 1])))),
-                            ),
-                          _faixa(u, 57, 'azul', 'Você'),
-                          _faixaAdv(u, fase(.30, .42)),
-                          for (final (x, j, k) in [(57.0, voce, 'eu'), (677.0, adv, 'rival')])
-                            if ((j?['vitrine'] as List?)?.isNotEmpty ?? false)
-                              Positioned(left: x * u, width: 461 * u, top: 1905 * u, child: Opacity(opacity: fase(.34, .46), child: Center(child: VitrineMedalhas(key: Key('vitrine_confronto_$k'), itens: j!['vitrine'] as List, tamanho: 16)))),
-                          if (adv?['bot'] == true)
-                            Positioned(left: 727 * u, width: 361 * u, top: 1900 * u, child: Opacity(opacity: fase(.34, .46), child: Column(key: const Key('busca_bot'), children: [
-                              FittedBox(fit: BoxFit.scaleDown, child: Text('ADVERSÁRIO DO JOGO', textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFFFFD98A)))),
-                              if (_niveisBot[adv!['bot_nivel']] case final n?) FittedBox(fit: BoxFit.scaleDown, child: Text(n, textScaler: TextScaler.noScaling, style: barlow(44 * u))),
-                            ]))),
-                          if (adv != null && entrada.value > .44)
-                            Positioned(left: (594 - 300) * u, top: (1530 - 300 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 600 * u, batida: fase(.44, .66)))),
-                          Positioned(left: 424 * u, top: 96 * u, width: 340 * u, height: 334 * u, child: Center(child: Escudo(id: liga, cor: const Color(0xFFFFC745), nivel: 0, tamanho: 330 * u))),
-                          Positioned(left: 250 * u, right: 250 * u, top: 344 * u, child: LetraRelevo('LIGA', tam: 44, u: u)),
-                          Positioned(left: 250 * u, right: 250 * u, top: 392 * u, child: LetraRelevo(_nomes[liga] ?? 'SARDINHA', tam: 54, u: u)),
-                          Positioned(left: 60 * u, right: 60 * u, top: 505 * u, child: Transform.scale(scale: achou ? 1 + .12 * sin(fase(0, .12) * pi) : 1, child: LetraRelevo(titulo, tam: 113, u: u, cores: letraPrata, altura: .99))),
-                          if (tempo.isNotEmpty) Positioned(left: 300 * u, right: 300 * u, top: 738 * u, child: Opacity(opacity: some, child: LetraRelevo(tempo, tam: 99, u: u))),
-                        ]),
-                      ),
-                    ]),
-                  ),
-                );
-              },
-            ),
-            Positioned(left: (w - 1189 * u) / 2, top: y0, width: 1189 * u, height: 2576 * u, child: rodape(u)),
-          ]),
-        );
-      });
-
-  Widget _vsApagado(double u) => FittedBox(
-        child: ExcludeSemantics(
-          child: RichText(
-            text: TextSpan(text: 'VS', style: barlow(150 * u, forte: true).copyWith(color: null, foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 6 * u
-              ..color = const Color(0xFFE6B441))),
-          ),
-        ),
-      );
-
-  Widget _faixa(double u, double x, String cor, String nome, {Key? key}) => Positioned(
-        left: x * u,
-        top: 1770 * u,
-        width: 461 * u,
-        height: 126 * u,
-        child: DecoratedBox(
-          decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/faixa_$cor.webp'), fit: BoxFit.fill)),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(54 * u, 3 * u, 54 * u, 34 * u),
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, key: key, maxLines: 1, textScaler: TextScaler.noScaling, style: barlow(62 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 3 * u), blurRadius: 4 * u)]))),
-          ),
-        ),
-      );
-
-  /// A faixa vermelha vira uma vez: "???" de um lado, o nome de verdade do outro.
-  Widget _faixaAdv(double u, double vira) {
-    final nome = adv != null && vira > .5 ? '${adv!['nome'] ?? 'Adversário'}' : '???';
-    return Positioned.fill(
-      child: Transform(
-        transform: Matrix4.identity()..scaleByDouble(1, adv == null ? 1 : max(.02, cos(vira * pi).abs()), 1, 1),
-        origin: Offset(0, 1833 * u),
-        child: Stack(children: [_faixa(u, 677, 'verm', nome)]),
-      ),
-    );
-  }
-
-  List<Widget> _voce(double t, double u) {
-    const m = Movimento.pronto;
-    final e = .795 * u, z = CorpoInteiro.tamanho(m, e), pes = CorpoInteiro.pes(m, e);
-    return [
-      Positioned(left: 33 * u, top: 1632 * u, width: 523 * u, height: 184 * u, child: const Image(image: AssetImage('assets/busca/plataforma.webp'), fit: BoxFit.fill)),
-      Positioned.fill(child: CustomPaint(painter: _Subida(t, u, 294, 1692, 232, 640, const Color(0xFF5CC8FF)))),
-      Positioned(left: 294 * u - pes.dx, top: 1716 * u - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(key: const Key('busca_voce'), movimento: m, avatar: voce?['avatar_img'] ?? avatarVoce, tempo: relogio, escala: e)),
-    ];
-  }
+  static const _chaoAdv = 1185.0, _chaoVoce = 2130.0;
 
   // os cabelos por que a sombra passa enquanto procura
   static const _sombras = ['long05', 'short16', 'long19', 'short04', 'long12', 'short09'];
 
-  List<Widget> _capsula(double t, double u, double abre, double clarao) {
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, bc) {
+        final w = bc.maxWidth, h = bc.maxHeight, pad = MediaQuery.paddingOf(context);
+        // a cena inteira cabe na tela: em aparelho baixo encolhe; em aparelho alto sobra cenário em cima e embaixo
+        final u = min(w / 1170, (h - pad.bottom * .5) / (2535 - (pad.top > 0 ? 40 : 0))), y0 = max((h - pad.bottom * .5 - 2535 * u) / 2, pad.top - 90 * u), x0 = (w - 1170 * u) / 2;
+        double fase(double a, double b, [Curve cv = Curves.linear]) => cv.transform(((entrada.value - a) / (b - a)).clamp(0.0, 1.0));
+        final meu = voce?['avatar_img'] ?? avatarVoce, cenAdv = adv == null ? null : adv!['bot'] == true ? 'centro' : cenarioDoAvatar(adv!['avatar_img']); // o BOT não tem perfil: fica na cidade
+        final corte = (y0 + 1330 * u, y0 + 1150 * u); // altura da linha na esquerda e na direita
+        // os cenários não mudam a cada quadro
+        Widget cenario(String id, double topo, double alt) => Positioned(
+            left: 0, right: 0, top: topo, height: alt, child: RepaintBoundary(child: CenarioPerfil(id, desenho: (calmo) => FundoPalco(max(w / 1125, alt / 675), calmo: calmo))));
+        final meuCenario = cenario(cenarioDoAvatar(meu), corte.$2 - 30 * u, h - corte.$2 + 30 * u), cenarioCidade = cenario('centro', 0, corte.$1 + 10 * u), cenarioDele = cenAdv == null ? null : cenario(cenAdv, 0, corte.$1 + 10 * u);
+        Widget veu(List<double> p, List<Color> c) => Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: p, colors: c))));
+        const noite = Color(0xFF0A1430), nada = Color(0x000A1430);
+        return ColoredBox(
+          color: noite,
+          child: Stack(clipBehavior: Clip.hardEdge, children: [
+            AnimatedBuilder(
+              animation: Listenable.merge([relogio, entrada]),
+              builder: (context, _) {
+                final t = relogio.value, bate = fase(.53, .60), treme = (sin(fase(.03, .22) * pi) * 5 + (bate > 0 ? (1 - bate) * 16 : 0)) * u;
+                final some = 1 - fase(0, .10), clarao = sin(fase(.13, .34) * pi), revela = adv == null ? 0.0 : fase(.2, .32);
+                return Transform.translate(
+                  offset: Offset(sin(t * 71) * treme, cos(t * 59) * treme),
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned.fill(
+                      child: ClipPath(
+                        clipper: _Metade(corte, true),
+                        child: Stack(children: [
+                          cenarioCidade,
+                          const Positioned.fill(child: ColoredBox(color: Color(0xD90A1430))),
+                          if (cenarioDele != null && revela > 0) Positioned.fill(child: Opacity(opacity: revela, child: Stack(children: [cenarioDele]))),
+                          veu(const [0, .1, .2, 1], const [Color(0xE60A1430), Color(0x990A1430), nada, nada]),
+                        ]),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: ClipPath(
+                        clipper: _Metade(corte, false),
+                        child: Stack(children: [meuCenario, veu(const [0, .8, 1], const [nada, nada, Color(0xF20A1430)])]),
+                      ),
+                    ),
+                    Positioned.fill(child: CustomPaint(painter: _Raio(t, u, corte, parada ? .4 : 1))),
+                    Positioned(
+                      left: x0,
+                      top: y0,
+                      width: 1170 * u,
+                      height: 2535 * u,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        ..._adversario(t, u, revela),
+                        if (clarao > 0)
+                          Positioned(
+                            left: 230 * u,
+                            top: 150 * u,
+                            width: 1200 * u,
+                            height: 1200 * u,
+                            child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Colors.white.withValues(alpha: clarao), Colors.white.withValues(alpha: .85 * clarao), const Color(0xFFFFE3A0).withValues(alpha: .45 * clarao), const Color(0x00FFC94A)], stops: const [0, .3, .55, 1])))),
+                          ),
+                        _sombra(u, 340, _chaoVoce),
+                        _corpo(u, 340, _chaoVoce, meu, key: const Key('busca_voce')),
+                        if (some > 0 && adv == null && tempo.isNotEmpty)
+                          Positioned(
+                            left: 50 * u,
+                            width: 500 * u,
+                            top: 540 * u,
+                            child: Column(children: [
+                              LetraRelevo(tempo, tam: 150, u: u),
+                              SizedBox(height: 8 * u),
+                              Text('Se ninguém aparecer, você enfrenta um BOT, um adversário do próprio jogo.', textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: _leve(u, 40)),
+                            ]),
+                          ),
+                        if (adv != null) _placa(u, 50, 500, 'verm', '${adv!['nome'] ?? 'Adversário'}', adv!, 'rival', fase(.30, .42, Curves.easeOutBack), -1),
+                        _placa(u, 610, 1610, 'azul', '${voce?['nome'] ?? nomeVoce ?? 'Você'}', voce ?? {'cla': claVoce}, 'eu', 1, 1),
+                        if (adv != null && entrada.value > .44) Positioned(left: (585 - 270) * u, top: (1240 - 270 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 540 * u, batida: fase(.44, .66)))),
+                        _titulo(t, u),
+                      ]),
+                    ),
+                  ]),
+                );
+              },
+            ),
+            Positioned(left: x0, top: y0, width: 1170 * u, height: 2535 * u, child: rodape(u)),
+          ]),
+        );
+      });
+
+  static TextStyle _leve(double u, double tam) => barlow(tam * u, forte: true).copyWith(height: 1.15, shadows: [Shadow(color: const Color(0xE6000000), blurRadius: 10 * u), Shadow(color: const Color(0xB3000000), offset: Offset(0, 2 * u), blurRadius: 3 * u)]);
+
+  /// Enquanto procura, a lupa passeia ao lado do título.
+  Widget _titulo(double t, double u) {
+    final procura = adv == null && !parada;
+    return Positioned(
+      left: 40 * u,
+      right: 40 * u,
+      top: 100 * u,
+      height: 140 * u,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (procura) ...[
+            Transform.translate(offset: Offset(cos(t * 2.4) * 7 * u, sin(t * 2.4) * 7 * u), child: CustomPaint(key: const Key('busca_lupa'), size: Size.square(130 * u), painter: const _Lupa())),
+            SizedBox(width: 26 * u),
+          ],
+          LetraRelevo(titulo, tam: 104, u: u, cores: letraPrata, altura: .99),
+        ]),
+      ),
+    );
+  }
+
+  /// O corpo inteiro com os pés em ([x], [chao]).
+  Widget _corpo(double u, double x, double chao, Object? avatar, {Key? key}) {
     const m = Movimento.pronto;
-    final revelado = adv != null ? ((entrada.value - .2) / .12).clamp(0.0, 1.0) : 0.0, cresce = adv != null ? Curves.easeOutBack.transform(((entrada.value - .24) / .16).clamp(0.0, 1.0)) : 0.0;
-    final e = (.625 + .15 * cresce) * u, z = CorpoInteiro.tamanho(m, e), pes = CorpoInteiro.pes(m, e), vez = (t / .8).floor(), troca = (t / .8) % 1;
-    final avatar = adv != null && entrada.value > .1 ? adv!['avatar_img'] : 'pg:{"cabelo":"${_sombras[vez % _sombras.length]}"}';
+    final e = .92 * u, z = CorpoInteiro.tamanho(m, e), pes = CorpoInteiro.pes(m, e);
+    return Positioned(left: x * u - pes.dx, top: chao * u - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(key: key, movimento: m, avatar: avatar, tempo: relogio, escala: e));
+  }
+
+  Widget _sombra(double u, double x, double chao) =>
+      Positioned(left: (x - 200) * u, top: (chao - 32) * u, width: 400 * u, height: 58 * u, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.all(Radius.elliptical(200 * u, 29 * u)), color: const Color(0x73000000))));
+
+  List<Widget> _adversario(double t, double u, double revela) {
+    final vez = (t / .8).floor(), troca = (t / .8) % 1;
     // a sombra "embaralha" no instante em que muda de forma
     final falha = adv == null && !parada && troca < .14 ? sin(troca / .14 * pi) : 0.0;
-    final corpo = CorpoInteiro(key: const Key('busca_adv'), movimento: m, avatar: avatar, tempo: relogio, escala: e);
-    final vidro = parada ? .35 : 1 - abre;
     return [
-      Positioned(left: 672 * u, top: 1607 * u, width: 471 * u, height: 204 * u, child: const Image(image: AssetImage('assets/busca/base.webp'), fit: BoxFit.fill)),
-      if (vidro > 0) Positioned.fill(child: CustomPaint(painter: _Vidro(t, u, vidro, parada, frente: false))),
-      if (abre > 0) Positioned.fill(child: CustomPaint(painter: _Subida(t, u, 908, 1650, 205, 620, const Color(0xFFFF6A6A)))),
-      Positioned(
-        left: 908 * u - pes.dx + falha * 14 * u * (vez.isEven ? 1 : -1),
-        top: 1662 * u - pes.dy,
-        width: z.width,
-        height: z.height,
-        child: Opacity(
-          opacity: 1 - falha * .6,
-          child: Stack(clipBehavior: Clip.none, children: [
-            if (revelado < 1) ...[
-              Positioned.fill(child: Opacity(opacity: (1 - revelado) * (parada ? .3 : 1), child: ImageFiltered(imageFilter: ui.ImageFilter.compose(outer: ui.ImageFilter.blur(sigmaX: 6 * u, sigmaY: 6 * u, tileMode: TileMode.decal), inner: ui.ImageFilter.dilate(radiusX: 9 * u, radiusY: 9 * u)), child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFFFF4A50), BlendMode.srcIn), child: _copia(corpo))))),
-              Positioned.fill(child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFF0B0508), BlendMode.srcIn), child: _copia(corpo))),
-            ],
-            if (revelado > 0) Positioned.fill(child: Opacity(opacity: revelado, child: corpo)),
-          ]),
+      _sombra(u, 830, _chaoAdv),
+      if (revela < 1)
+        Positioned.fill(
+          child: Transform.translate(
+            offset: Offset(falha * 14 * u * (vez.isEven ? 1 : -1), 0),
+            child: Opacity(
+              opacity: (1 - falha * .6) * (1 - revela),
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(Color(0xFF040914), BlendMode.srcIn),
+                child: Stack(clipBehavior: Clip.none, children: [_corpo(u, 830, _chaoAdv, 'pg:{"cabelo":"${_sombras[vez % _sombras.length]}"}')]),
+              ),
+            ),
+          ),
         ),
-      ),
-      if (vidro > 0) Positioned.fill(child: CustomPaint(painter: _Vidro(t, u, vidro, parada, frente: true))),
-      if (vidro > 0)
-        Positioned(
-          left: 780 * u,
-          width: 250 * u,
-          top: (1190 + 8 * sin(t * 2.2)) * u,
-          child: Opacity(opacity: (1 - entrada.value / .1).clamp(0.0, 1.0) * (parada ? .5 : 1), child: LetraRelevo('?', tam: 205, u: u)),
-        ),
-      if (abre > 0 && abre < 1) Positioned.fill(child: CustomPaint(painter: _Cacos(abre, u))),
-      Positioned(
-        left: (702 + 330 * abre) * u,
-        top: (843 - 300 * abre + (parada ? 0 : sin(t * 1.8) * 1.5)) * u,
-        width: 411 * u,
-        height: 185 * u,
-        child: Transform.rotate(angle: 1.1 * abre, child: Opacity(opacity: 1 - Curves.easeInQuint.transform(abre), child: const Image(image: AssetImage('assets/busca/topo.webp'), fit: BoxFit.fill))),
-      ),
+      if (revela > 0) Positioned.fill(child: Opacity(opacity: revela, child: Stack(clipBehavior: Clip.none, children: [_corpo(u, 830, _chaoAdv, adv!['avatar_img'], key: const Key('busca_adv'))]))),
+      if (adv == null) Positioned(left: 700 * u, width: 260 * u, top: (610 + (parada ? 0 : 8 * sin(t * 2.2))) * u, child: Opacity(opacity: parada ? .4 : 1, child: LetraRelevo('?', tam: 260, u: u))),
     ];
   }
 
-  /// O mesmo corpo desenhado mais de uma vez (sombra e brilho): sem a chave, para não repetir.
-  static Widget _copia(CorpoInteiro c) => CorpoInteiro(movimento: c.movimento, avatar: c.avatar, tempo: c.tempo, escala: c.escala);
+  /// A faixa com o nome e, embaixo, o clã (ou o aviso de que é um BOT) e as medalhas que a pessoa escolheu mostrar.
+  Widget _placa(double u, double x, double y, String cor, String nome, Map j, String quem, double k, int lado) {
+    final cla = j['cla'];
+    return Positioned(
+      left: (x + lado * (1 - k) * 420) * u,
+      top: y * u,
+      width: 500 * u,
+      child: Opacity(
+        opacity: k.clamp(0.0, 1.0),
+        child: Column(children: [
+          Container(
+            height: 137 * u,
+            padding: EdgeInsets.fromLTRB(58 * u, 3 * u, 58 * u, 37 * u),
+            decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/faixa_$cor.webp'), fit: BoxFit.fill)),
+            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, textScaler: TextScaler.noScaling, style: barlow(66 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 3 * u), blurRadius: 4 * u)])))),
+          ),
+          if (j['bot'] == true)
+            Column(key: const Key('busca_bot'), children: [
+              FittedBox(fit: BoxFit.scaleDown, child: Text('ADVERSÁRIO DO JOGO', textScaler: TextScaler.noScaling, style: _leve(u, 46).copyWith(color: const Color(0xFFFFD98A)))),
+              if (_niveisBot[j['bot_nivel']] case final n?) FittedBox(fit: BoxFit.scaleDown, child: Text(n, textScaler: TextScaler.noScaling, style: _leve(u, 42))),
+            ])
+          else if (cla is String && cla.isNotEmpty)
+            FittedBox(fit: BoxFit.scaleDown, child: Text(cla, key: Key('busca_cla_$quem'), maxLines: 1, textScaler: TextScaler.noScaling, style: _leve(u, 48))),
+          if ((j['vitrine'] as List?)?.isNotEmpty ?? false) Padding(padding: EdgeInsets.only(top: 12 * u), child: VitrineMedalhas(key: Key('vitrine_confronto_$quem'), itens: j['vitrine'] as List, tamanho: 16)),
+        ]),
+      ),
+    );
+  }
 }
 
-/// O raio que separa os dois lados: muda de forma várias vezes por segundo.
-class _Fundo extends CustomPainter {
-  const _Fundo(this.t, this.u, this.forca, this.alfa);
-  final double t, u, forca, alfa;
+/// Metade de cima ou de baixo da tela, cortada na diagonal. [y] = altura do corte na esquerda e na direita.
+class _Metade extends CustomClipper<Path> {
+  const _Metade(this.y, this.cima);
+  final (double, double) y;
+  final bool cima;
 
-  /// Cada trecho se parte ao meio com um desvio menor que o anterior: a linha fica irregular como um raio de verdade.
-  static Path raio(Random g, Offset a, Offset b, double abre, int vezes) {
-    var p = [a, b];
-    for (var v = 0, d = abre; v < vezes; v++, d *= .56) {
-      p = [
-        for (var i = 0; i < p.length - 1; i++) ...[p[i], Offset.lerp(p[i], p[i + 1], .5)! + Offset((g.nextDouble() - .5) * 2 * d, (g.nextDouble() - .5) * d * .7)],
-        p.last,
-      ];
-    }
-    return Path()..addPolygon(p, false);
-  }
+  @override
+  Path getClip(Size z) => Path()
+    ..moveTo(0, y.$1)
+    ..lineTo(z.width, y.$2)
+    ..lineTo(z.width, cima ? 0 : z.height)
+    ..lineTo(0, cima ? 0 : z.height)
+    ..close();
+
+  @override
+  bool shouldReclip(_Metade o) => o.y != y || o.cima != cima;
+}
+
+/// A linha de energia que separa os dois lados, com faíscas que mudam várias vezes por segundo.
+class _Raio extends CustomPainter {
+  const _Raio(this.t, this.u, this.y, this.forca);
+  final double t, u, forca;
+  final (double, double) y;
 
   @override
   void paint(Canvas c, Size z) {
-    if (alfa <= 0) return;
-    final s = (t * 9).floor(), g = Random(s * 7 + 3), a = alfa * forca * (.75 + .25 * sin(t * 13).abs());
-    void risca(Path p, Color cor, double larg) {
-      c.drawPath(p, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = larg * 3.2 * u
-        ..blendMode = BlendMode.plus
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u)
-        ..color = cor.withValues(alpha: .55 * a));
-      c.drawPath(p, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = larg * u
-        ..color = Color.lerp(cor, Colors.white, .45)!.withValues(alpha: a));
-    }
-
-    Offset o(double x, double y) => Offset(x * u, y * u);
-    risca(raio(g, o(594, 890), o(594, 1660), 78 * u, 6), const Color(0xFF9A5BFF), 6);
-    risca(raio(g, o(600, 960), o(588, 1580), 58 * u, 6), const Color(0xFFFFBE3D), 9);
-    for (var i = 0; i < 5; i++) {
-      final y = 1050 + g.nextDouble() * 430, l = i.isEven ? 1 : -1;
-      risca(raio(g, o(594, y), o(594 + l * (50 + g.nextDouble() * 60), y + (g.nextDouble() - .4) * 190), 26 * u, 4), i < 2 ? const Color(0xFFFFBE3D) : const Color(0xFF9A5BFF), 3.4);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Fundo o) => true;
-}
-
-/// Luz e faíscas subindo de uma plataforma.
-class _Subida extends CustomPainter {
-  const _Subida(this.t, this.u, this.x, this.y, this.raio, this.alt, this.cor);
-  final double t, u, x, y, raio, alt;
-  final Color cor;
-
-  @override
-  void paint(Canvas c, Size z) {
-    final base = Rect.fromCenter(center: Offset(x * u, y * u), width: 2 * raio * u, height: raio * .42 * u), abre = raio * .3 * u;
-    final p = Path()
-      ..moveTo(base.left, base.center.dy)
-      ..lineTo(base.left - abre, base.center.dy - alt * u)
-      ..lineTo(base.right + abre, base.center.dy - alt * u)
-      ..lineTo(base.right, base.center.dy)
-      ..arcTo(base, 0, pi, false)
-      ..close();
-    c.drawPath(p, Paint()
-      ..blendMode = BlendMode.plus
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 18 * u)
-      ..shader = ui.Gradient.linear(Offset(0, base.bottom), Offset(0, base.center.dy - alt * u), [cor.withValues(alpha: .30 + .05 * sin(t * 3)), cor.withValues(alpha: 0)]));
-    final g = Random((x * 3).round());
-    for (var i = 0; i < 16; i++) {
-      final v = (t * (.16 + .16 * g.nextDouble()) + g.nextDouble()) % 1.0, dx = (g.nextDouble() - .5) * 2 * raio * u * 1.05, tam = (5 + 8 * g.nextDouble()) * u;
-      final q = Offset(base.center.dx + dx, base.center.dy - v * alt * .85 * u);
-      c.drawLine(q, q - Offset(0, tam * 2), Paint()
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = tam * .5
-        ..color = Color.lerp(cor, Colors.white, .5)!.withValues(alpha: sin(v * pi) * .9));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Subida o) => true;
-}
-
-/// O tubo da cápsula: atrás do personagem, o brilho e os anéis; na frente, o vidro, os raios e a linha do leitor.
-class _Vidro extends CustomPainter {
-  const _Vidro(this.t, this.u, this.a, this.apagada, {required this.frente});
-  final double t, u, a;
-  final bool frente, apagada;
-
-  static const _verm = Color(0xFFFF3B47);
-
-  @override
-  void paint(Canvas c, Size z) {
-    Rect r(double x0, double y0, double x1, double y1) => Rect.fromLTRB(x0 * u, y0 * u, x1 * u, y1 * u);
-    final tubo = r(724, 960, 1092, 1650), fundo = r(724, 1612, 1092, 1690), aneis = [r(748, 962, 1068, 1014), fundo.deflate(20 * u)];
-    final forma = Path()
-      ..moveTo(tubo.left, tubo.top)
-      ..lineTo(tubo.left, tubo.bottom)
-      ..arcTo(fundo, pi, -pi, false)
-      ..lineTo(tubo.right, tubo.top)
-      ..close();
-    final pulso = .85 + .15 * sin(t * 4);
-    if (!frente) {
-      c.drawPath(forma, Paint()..shader = ui.Gradient.linear(tubo.topCenter, tubo.bottomCenter, [_verm.withValues(alpha: .30 * a * pulso), _verm.withValues(alpha: .20 * a), _verm.withValues(alpha: .50 * a * pulso)], [0, .45, 1]));
-      for (final e in aneis) {
-        c.drawOval(e, Paint()
+    final a = Offset(-30 * u, y.$1 + 5 * u), b = Offset(z.width + 30 * u, y.$2 - 5 * u), pulso = (.8 + .2 * sin(t * 5)) * forca;
+    void fio(Path p, double larg, Color cor, [double borra = 0]) => c.drawPath(
+        p,
+        Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 20 * u
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u)
-          ..color = _verm.withValues(alpha: .8 * a * pulso));
-        c.drawOval(e, Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7 * u
-          ..color = const Color(0xFFFFB4B4).withValues(alpha: a));
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = larg * u
+          ..color = cor
+          ..maskFilter = borra > 0 ? MaskFilter.blur(BlurStyle.normal, borra * u) : null);
+    final reta = Path()
+      ..moveTo(a.dx, a.dy)
+      ..lineTo(b.dx, b.dy);
+    fio(reta, 38, const Color(0xFFFFB52E).withValues(alpha: .75 * pulso), 18);
+    fio(reta, 11, Color.lerp(const Color(0xFFB98A3A), const Color(0xFFFFEDB4), pulso)!);
+    if (forca < 1) return;
+    final g = Random((t * 9).floor() * 7 + 3);
+    for (var i = 0; i < 4; i++) {
+      final k = g.nextDouble() * .8, p = Path();
+      for (var j = 0; j <= 7; j++) {
+        final o = Offset.lerp(a, b, k + j * .03)! + Offset(0, j == 0 || j == 7 ? 0 : (g.nextDouble() - .5) * 74 * u);
+        j == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
       }
-      return;
-    }
-    // vidro: mais forte nas beiradas, com dois reflexos
-    c.drawPath(forma, Paint()
-      ..shader = ui.Gradient.linear(tubo.centerLeft, tubo.centerRight, [_verm.withValues(alpha: .55 * a), _verm.withValues(alpha: .06 * a), _verm.withValues(alpha: .04 * a), _verm.withValues(alpha: .5 * a)], [0, .2, .8, 1]));
-    c.save();
-    c.clipPath(forma);
-    c.drawRect(r(748, 960, 800, 1690), Paint()..color = Colors.white.withValues(alpha: .13 * a));
-    c.drawRect(r(810, 960, 820, 1690), Paint()..color = Colors.white.withValues(alpha: .10 * a));
-    if (!apagada) {
-      final g = Random((t * 8).floor() * 13 + 1);
-      final luz = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 9 * u
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u)
-        ..color = _verm.withValues(alpha: .8 * a), fio = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3 * u
-        ..color = const Color(0xFFFFC2BE).withValues(alpha: .9 * a);
-      for (var i = 0; i < 4; i++) {
-        final esq = i.isEven, x = (esq ? 750.0 : 1066.0) + (g.nextDouble() - .5) * 36, y = i < 2 ? 985.0 : 1640.0, d = i < 2 ? 1 : -1;
-        final p = _Fundo.raio(g, Offset(x * u, y * u), Offset((x + (g.nextDouble() - .5) * 60) * u, (y + d * (90 + g.nextDouble() * 150)) * u), 34 * u, 4);
-        c.drawPath(p, luz);
-        c.drawPath(p, fio);
-      }
-      // o leitor sobe e desce
-      final y = (1300 + 290 * sin(t * 1.5)) * u, l = Rect.fromLTRB(tubo.left, y - 26 * u, tubo.right, y + 26 * u);
-      c.drawRect(l, Paint()..shader = ui.Gradient.linear(l.topCenter, l.bottomCenter, [_verm.withValues(alpha: 0), _verm.withValues(alpha: .55 * a), _verm.withValues(alpha: 0)], [0, .5, 1]));
-      c.drawRect(Rect.fromLTRB(tubo.left, y - 2.5 * u, tubo.right, y + 2.5 * u), Paint()..color = const Color(0xFFFFD0CC).withValues(alpha: a));
-    }
-    c.restore();
-    for (final x in [tubo.left, tubo.right]) {
-      c.drawLine(Offset(x, tubo.top), Offset(x, tubo.bottom), Paint()
-        ..strokeWidth = 14 * u
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u)
-        ..color = _verm.withValues(alpha: .6 * a));
-      c.drawLine(Offset(x, tubo.top), Offset(x, tubo.bottom), Paint()
-        ..strokeWidth = 5 * u
-        ..color = const Color(0xFFFF9C9C).withValues(alpha: a));
+      fio(p, 10, const Color(0x80FFC24A), 6);
+      fio(p, 3.5, const Color(0xF2FFF3CF));
     }
   }
 
   @override
-  bool shouldRepaint(_Vidro o) => true;
+  bool shouldRepaint(_Raio o) => o.t != t || o.u != u || o.y != y || o.forca != forca;
 }
 
-/// O vidro em pedaços quando a cápsula se abre.
-class _Cacos extends CustomPainter {
-  const _Cacos(this.p, this.u);
-  final double p, u;
+/// A lupa dourada ao lado de "PROCURANDO".
+class _Lupa extends CustomPainter {
+  const _Lupa();
 
   @override
-  void paint(Canvas c, Size z) {
-    final g = Random(11);
-    for (var i = 0; i < 34; i++) {
-      final lado = i.isEven ? -1.0 : 1.0, x = 908 + lado * (120 + 64 * g.nextDouble()), y = 980 + 660 * g.nextDouble(), v = 180 + 360 * g.nextDouble(), t = 16 + 34 * g.nextDouble(), gira = (g.nextDouble() - .5) * 9;
-      c.save();
-      c.translate((x + lado * v * p) * u, (y + (g.nextDouble() - .6) * 260 * p + 260 * p * p) * u);
-      c.rotate(gira * p + g.nextDouble() * 6);
-      c.drawPath(
-          Path()
-            ..moveTo(0, -t * u)
-            ..lineTo(t * .7 * u, t * .5 * u)
-            ..lineTo(-t * .5 * u, t * .7 * u)
-            ..close(),
-          Paint()..color = Color.lerp(const Color(0xFFFF6E72), Colors.white, g.nextDouble() * .7)!.withValues(alpha: .85 * (1 - p)));
-      c.restore();
-    }
+  void paint(Canvas c, Size s) {
+    final k = s.width / 100, m = Offset(42 * k, 42 * k), cabo = (Offset(67 * k, 67 * k), Offset(88 * k, 88 * k)), lente = Rect.fromCircle(center: m, radius: 30 * k);
+    Paint traco(double larg) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = larg * k;
+    final luz = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFEDB0), Color(0xFFF4C64F), Color(0xFFB87A1E)]).createShader(Offset.zero & s);
+    c.drawLine(cabo.$1, cabo.$2, traco(22)..color = const Color(0xFF2A1C05));
+    c.drawCircle(m, 30 * k, traco(17)..color = const Color(0xFF2A1C05));
+    c.drawLine(cabo.$1, cabo.$2, traco(14)..shader = luz);
+    c.drawCircle(m, 30 * k, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.5), colors: [Color(0xCCBFE9FF), Color(0x665AB4F0), Color(0x99245E9E)]).createShader(lente));
+    c.drawCircle(m, 30 * k, traco(9)..shader = luz);
+    c.drawArc(lente.deflate(11 * k), 3.4, 1.1, false, traco(5)..color = Colors.white);
   }
 
   @override
-  bool shouldRepaint(_Cacos o) => o.p != p;
+  bool shouldRepaint(_Lupa o) => false;
 }
 
 /// Os risquinhos de luz em volta da lâmpada (centro 37 pontos à direita).

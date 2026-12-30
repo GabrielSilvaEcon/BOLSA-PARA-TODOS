@@ -3150,7 +3150,9 @@ def sala_confronto(pid: str, q: Quem = Depends(quem)) -> dict:
     jogs, bots = _sala(OL.jogadores_da_partida, pid, q.email)
     if q.email not in jogs:
         raise HTTPException(403, "Você não está nesta partida.")
-    return {"voce": _lado_confronto(q.email, bots), "adversarios": [_lado_confronto(j, bots) for j in jogs if j != q.email]}
+    # o clã aparece embaixo do nome; o do adversário, só quando é público
+    com_cla = lambda j: {**_lado_confronto(j, bots), "cla": None if j in bots else (_perfil_cla(j) or {}).get("nome")}
+    return {"voce": com_cla(q.email), "adversarios": [com_cla(j) for j in jogs if j != q.email]}
 
 
 @app.get("/trade/salas/{pid}")
