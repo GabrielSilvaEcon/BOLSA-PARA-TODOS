@@ -316,7 +316,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
 
   String _arte(Map p) => 'assets/${switch (p['tipo']) {
         'ts' => 'moedas/ts_monte',
-        'tc' => 'moedas/tc_monte',
+        'tc' => 'loja/moedas',
         'fragmentos' => 'passe/ic_cartas',
         'item' => 'passe/p_${_visuais.containsKey(p['id']) ? p['id'] : 'velas_gelo'}',
         _ => 'passe/av_raro',

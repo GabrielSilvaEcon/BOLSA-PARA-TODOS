@@ -442,7 +442,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
       if (nasce > 0)
         Transform.translate(
           offset: Offset(0, sin(_giro.value * 2 * pi * 4) * 14 * u),
-          child: Transform.scale(scale: nasce, child: Image.asset('assets/moedas/tc_monte.webp', key: const Key('revelacao_tc'), width: 700 * u, height: 590 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+          child: Transform.scale(scale: nasce, child: Image.asset('assets/loja/moedas.webp', key: const Key('revelacao_tc'), width: 700 * u, height: 590 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
         ),
     ]);
   }
@@ -522,7 +522,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     String nome(Premio p) => switch (p.tipo) { TipoPremio.ts => '+${milhar(p.valor)} T\$', TipoPremio.tc => '+${milhar(p.valor)} TC', TipoPremio.cartas => p.valor > 1 ? '${p.nome} +${p.valor}' : p.nome, _ => p.nome };
     Widget arte(Premio p) => switch (p.tipo) {
           TipoPremio.ts => Image.asset('assets/moedas/ts_monte.webp', width: 190 * u, fit: BoxFit.contain),
-          TipoPremio.tc => Image.asset('assets/moedas/tc_monte.webp', width: 180 * u, fit: BoxFit.contain),
+          TipoPremio.tc => Image.asset('assets/loja/moedas.webp', width: 180 * u, fit: BoxFit.contain),
           TipoPremio.cartas => MonitorSetup(s: p._setup, larg: 210 * u, nivel: max(1, p._nivel)),
           _ => _desenho(p, 190 * u),
         };
