@@ -148,7 +148,7 @@ class EmotesPartidaState extends State<EmotesPartida> {
                 left: b.meu ? 6 : null,
                 right: b.meu ? null : 6,
                 top: avatarNaMesa(w, meu: b.meu).base - 4,
-                child: _BalaoView(emote: b.e, meu: b.meu, bico: w * .08 - 6, larg: math.min(230, w * .6)),
+                child: _BalaoView(emote: b.e, meu: b.meu, bico: avatarNaMesa(w, meu: true).x - 6, larg: math.min(230, w * .6)),
               ),
           ]);
         }),
@@ -197,10 +197,11 @@ class _PainelEmotesState extends State<PainelEmotes> {
   }
 
   Widget _emotes() => LayoutBuilder(builder: (_, bc) {
-        final col = (bc.maxWidth / 84).floor().clamp(4, 10); // grande o bastante para ler a frase da figurinha
+        final col = (bc.maxWidth / 74).floor().clamp(5, 12); // cinco por linha no celular: duas fileiras no espaço da boleta
         return GridView.count(
           key: const Key('emotes_grade'),
           crossAxisCount: col,
+          childAspectRatio: 1.12,
           padding: const EdgeInsets.only(bottom: 6),
           children: [
             for (final e in emotesPartida.entries)
@@ -333,7 +334,7 @@ class _Figurinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget arte(String n) => Image.asset(_arteEmote(n), width: 138, height: 138, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+    Widget arte(String n) => Image.asset(_arteEmote(n), width: 104, height: 104, filterQuality: FilterQuality.medium, gaplessPlayback: true);
     final mexe = emotesPartida[emote]!.$2, a = arte(emote), b = mexe == Mexe.troca ? arte('${emote}_2') : null;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 2.8),
