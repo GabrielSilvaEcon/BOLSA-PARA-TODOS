@@ -9,8 +9,6 @@ import 'idioma/pecas.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'grafico_carta.dart';
-import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
-import 'pecas_ouro.dart' show barlow;
 import 'evoluiu.dart';
 import 'liga_tela.dart' show milharLiga;
 import 'mesa_pecas.dart';
@@ -961,60 +959,4 @@ class _PrecoEvoluir extends StatelessWidget {
       ),
     );
   }
-}
-
-/// PLANO A / B / C na tela de procurar adversário: as cartas só são travadas quando a partida começa.
-class TrocaPlano extends StatefulWidget {
-  const TrocaPlano({super.key, required this.api, required this.u});
-  final Api api;
-  final double u; // pontos de tela por ponto da arte
-
-  @override
-  State<TrocaPlano> createState() => _TrocaPlanoState();
-}
-
-class _TrocaPlanoState extends State<TrocaPlano> {
-  late final _m = MesaDados(widget.api)..carregar();
-
-  @override
-  void dispose() {
-    _m.dispose();
-    super.dispose();
-  }
-
-  void _escolher(int i) {
-    if (i == _m.plano) return;
-    if (i >= _m.planos.length || _m.planos[i].length < 3) {
-      avisar(context, 'O ${nomesPlano[i]} ainda não tem 3 setups. Monte em Minha Mesa.', tom: TomAviso.trancado);
-      return;
-    }
-    _m.enviar(context, '/setups/deck', {'n': i});
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _m,
-        builder: (_, __) {
-          if (_m.d == null) return const SizedBox.shrink();
-          final u = widget.u;
-          return SizedBox(
-            width: 1061 * u,
-            child: Row(children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) SizedBox(width: 37 * u),
-                Expanded(
-                  child: BotaoResultado(
-                    key: Key('busca_plano_$i'),
-                    u: u,
-                    alt: 108,
-                    cor: i == _m.plano ? CorResultado.ouro : CorResultado.noite,
-                    aoTocar: () => _escolher(i),
-                    child: Text(nomesPlano[i], textScaler: TextScaler.noScaling, style: barlow(46 * u, forte: true, cor: i == _m.plano ? const Color(0xFF56360F) : (i < _m.planos.length && _m.planos[i].length >= 3 ? const Color(0xFFF0F3F8) : const Color(0xFF97A7BF)))),
-                  ),
-                ),
-              ],
-            ]),
-          );
-        },
-      );
 }
