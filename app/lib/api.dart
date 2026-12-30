@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'idioma/idioma.dart' show anotarNomes, limparLicao, marcarLicao;
+import 'idioma/idioma.dart' show anotarNomes, idiomaAtual, limparLicao, marcarLicao;
 import 'rede.dart';
 
 /// Servidor do jogo (api/main.py, já no ar no Render). Mesmo motor do app atual.
@@ -65,6 +65,7 @@ class Api {
     final t = tokenAtual?.call();
     return {
       'Content-Type': 'application/json',
+      'Accept-Language': idiomaAtual.value.codigo, // lições só do Brasil não vêm para quem joga em outro idioma
       if (t != null && t.isNotEmpty) 'Authorization': 'Bearer $t',
     };
   }

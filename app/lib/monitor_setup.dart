@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart' hide Text;
 
 import 'idioma/pecas.dart';
@@ -136,6 +138,96 @@ class MonitorSetup extends StatelessWidget {
         ),
     ];
   }
+}
+
+/// A moldura do nível em volta de uma tela de qualquer tamanho (nos monitores da mesa): os cantos e o meio de cada lado não esticam. Ela passa um
+/// pouco da tela, para cobrir a moldura desenhada na sala; [e] = pontos de tela por ponto da arte.
+class MolduraNivel extends StatefulWidget {
+  const MolduraNivel({super.key, required this.nivel, required this.e});
+  final int nivel;
+  final double e;
+
+  @override
+  State<MolduraNivel> createState() => _MolduraNivelState();
+}
+
+class _MolduraNivelState extends State<MolduraNivel> {
+  ImageStream? _st;
+  ui.Image? _img;
+  late final _ouve = ImageStreamListener((i, _) {
+    if (mounted) setState(() => _img = i.image);
+  }, onError: (_, __) {});
+
+  void _busca() {
+    _st?.removeListener(_ouve);
+    _st = AssetImage(MonitorSetup.moldura(widget.nivel)).resolve(createLocalImageConfiguration(context))..addListener(_ouve);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_st == null) _busca();
+  }
+
+  @override
+  void didUpdateWidget(MolduraNivel v) {
+    super.didUpdateWidget(v);
+    if (v.nivel != widget.nivel) _busca();
+  }
+
+  @override
+  void dispose() {
+    _st?.removeListener(_ouve);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(child: CustomPaint(size: Size.infinite, painter: _img == null ? null : _PintorMoldura(_img!, widget.nivel.clamp(1, 5), widget.e)));
+}
+
+class _PintorMoldura extends CustomPainter {
+  const _PintorMoldura(this.img, this.nivel, this.e);
+  final ui.Image img;
+  final int nivel;
+  final double e;
+
+  // onde a moldura começa e acaba na arte de 344 pontos (o pé do monitor fica de fora)
+  static const _borda = Rect.fromLTRB(5, 31.6, 338.8, 263), _touro = Rect.fromLTRB(131, 5, 203, 74);
+
+  @override
+  void paint(Canvas c, Size z) {
+    final k = img.width / 344, p = Paint()..filterQuality = FilterQuality.medium;
+    void corta(Rect de, Rect para) => c.drawImageRect(img, Rect.fromLTRB(de.left * k, de.top * k, de.right * k, de.bottom * k), para, p);
+    // cada lado: canto, trecho que estica, meio, trecho que estica e canto
+    (List<double>, List<double>) cortes(double a, double b, double canto, double meio, double tam) {
+      final m = (a + b) / 2, d = tam / 2;
+      return ([a, a + canto, m - meio, m + meio, b - canto, b], [0, canto * e, d - meio * e, d + meio * e, tam - canto * e, tam]);
+    }
+
+    final (dx, px) = cortes(_borda.left, _borda.right, 66, 38, z.width);
+    final (dy, py) = cortes(_borda.top, _borda.bottom, 62, 24, z.height);
+    for (var i = 0; i < 5; i++) {
+      for (var j = 0; j < 5; j++) {
+        if (i > 0 && i < 4 && j > 0 && j < 4) continue; // a tela
+        if (nivel == 5 && j == 0 && i == 2) {
+          // atrás do touro, a barra lisa do lado
+          corta(Rect.fromLTRB(128.5, dy[0], 131, dy[1]), Rect.fromLTRB(px[2], py[0], px[3], py[1]));
+          continue;
+        }
+        corta(Rect.fromLTRB(dx[i], dy[j], dx[i + 1], dy[j + 1]), Rect.fromLTRB(px[i], py[j], px[i + 1], py[j + 1]));
+      }
+    }
+    if (nivel < 5) return;
+    // o touro, menor, sentado na borda: não cobre o nome
+    final t = e * .6, r = Rect.fromLTWH(z.width / 2 - _touro.width / 2 * t, 21 * e - _touro.height * t, _touro.width * t, _touro.height * t);
+    c.save();
+    c.clipPath(Path()..addPolygon([for (final (x, y) in const [(0.0, 0.0), (72.0, 0.0), (72.0, 26.0), (64.0, 27.0), (62.0, 36.0), (54.0, 40.0), (52.0, 58.0), (44.0, 69.0), (28.0, 69.0), (20.0, 58.0), (18.0, 40.0), (10.0, 36.0), (8.0, 27.0), (0.0, 26.0)]) r.topLeft + Offset(x, y) * t], true));
+    corta(_touro, r);
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PintorMoldura o) => o.img != img || o.nivel != nivel || o.e != e;
 }
 
 /// As costas do monitor, com o logo do jogo: aparece antes de revelar o setup que veio.

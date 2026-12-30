@@ -674,6 +674,7 @@ class CartaDetalheTela extends StatelessWidget {
                       child: Stack(clipBehavior: Clip.none, children: [
                         Positioned(left: 80 * u, top: -30 * u, width: 965 * u, height: 600 * u, child: Image.asset('${pastaMesa}monitor_det.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
                         Positioned(left: 217 * u, top: 50 * u, width: 691 * u, height: 394 * u, child: CustomPaint(key: const Key('det_grafico'), painter: GraficoCarta(id, tela: TelaGrafico.detalhe))),
+                        if (!trancada) Positioned(left: 200 * u, top: 33 * u, width: 725 * u, height: 428 * u, child: MolduraNivel(nivel: s.nivelMesa, e: 1.3 * u)),
                       ]),
                     ),
                     Padding(

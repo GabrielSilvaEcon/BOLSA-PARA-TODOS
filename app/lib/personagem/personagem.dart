@@ -211,11 +211,12 @@ class PecaSozinha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (campo == 'corpo' || coresUniforme.containsKey(campo)) return PecaUniforme(campo, id, corpo: cfg['corpo']);
-    if (campo == 'fundo') {
+    if (campo == 'fundo' || campo == 'pele') {
+      final tom = Color(int.parse('FF${coresPele[id] ?? coresPele['pele3']}', radix: 16));
       return FractionallySizedBox(
         widthFactor: .86,
         heightFactor: .86,
-        child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundoDe({...cfg, 'fundo': id}) ?? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)]))),
+        child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: campo == 'pele' ? [Color.lerp(tom, Colors.white, .12)!, tom] : fundoDe({...cfg, 'fundo': id}) ?? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)]))),
       );
     }
     final p = PecasPersonagem.prontas;

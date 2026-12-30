@@ -22,6 +22,8 @@ AREAS = [
          descricao="Renda fixa, ações, FIIs, fundos, análise e carteira."),
     dict(id="trading", titulo="Trading", icone="🕯️", cor="#FF5A7A", arte="velas",
          descricao="Bolsa, candles, tendência, price action e gestão de risco."),
+    dict(id="economia", titulo="Economia", icone="🌎", cor="#5AD1A0", arte="seta",
+         descricao="Preços, juros, governo, câmbio, estrutura do mercado e matemática financeira."),
     dict(id="cripto", titulo="Criptomoedas", icone="🪙", cor="#F7C84A", arte="cofre",
          descricao="Bitcoin, blockchain, carteiras, segurança e DeFi."),
     dict(id="certificacoes", titulo="Certificações", icone="🎓", cor="#B07CFF", arte="arena",
@@ -74,15 +76,17 @@ ORDEM_TRILHAS = {
     "financas": ["ub_fin"],                      # trilhas "Comece por aqui" (iniciante) vêm primeiro em cada área
     "cartoes": ["ub_cred", "ub_milhas"],
     "especializacoes": ["ub_seg", "ub_mei", "ub_apos", "ub_emp"],
-    "trading": ["ub_trade"],
+    "trading": ["ub_trade", "ut_bolsa", "ut_modal", "ut_ferramentas", "ut_grafico", "ut_analise", "ut_wyckoff", "ut_wyckoff2", "ut_elliott",
+                "ut_gestao", "ut_emocoes", "ut_tributos"],
     "cripto": ["ub_cripto"],
     "investimentos": ["ub_inv", "u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],
 }
 
 
-def unidades_da_area(area: str, cert: str | None = None) -> list[dict]:
-    """Unidades (trilhas) da área, na ordem do conteúdo. Em Certificações, só as da certificação pedida."""
-    out = [u for u in J.UNIDADES if area_da_unidade(u["id"]) == area]
+def unidades_da_area(area: str, cert: str | None = None, br: bool = True) -> list[dict]:
+    """Unidades (trilhas) da área, na ordem do conteúdo. Em Certificações, só as da certificação pedida.
+    br=False (app em outro idioma): sem as trilhas marcadas `so_br`, que ainda não têm tradução."""
+    out = [u for u in J.UNIDADES if area_da_unidade(u["id"]) == area and (br or not u.get("so_br"))]
     ordem = ORDEM_TRILHAS.get(area)
     if ordem:
         out.sort(key=lambda u: ordem.index(u["id"]) if u["id"] in ordem else len(ordem))
@@ -91,15 +95,15 @@ def unidades_da_area(area: str, cert: str | None = None) -> list[dict]:
     return out
 
 
-def licoes_da_area(area: str, cert: str | None = None) -> set[str]:
-    return {lid for u in unidades_da_area(area, cert) for lid in u["licoes"]}
+def licoes_da_area(area: str, cert: str | None = None, br: bool = True) -> set[str]:
+    return {lid for u in unidades_da_area(area, cert, br) for lid in u["licoes"]}
 
 
-def mapa_area(feitas: dict, area: str, cert: str | None = None) -> list[dict]:
+def mapa_area(feitas: dict, area: str, cert: str | None = None, br: bool = True) -> list[dict]:
     """Como jornada.mapa, mas só com as trilhas da área e com a "próxima lição" contada dentro da área."""
     achou = False
     out = []
-    for u in unidades_da_area(area, cert):
+    for u in unidades_da_area(area, cert, br):
         ls = []
         for lid in u["licoes"]:
             l = J.LICAO_POR_ID[lid]
@@ -114,23 +118,23 @@ def mapa_area(feitas: dict, area: str, cert: str | None = None) -> list[dict]:
     return out
 
 
-def resumo_areas(feitas: dict, erros: list[str]) -> list[dict]:
+def resumo_areas(feitas: dict, erros: list[str], br: bool = True) -> list[dict]:
     """Um card por área: lições feitas/total, trilhas completas e quantos erros esperam revisão ali."""
     out = []
     for a in AREAS:
         if a["id"] == "certificacoes":
             ids = {lid for c in CERTIFICACOES for lid in licoes_da_area("certificacoes", c["id"])}
         else:
-            ids = licoes_da_area(a["id"])
+            ids = licoes_da_area(a["id"], br=br)
         ex = [e for e in erros if J.EX_POR_ID.get(e, {}).get("licao") in ids]
         out.append({**a, "feitas": sum(1 for lid in ids if lid in feitas), "total": len(ids), "erros": len(ex), "em_breve": not ids,
-                    "proxima": next((J.LICAO_POR_ID[l]["titulo"] for u in unidades_da_area(a["id"]) for l in u["licoes"] if l not in feitas), None)
+                    "proxima": next((J.LICAO_POR_ID[l]["titulo"] for u in unidades_da_area(a["id"], br=br) for l in u["licoes"] if l not in feitas), None)
                     if a["id"] != "certificacoes" else None})        # em Certificações a pessoa escolhe a prova antes
     return out
 
 
-def erros_da_area(erros: list[str], area: str, cert: str | None = None) -> list[str]:
-    ids = licoes_da_area(area, cert)
+def erros_da_area(erros: list[str], area: str, cert: str | None = None, br: bool = True) -> list[str]:
+    ids = licoes_da_area(area, cert, br)
     return [e for e in erros if J.EX_POR_ID.get(e, {}).get("licao") in ids]
 
 
@@ -142,32 +146,32 @@ def certificacoes(feitas: dict) -> list[dict]:
     return out
 
 
-def iniciar_revisao_area(erros: list[str], area: str, cert: str | None = None, n: int = 5) -> dict | None:
+def iniciar_revisao_area(erros: list[str], area: str, cert: str | None = None, n: int = 5, br: bool = True) -> dict | None:
     """Revisão só com os erros da área (o mesmo formato de sessão de jornada.iniciar_revisao). None se não houver nada."""
-    ids = erros_da_area(erros, area, cert)[:n]
+    ids = erros_da_area(erros, area, cert, br)[:n]
     if not ids:
         return None
     return {"licao": None, "fila": list(ids), "total": len(ids), "feitos": 0, "erros_ids": [], "revisao": True, "ids": list(ids)}
 
 
 # ------------------------------------------------------------------ teste de nivelamento (opcional, por área)
-# Uma pergunta da primeira e uma da última lição de cada trilha. Não dá XP, não muda o progresso nem a fila de revisão:
+# Uma pergunta da primeira e uma da última lição de cada trilha (em áreas com muitas trilhas, só da primeira, para o teste seguir curto). Não dá XP, não muda o progresso nem a fila de revisão:
 # só recomenda a primeira trilha em que a pessoa errou alguma pergunta de primeira.
 MIN_TRILHAS_NIVEL = 2
+TRILHAS_TESTE_CURTO = 8
 
 
 def tem_nivelamento(area: str) -> bool:
     return area != "certificacoes" and len([u for u in unidades_da_area(area) if u["licoes"]]) >= MIN_TRILHAS_NIVEL
 
 
-def iniciar_nivelamento(area: str) -> dict | None:
+def iniciar_nivelamento(area: str, br: bool = True) -> dict | None:
     if not tem_nivelamento(area):
         return None
     ids = []
-    for u in unidades_da_area(area):
-        if not u["licoes"]:
-            continue
-        for lid in dict.fromkeys([u["licoes"][0], u["licoes"][-1]]):
+    trilhas = [u for u in unidades_da_area(area, br=br) if u["licoes"]]
+    for u in trilhas:
+        for lid in dict.fromkeys([u["licoes"][0], u["licoes"][-1 if len(trilhas) <= TRILHAS_TESTE_CURTO else 0]]):
             ids.append(J.LICAO_POR_ID[lid]["exercicios"][0]["id"])
     return {"licao": None, "fila": list(ids), "total": len(ids), "feitos": 0, "erros_ids": [], "revisao": False, "ids": list(ids),
             "nivelamento": area}

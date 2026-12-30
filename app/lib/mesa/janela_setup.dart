@@ -6,7 +6,7 @@ import '../idioma/idioma.dart' show tr;
 import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
-import '../grafico_carta.dart' show GraficoCarta, TelaGrafico;
+import '../monitor_setup.dart' show MonitorSetup;
 
 /// O resumo do setup numa linha só: "Padrão de candle: possível reversão de alta quando o preço..." vira "Possível reversão de alta".
 /// O texto inteiro encolhia até ficar ilegível.
@@ -26,6 +26,7 @@ class JanelaSetup extends StatelessWidget {
     required this.licao,
     required this.compra,
     required this.bonus,
+    this.nivel = 1,
     required this.combo,
     required this.dono,
     required this.nomeDono,
@@ -42,6 +43,7 @@ class JanelaSetup extends StatelessWidget {
 
   final String id, nome, resumo, licao, nomeDono, quantidade;
   final bool compra, dono;
+  final int nivel;
   final double bonus; // % a mais no lucro (nível do setup)
   final List<String> combo; // os outros setups que confirmaram o mesmo sentido
   final int segundos;
@@ -96,12 +98,7 @@ class JanelaSetup extends StatelessWidget {
               ],
               em(946, 36, 1052, 142, CustomPaint(painter: _Relogio(fracao, combo.isEmpty ? cor : _ouro), child: Center(child: t('$segundos', 48, Colors.white, FontWeight.w900))), cabe: false),
               // o monitor com o desenho do setup
-              em(76, 176, 420, 460, CustomPaint(painter: _Monitor(u, cor)), cabe: false),
-              Positioned(
-                left: 103 * u,
-                top: 214 * u,
-                child: ClipRRect(borderRadius: BorderRadius.circular(5 * u), child: CustomPaint(size: Size(289 * u, 175.5 * u), painter: GraficoCarta(id, tela: TelaGrafico.mini))),
-              ),
+              Positioned(left: 76 * u, top: 168 * u, child: MonitorSetup(s: {'id': id}, larg: 344 * u, nivel: nivel)),
               em(450, 190, 1050, 252, t(nome.toUpperCase(), 48, Colors.white, FontWeight.w900)),
               Positioned(
                 left: 450 * u,
@@ -341,36 +338,4 @@ class _Relogio extends CustomPainter {
 
   @override
   bool shouldRepaint(_Relogio o) => o.f != f || o.cor != cor;
-}
-
-/// Caixa e pé do monitor (a tela é o gráfico do setup).
-class _Monitor extends CustomPainter {
-  const _Monitor(this.u, this.cor);
-  final double u;
-  final Color cor;
-
-  @override
-  void paint(Canvas c, Size z) {
-    c.translate(-76 * u, -176 * u); // mesmas medidas da arte
-    Paint d(Color a, Color b, Rect r) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [a, b]).createShader(r);
-    Rect r(double x0, double y0, double x1, double y1) => Rect.fromLTRB(x0 * u, y0 * u, x1 * u, y1 * u);
-    c.drawOval(r(110, 432, 385, 462), Paint()..color = const Color(0x66040A14));
-    final borda = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4 * u
-      ..color = const Color(0xFF12223F);
-    Path tr(List<double> p) => Path()..addPolygon([for (var i = 0; i < p.length; i += 2) Offset(p[i] * u, p[i + 1] * u)], true);
-    for (final p in [tr([219, 396, 275, 396, 279, 430, 215, 430]), tr([188, 428, 306, 428, 316, 444, 316, 452, 178, 452, 178, 444])]) {
-      c.drawPath(p, d(const Color(0xFF687D96), const Color(0xFF394A66), p.getBounds()));
-      c.drawPath(p, borda);
-    }
-    final cx = r(90, 191, 404, 402), rr = RRect.fromRectAndRadius(cx, Radius.circular(15 * u));
-    c.drawRRect(rr, Paint()..color = cor.withValues(alpha: 0.35)..maskFilter = MaskFilter.blur(BlurStyle.normal, 18 * u));
-    c.drawRRect(rr, d(const Color(0xFF6E829D), const Color(0xFF3F526F), cx));
-    c.drawRRect(rr, borda);
-    c.drawRRect(RRect.fromRectAndRadius(r(100, 211, 395, 392), Radius.circular(7 * u)), Paint()..color = const Color(0xFF112343));
-  }
-
-  @override
-  bool shouldRepaint(_Monitor o) => o.u != u || o.cor != cor;
 }

@@ -1063,6 +1063,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       licao: '${((ev['padrao'] as Map?)?['licao'] as Map?)?['ideia'] ?? ''}',
       compra: ev['direcao'] == 'alta',
       bonus: _bonusSetup(ev),
+      nivel: ((ev['nivel'] as num?) ?? 1).toInt(),
       combo: [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'],
       dono: dono,
       nomeDono: '${ev['dono'] ?? 'Adversário'}',

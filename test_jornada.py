@@ -99,7 +99,7 @@ def test_integra_com_progresso_da_conta_e_lixo():
 
 
 def test_aulas_referenciadas_existem():
-    assert all(l["aula"] in E.POR_ID for l in J.LICOES)
+    assert all(l["aula"] in E.POR_ID for l in J.LICOES if not l.get("desafio"))      # o Desafio é a revisão da trilha: não tem aula
 
 
 def test_icones_svg_validos():

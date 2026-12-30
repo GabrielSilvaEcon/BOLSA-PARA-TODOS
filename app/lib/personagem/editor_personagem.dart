@@ -22,24 +22,24 @@ import '../toque.dart';
 import '../corpo_inteiro.dart' show CorpoDanca, alturaDaCabeca, posesDanca;
 import '../uniforme.dart' show coresUniforme;
 
-/// Uma categoria do editor: as cores (bolinhas) em cima e as peças (cartões) embaixo. Os nomes dos campos são os do servidor.
-typedef _Aba = ({String id, String nome, String? cor, List<String> pecas});
-const List<_Aba> _abasTela = [
-  (id: 'cabelo', nome: 'CABELO', cor: 'cor_cabelo', pecas: ['cabelo']),
-  (id: 'uniforme', nome: 'CORPO', cor: null, pecas: ['corpo', 'jaqueta', 'calca', 'tenis']),
-  (id: 'pele', nome: 'PELE', cor: 'pele', pecas: ['detalhe']),
-  (id: 'fundo', nome: 'FUNDO', cor: null, pecas: ['fundo']),
-  (id: 'olhos', nome: 'OLHOS', cor: null, pecas: ['olhos']),
-  (id: 'boca', nome: 'BOCA', cor: null, pecas: ['boca']),
-  (id: 'barba', nome: 'BARBA', cor: null, pecas: ['barba']),
-  (id: 'oculos', nome: 'ÓCULOS', cor: null, pecas: ['oculos']),
-  (id: 'acessorios', nome: 'ACESSÓRIOS', cor: null, pecas: ['chapeu', 'brinco', 'piercing']),
-  (id: 'sobrancelhas', nome: 'SOBRANCELHAS', cor: null, pecas: ['sobrancelhas']),
-];
-const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING', 'corpo': 'CORPO', 'jaqueta': 'JAQUETA', 'calca': 'CALÇA', 'tenis': 'TÊNIS'};
+/// O editor tem dois andares: o grupo em cima e, dentro dele, uma aba por tipo de peça. O id da aba é o nome do campo no servidor.
+/// Grupos, abas e peças aparecem sempre em ordem alfabética, no idioma do jogo.
+const Map<String, (String, Map<String, String>)> _grupos = {
+  'acessorios': ('ACESSÓRIOS', {'brinco': 'BRINCOS', 'chapeu': 'CABEÇA', 'oculos': 'ÓCULOS', 'piercing': 'PIERCING'}),
+  'cabelo': ('CABELO', {'cor_cabelo': 'COR', 'cabelo': 'CORTE'}),
+  'corpo': ('CORPO', {'calca': 'CALÇA', 'jaqueta': 'JAQUETA', 'tenis': 'TÊNIS', 'corpo': 'TIPO'}),
+  'fundo': ('FUNDO', {'fundo': 'FUNDO'}),
+  'rosto': ('ROSTO', {'barba': 'BARBA', 'boca': 'BOCA', 'detalhe': 'DETALHES', 'olhos': 'OLHOS', 'pele': 'PELE', 'sobrancelhas': 'SOBRANCELHAS'}),
+};
+String _grupoDe(String aba) => _grupos.keys.firstWhere((g) => _grupos[g]!.$2.containsKey(aba));
+
+/// O bigode simples é um "detalhe" no servidor, mas quem procura olha em Barba.
+const _bigode = 'mustache';
 
 /// O que dá para mexer no primeiro avatar.
 const _noKit = {'corpo', 'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
+
+typedef _Opcao = ({String campo, Map<String, dynamic> it});
 
 class EditorPersonagem extends StatefulWidget {
   const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.kit, this.inicial});
@@ -66,7 +66,10 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   Map<String, List<Map<String, dynamic>>> _itens = const {};
   String _aba = 'cabelo', _ultimo = '';
   int _sorteios = 0;
-  final _rolagem = ScrollController(), _rolagemCor = ScrollController();
+  final _rolagem = ScrollController();
+
+  /// A última aba aberta em cada grupo.
+  final Map<String, String> _abaDoGrupo = {'cabelo': 'cabelo'};
   bool _carregando = true, _salvando = false;
   String? _erro;
 
@@ -79,7 +82,6 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   @override
   void dispose() {
     _rolagem.dispose();
-    _rolagemCor.dispose();
     super.dispose();
   }
 
@@ -91,7 +93,6 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         _itens = {
           for (final a in ((r['catalogo'] as Map?)?['abas'] as List?) ?? const []) '${a['id']}': ((a['itens'] as List?) ?? const []).cast<Map<String, dynamic>>(),
         };
-        _itens = _itens.map((c, l) => MapEntry(c, seusPrimeiro(l, _livre)));
         final kit = widget.kit;
         if (kit != null) {
           _itens = {
@@ -156,21 +157,44 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   void _abrirAba(String id) {
     if (id == _aba) return;
-    setState(() => _aba = id);
+    setState(() {
+      _aba = id;
+      _abaDoGrupo[_grupoDe(id)] = id;
+    });
     _mostrarEscolhido();
   }
 
-  /// Ao abrir uma categoria, a tela já vai até a opção em uso (são 46 cabelos: ela pode estar lá embaixo).
-  void _mostrarEscolhido() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final a = _abasTela.firstWhere((x) => x.id == _aba), u = _u;
-        int pos(String c) => (_itens[c] ?? const []).indexWhere((i) => i['id'] == _cfg[c]);
-        void ir(ScrollController c, double v) {
-          if (c.hasClients) c.jumpTo(v.clamp(0.0, c.position.maxScrollExtent));
-        }
+  /// As abas de um grupo que têm o que mostrar (servidor antigo e primeiro avatar podem não ter todas).
+  List<MapEntry<String, String>> _abasDe(String g) =>
+      emOrdem([for (final a in _grupos[g]!.$2.entries) if (_itens.isEmpty || (_itens[a.key] ?? const []).isNotEmpty) a], (a) => a.value);
 
-        ir(_rolagem, a.pecas.length > 1 ? 0 : (pos(a.pecas.first) ~/ 4 - 1) * 326 * u);
-        if (a.cor != null) ir(_rolagemCor, (pos(a.cor!) - 5) * 132.3 * u);
+  /// As opções de uma aba, com o campo que cada uma muda.
+  List<_Opcao> _opcoesDe(String aba) => [
+        for (final it in _itens[aba] ?? const <Map<String, dynamic>>[]) if (aba != 'detalhe' || it['id'] != _bigode) (campo: aba, it: it),
+        if (aba == 'barba') for (final it in _itens['detalhe'] ?? const <Map<String, dynamic>>[]) if (it['id'] == _bigode) (campo: 'detalhe', it: it),
+      ];
+
+  /// As opções na ordem da tela: as da pessoa e, depois, as que ela ainda não tem. Cada parte em ordem alfabética.
+  (List<_Opcao>, List<_Opcao>) _partes(String aba) {
+    final l = emOrdem(_opcoesDe(aba), (o) => '${o.it['nome']}', primeiro: (o) => semPeca(o.it));
+    return ([for (final o in l) if (_livre(o.it)) o], [for (final o in l) if (!_livre(o.it)) o]);
+  }
+
+  bool _emUso(_Opcao o) => _cfg[o.campo] == o.it['id'] && !(o.campo == 'barba' && o.it['id'] == 'nenhum' && _cfg['detalhe'] == _bigode);
+
+  void _tocar(_Opcao o) {
+    final id = '${o.it['id']}';
+    // o bigode divide a aba com a barba: tocar de novo tira, e "Sem barba" tira os dois
+    if (o.campo == 'detalhe' && id == _bigode && _emUso(o)) return _escolher('detalhe', 'nenhum');
+    if (o.campo == 'barba' && id == 'nenhum' && _cfg['detalhe'] == _bigode) _escolher('detalhe', 'nenhum');
+    _escolher(o.campo, id);
+  }
+
+  /// Ao abrir uma aba, a tela já vai até a opção em uso (são 46 cabelos: ela pode estar lá embaixo).
+  void _mostrarEscolhido() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_rolagem.hasClients) return;
+        final i = _partes(_aba).$1.indexWhere(_emUso);
+        _rolagem.jumpTo(((i ~/ 4 - 1) * 326 * _u).clamp(0.0, _rolagem.position.maxScrollExtent));
       });
 
   /// Monta um rosto ao acaso, só com o que a pessoa já pode usar. Óculos e enfeites ficam de fora na maioria das vezes.
@@ -211,7 +235,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   Future<void> _comprar(String campo, Map<String, dynamic> it) async {
     try {
-      if (await comprarPeca(context, widget.api, campo, it, cfg: _cfg) && mounted) setState(() => _itens = {..._itens, campo: seusPrimeiro(_itens[campo]!, _livre)});
+      if (await comprarPeca(context, widget.api, campo, it, cfg: _cfg) && mounted) setState(() {}); // a peça mudou de parte: agora é da pessoa
     } catch (e) {
       if (mounted) _avisar('$e');
     }
@@ -236,9 +260,8 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   bottom: false,
                   child: LayoutBuilder(builder: (_, c) {
                     final u = _u = c.maxWidth / 1125;
-                    final a = _abasTela.firstWhere((x) => x.id == _aba);
                     // em tela baixa o palco encolhe, para sobrarem duas fileiras de opções
-                    final palco = (c.maxHeight - 1325 * u).clamp(430 * u, 675 * u);
+                    final palco = (c.maxHeight - 1395 * u).clamp(430 * u, 675 * u);
                     return ColoredBox(
                       color: const Color(0xFF152E60),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -248,7 +271,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                         LinhaOuro(u: u),
                         _categorias(u),
                         LinhaOuro(u: u),
-                        Expanded(child: _opcoes(a, u)),
+                        Expanded(child: _opcoes(u)),
                         _rodape(u),
                       ]),
                     );
@@ -296,6 +319,8 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     ]);
   }
 
+  bool get _noCorpo => _grupoDe(_aba) == 'corpo';
+
   Widget _palco(double v) => ClipRect(
         child: Stack(alignment: Alignment.topCenter, children: [
             Positioned.fill(
@@ -304,7 +329,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   ? DecoratedBox(key: const Key('editor_fundo'), decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundoDe(_cfg) ?? const [Color(0xFFF5C951), Color(0xFFD18A25)])))
                   : CenarioPerfil(_cfg['cenario']!, desenho: (calmo) => FundoPalco(v, calmo: calmo)),
             ),
-            if (_aba == 'uniforme')
+            if (_noCorpo)
               // de corpo inteiro, para ver a roupa
               Positioned(
                 bottom: 22 * v,
@@ -323,7 +348,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   child: _dePerto(v),
                 ),
               ),
-            if (_aba != 'uniforme') Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
+            if (!_noCorpo) Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
             if (_aba != 'fundo' && (_itens['cenario'] ?? const []).isNotEmpty)
               Positioned(
                 right: 60 * v,
@@ -333,27 +358,44 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         ]),
       );
 
-  Widget _categorias(double u) => Container(
+  Widget _categorias(double u) {
+    final grupo = _grupoDe(_aba), abas = _abasDe(grupo);
+    return Column(children: [
+      Container(
         height: 112 * u,
+        alignment: Alignment.center,
+        padding: EdgeInsets.symmetric(horizontal: 34 * u),
         decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF203B6F), Color(0xFF1C3872)])),
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: 43 * u, vertical: 23 * u),
-          children: [
-            for (final a in _abasTela)
-              if (_itens.isEmpty || a.pecas.any((c) => (_itens[c] ?? const []).isNotEmpty) || _itens[a.cor] != null) // servidor antigo pode não ter a categoria
+        // todos os grupos cabem na largura: nada escondido para o lado
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(children: [
+            for (final (i, g) in emOrdem([for (final g in _grupos.keys) if (_abasDe(g).isNotEmpty) g], (g) => _grupos[g]!.$1).indexed)
               Padding(
-                padding: EdgeInsets.only(right: 19 * u),
-                child: Builder(builder: (cx) => BotaoCategoria(key: ValueKey('aba_${a.id}'), id: a.id, nome: a.nome, u: u, escolhida: a.id == _aba, pele: Color(int.parse('FF${coresPele[_cfg['pele']] ?? coresPele['pele3']}', radix: 16)), aoTocar: () {
-                  _abrirAba(a.id);
-                  Scrollable.ensureVisible(cx, alignment: .5, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                })),
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 14 * u),
+                child: BotaoCategoria(key: ValueKey('grupo_$g'), id: g, nome: _grupos[g]!.$1, u: u, escolhida: g == grupo, aoTocar: () => _abrirAba(g == grupo ? _aba : _abaDoGrupo[g] ?? _abasDe(g).first.key)),
               ),
-          ],
+          ]),
         ),
-      );
+      ),
+      if (abas.length > 1)
+        Container(
+          height: 92 * u,
+          width: double.infinity,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 34 * u),
+          color: const Color(0xFF152E60),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(children: [
+              for (final a in abas) AbaPeca(key: ValueKey('aba_${a.key}'), nome: a.value, u: u, escolhida: a.key == _aba, aoTocar: () => _abrirAba(a.key)),
+            ]),
+          ),
+        ),
+    ]);
+  }
 
-  Widget _opcoes(_Aba a, double u) {
+  Widget _opcoes(double u) {
     if (_carregando) return const Center(child: CircularProgressIndicator(color: ouroMedio));
     if (_erro != null) {
       return Center(
@@ -366,53 +408,30 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         ),
       );
     }
-    final cores = a.cor == null ? const <Map<String, dynamic>>[] : _itens[a.cor] ?? const <Map<String, dynamic>>[];
+    final (seus, outros) = _partes(_aba);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (cores.isNotEmpty) ...[
-        Padding(padding: EdgeInsets.fromLTRB(43 * u, 30 * u, 43 * u, 0), child: SizedBox(height: 36 * u, child: Align(alignment: Alignment.centerLeft, child: TextoOuro(_titulos[a.cor] ?? '', tam: 30 * u, peso: FontWeight.w500)))),
-        SizedBox(
-          height: 158 * u,
-          child: ListView(
-            key: ValueKey('cores_${a.cor}'),
-            controller: _rolagemCor,
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.fromLTRB(28 * u, 0, 28 * u, 12 * u),
-            children: [
-              for (final it in cores)
-                BolinhaCor(
-                  key: ValueKey('opcao_${a.cor}_${it['id']}'),
-                  u: u,
-                  cor: Color(int.parse('FF${'${it['cor']}'.replaceFirst('#', '')}', radix: 16)),
-                  nome: '${it['nome']}',
-                  escolhida: _cfg[a.cor] == it['id'],
-                  livre: _livre(it),
-                  aoTocar: () => _escolher(a.cor!, '${it['id']}'),
-                ),
-            ],
-          ),
-        ),
-      ] else
-        SizedBox(height: 28 * u),
+      SizedBox(height: 20 * u),
       Expanded(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 40 * u),
           child: PainelOpcoes(
             u: u,
             child: CustomScrollView(
-              key: ValueKey('pecas_${a.id}'),
+              key: ValueKey('pecas_$_aba'),
               controller: _rolagem,
               slivers: [
-                for (final campo in a.pecas) ...[
-                  if (_titulos[campo] != null && (_itens[campo] ?? const []).isNotEmpty)
-                    SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(31 * u, 28 * u, 31 * u, 0), child: Align(alignment: Alignment.centerLeft, child: TextoOuro(_titulos[campo]!, tam: 28 * u, peso: FontWeight.w500)))),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(31 * u, (_titulos[campo] == null ? 31 : 18) * u, 31 * u, 0),
-                    sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 26 * u, crossAxisSpacing: 26 * u, mainAxisExtent: 300 * u),
-                      delegate: SliverChildListDelegate([for (final it in _itens[campo] ?? const <Map<String, dynamic>>[]) _cartao(campo, it, u)]),
+                for (final (titulo, l) in [('SEUS', seus), ('PARA DESBLOQUEAR', outros)])
+                  if (l.isNotEmpty) ...[
+                    if (outros.isNotEmpty)
+                      SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(31 * u, 28 * u, 31 * u, 0), child: Align(alignment: Alignment.centerLeft, child: TextoOuro(titulo, tam: 28 * u, peso: FontWeight.w500)))),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(31 * u, (outros.isEmpty ? 31 : 18) * u, 31 * u, 0),
+                      sliver: SliverGrid(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 26 * u, crossAxisSpacing: 26 * u, mainAxisExtent: 300 * u),
+                        delegate: SliverChildListDelegate([for (final o in l) _cartao(o, u)]),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(31 * u, 34 * u, 31 * u, 34 * u),
@@ -437,15 +456,16 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     ]);
   }
 
-  Widget _cartao(String campo, Map<String, dynamic> it, double u) {
+  Widget _cartao(_Opcao o, double u) {
+    final (:campo, :it) = o;
     final id = '${it['id']}';
     return CartaoOpcao(
       key: ValueKey('opcao_${campo}_$id'),
       u: u,
       nome: '${it['nome']}',
       preco: _livre(it) ? null : it['so_em'] is Map ? '${(it['so_em'] as Map)['texto']}' : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
-      escolhido: _cfg[campo] == id,
-      aoTocar: () => _escolher(campo, id),
+      escolhido: _emUso(o),
+      aoTocar: () => _tocar(o),
       child: PecaSozinha(campo, id, cfg: _cfg, disco: true),
     );
   }

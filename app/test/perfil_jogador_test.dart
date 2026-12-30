@@ -23,7 +23,7 @@ Map<String, dynamic> perfil([Map<String, dynamic> mais = const {}]) => {
           'trade': {'id': 'ouro', 'nome': 'Peixe-Espada', 'cor': '#FFC83D', 'nivel': 2, 'trofeus': 1150},
         },
         'setups': [
-          for (final (id, n) in [('martelo', 'Martelo'), ('engolfo_alta', 'Engolfo de alta'), ('ind_ifr', 'IFR')]) {'id': id, 'nome': n},
+          for (final (id, n, nv) in [('martelo', 'Martelo', 2), ('engolfo_alta', 'Engolfo de alta', 5), ('ind_ifr', 'IFR', null)]) {'id': id, 'nome': n, if (nv != null) 'nivel': nv},
         ],
       },
       ...mais,

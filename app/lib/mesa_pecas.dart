@@ -7,6 +7,7 @@ import 'idioma/pecas.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'aprender_pecas.dart' show PintorCaixa, textoAprender;
 import 'grafico_carta.dart';
+import 'monitor_setup.dart' show MolduraNivel;
 import 'toque.dart';
 
 /// Peças da Mesa de Trade, medidas nas artes aprovadas (1125 x 2000). Em todas, [u] é o tamanho na tela de 1 ponto da arte.
@@ -418,13 +419,14 @@ class TelaMonitor extends StatelessWidget {
     }
     final pronta = s.pronta && aoEvoluir != null, pe = alt - 266; // o rodapé acompanha a altura da tela
     final baixo = larg < 440, k = baixo ? 0.88 : 1.0; // nos monitores de baixo (de lado), as letras são menores
-    final larguraBarra = (baixo ? 195.0 : 202.0) - max(0, s.textoCopias.length - 5) * (baixo ? 36 : 26); // números maiores (292/280): a barra cede o lugar, para não entrar embaixo do botão
+    final larguraBarra = (baixo ? (pronta ? 155.0 : 195.0) : 202.0) - max(0, s.textoCopias.length - 5) * (baixo ? 36 : 26); // números maiores (292/280): a barra cede o lugar, para não entrar embaixo do botão
     return SizedBox(
       width: larg * u,
       height: alt * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        if (s.pronta) Positioned.fill(left: -13 * u, top: -12 * u, right: -14 * u, bottom: -12 * u, child: IgnorePointer(child: CustomPaint(painter: MolduraAcesa(u)))),
+        if (s.pronta) Positioned.fill(left: -13 * u, top: -12 * u, right: -14 * u, bottom: -12 * u, child: IgnorePointer(child: CustomPaint(painter: _LuzEvoluir(u)))),
         Positioned.fill(child: Toque(behavior: HitTestBehavior.opaque, onTap: aoAbrir, child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: larg)))),
+        Positioned.fill(left: -17 * u, top: -15 * u, right: -17 * u, bottom: -15 * u, child: MolduraNivel(key: ValueKey('nivel_${s.nivelMesa}'), nivel: s.nivelMesa, e: 1.1 * u)),
         TextoMesa(s.nomeMesa, u: u, x: 17, cap: 20, tam: 32.5 * k, larg: larg - 112),
         TextoMesa('NÍVEL ${s.nivelMesa}', u: u, x: 17, cap: 180 + pe + (baixo ? 2 : 0), tam: 25.5 * k),
         TextoMesa(s.textoAcerto, u: u, x: 17, cap: 206.5 + pe + (baixo ? 1 : 0), tam: 25 * k, peso: FontWeight.w400, cor: const Color(0xFFA6B2C9)),
@@ -463,9 +465,9 @@ class TelaMonitor extends StatelessWidget {
   }
 }
 
-/// A moldura dourada acesa do monitor cuja carta pode evoluir.
-class MolduraAcesa extends CustomPainter {
-  const MolduraAcesa(this.u);
+/// A luz dourada em volta do monitor cuja carta pode evoluir.
+class _LuzEvoluir extends CustomPainter {
+  const _LuzEvoluir(this.u);
   final double u;
 
   @override
@@ -474,16 +476,10 @@ class MolduraAcesa extends CustomPainter {
     for (final (e, cor, b) in [(16.0, const Color(0xAAF2AC2A), 15.0), (12.0, const Color(0x66FFC03D), 26.0)]) {
       c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = e * u..color = cor..maskFilter = MaskFilter.blur(BlurStyle.normal, b * u));
     }
-    c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 12 * u
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFCD45C), Color(0xFFE9A22B), Color(0xFFF5BA40)]).createShader(Offset.zero & z));
-    c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * u..color = const Color(0xFFFFEDB0));
-    c.drawRRect(r.deflate(6 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * u..color = const Color(0xFF976318));
-    final f = Rect.fromCenter(center: Offset(z.width / 2, 5 * u), width: z.width * 0.5, height: 8 * u);
-    c.drawRect(f, Paint()..shader = const LinearGradient(colors: [Color(0x00FFFBE6), Color(0xFFFFFBE6), Color(0x00FFFBE6)]).createShader(f));
   }
 
   @override
-  bool shouldRepaint(MolduraAcesa o) => o.u != u;
+  bool shouldRepaint(_LuzEvoluir o) => o.u != u;
 }
 
 /// Leva o retângulo [w] x [h] para os 4 cantos [q] (cima-esquerda, cima-direita, baixo-direita, baixo-esquerda): os monitores tortos da mesa.

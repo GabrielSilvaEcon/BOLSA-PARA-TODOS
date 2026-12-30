@@ -32,6 +32,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   bool _recordeFestejado = false; // a faixa de recorde aparece uma vez por lição (depois só atualiza)
   Map<String, dynamic>? _proximo; // o que veio junto com a correção
   Map<String, dynamic>? _fim;
+  Map<String, dynamic>? _cartao; // o cartão curto que abre a lição, antes da 1ª pergunta
   String? _erro;
   bool _ocupado = false;
   // resposta em montagem
@@ -62,6 +63,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         setState(() {
           _s = (r['sessao'] as Map?)?.cast<String, dynamic>();
           _ex = (r['exercicio'] as Map?)?.cast<String, dynamic>();
+          _cartao = (r['cartao'] as Map?)?.cast<String, dynamic>();
         });
       }
     } catch (e) {
@@ -147,6 +149,8 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
 
   static const _rotulos = {'escolha': 'ESCOLHA A RESPOSTA', 'completar': 'COMPLETE A FRASE', 'vf': 'VERDADEIRO OU FALSO?', 'ordenar': 'COLOQUE NA ORDEM', 'pares': 'LIGUE OS PARES', 'multipla': 'VÁRIAS RESPOSTAS'};
 
+  static String? _rotulo(Map ex) => ex['banco'] == true ? 'MONTE A FRASE' : (ex['tocar'] == true ? 'TOQUE NO GRÁFICO' : _rotulos[ex['tipo']]);
+
   @override
   Widget build(BuildContext context) {
     final r = _retorno;
@@ -173,6 +177,11 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
               child: Column(children: [
                 SizedBox(height: max(81 * u, borda.top + 14 * u)),
                 TopoLicao(u: u, pct: ((_s?['pct'] as num?) ?? 0).toDouble(), feitos: _s?['feitos'] ?? 0, total: _s?['total'] ?? 0, aoFechar: () => Navigator.of(context).maybePop()),
+                if (_cartao != null) ...[
+                  Expanded(child: _abertura(u, _cartao!)),
+                  BotaoLicao(u: u, texto: 'COMEÇAR', aoTocar: () => setState(() => _cartao = null)),
+                  SizedBox(height: max(105 * u, borda.bottom + 30 * u)),
+                ] else ...[
                 Expanded(
                   child: AnimatedBuilder(
                     animation: _tremor,
@@ -191,12 +200,39 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
                   _painel(u, r, z.height),
                   SizedBox(height: max(54 * u, borda.bottom + 14 * u)),
                 ],
+                ],
               ]),
             ),
           ),
       ]),
     );
   }
+
+  /// Cartão curto que abre a lição: a cena do dia a dia que a pergunta vai explorar.
+  Widget _abertura(double u, Map c) => Center(
+        child: SingleChildScrollView(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutBack,
+            builder: (_, v, f) => Transform.scale(scale: 0.9 + 0.1 * v, child: Opacity(opacity: v.clamp(0.0, 1.0), child: f)),
+            child: CustomPaint(
+              painter: PintorCaixa(placa: true, raio: 56 * u, larg: 10 * u, borda: bordaOuro, fundo: const [Color(0xFF1E3571), Color(0xFF223A76)], linha: const Color(0xFF30519E), recuo: 24 * u, linhaLarg: 4 * u, brilho: const Color(0x99040814), brilhoTam: 12 * u),
+              child: Container(
+                width: 919 * u,
+                padding: EdgeInsets.fromLTRB(84 * u, 84 * u, 84 * u, 96 * u),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('${c['icone'] ?? '💡'}', style: TextStyle(fontSize: 190 * u, height: 1.2)),
+                  SizedBox(height: 26 * u),
+                  Text('${c['titulo'] ?? ''}', textAlign: TextAlign.center, style: textoAprender(64 * u, ouroTexto)),
+                  SizedBox(height: 34 * u),
+                  Text('${c['texto'] ?? ''}', textAlign: TextAlign.center, style: textoAprender(54 * u, Colors.white, FontWeight.w500).copyWith(height: 1.32)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 
   /// A pergunta e as opções. Com a correção [r], a placa e as opções ficam mais baixas para o painel caber embaixo.
   Widget _corpo(double u, Map ex, Map? r) {
@@ -210,7 +246,8 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
       });
     }
     final marcar = ex['tipo'] == 'multipla' || ex['tipo'] == 'ordenar';
-    final aviso = r != null || !marcar ? null : (ex['tipo'] == 'ordenar' ? 'Toque nos itens na ordem certa' : '${ex['instrucao'] ?? ''}'.isEmpty ? 'Marque todas as certas' : '${ex['instrucao']}');
+    final banco = ex['banco'] == true, tocar = ex['tocar'] == true;
+    final aviso = r != null ? null : banco ? 'Toque nas palavras na ordem certa' : tocar ? 'Toque no ponto certo' : !marcar ? null : (ex['tipo'] == 'ordenar' ? 'Toque nos itens na ordem certa' : '${ex['instrucao'] ?? ''}'.isEmpty ? 'Marque todas as certas' : '${ex['instrucao']}');
     final pares = ex['tipo'] == 'pares';
     return LayoutBuilder(
       builder: (ctx, c) => SingleChildScrollView(
@@ -220,9 +257,16 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
           child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             SizedBox(height: (r == null ? 70 : 50) * u),
             Column(children: [
-              PlacaPergunta(u: u, texto: '${ex['pergunta']}', etiqueta: r == null ? _rotulos[ex['tipo']] : null, aviso: aviso, compacta: ex['grafico'] is Map && r == null),
+              PlacaPergunta(u: u, texto: '${ex['pergunta']}', etiqueta: r == null ? _rotulo(ex) : null, aviso: aviso, compacta: ex['grafico'] is Map && r == null),
               if (ex['grafico'] is Map)
-                Padding(padding: EdgeInsets.only(top: 30 * u), child: SizedBox(width: 905 * u, child: GraficoDidatico(u: u, spec: (ex['grafico'] as Map).cast<String, dynamic>(), altura: (r == null ? 380 : 320) * u))),
+                Padding(padding: EdgeInsets.only(top: 30 * u), child: SizedBox(width: 905 * u, child: GraficoDidatico(
+                            u: u,
+                            spec: (ex['grafico'] as Map).cast<String, dynamic>(),
+                            altura: (tocar ? 560 : (r == null ? 380 : 320)) * u,
+                            tocar: tocar,
+                            escolhido: _escolha,
+                            certo: tocar && r != null ? ((ex['opcoes'] as List?) ?? const []).indexOf(r['certa']) : null,
+                            aoTocar: r != null ? null : (i) => setState(() => _escolha = i)))),
               SizedBox(height: (r != null ? 46 : (ex['grafico'] is Map ? 30 : (pares ? 134 : 80))) * u),
               SizedBox(width: 906 * u, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _opcoesDe(u, ex, r))),
             ]),
@@ -251,6 +295,8 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
       return acertou ? EstadoOpcao.livre : EstadoOpcao.apagada;
     }
 
+    if (ex['tocar'] == true) return const []; // a resposta é o ponto tocado no gráfico
+    if (ex['banco'] == true) return [_montar(u, ex, travado, certa)];
     if (t == 'escolha' || t == 'completar' || t == 'multipla') {
       final varias = t == 'multipla';
       return _espacadas(u, baixa, [
@@ -275,6 +321,44 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     if (t == 'ordenar') return _ordenar(u, ex, travado, certa);
     if (t == 'pares') return [_paresW(u, ex, travado, acertou, certa)];
     return const [];
+  }
+
+  /// Montar a frase: as palavras tocadas sobem para a linha de cima; tocar nelas devolve ao banco.
+  Widget _montar(double u, Map ex, bool travado, String certa) {
+    final itens = ((ex['itens'] as List?) ?? const []).cast<String>(), gabarito = certa.split(' → ');
+    Widget peca(String t, {required bool usada, required bool naFrase}) {
+      final estado = !naFrase ? EstadoOpcao.livre : (!travado ? EstadoOpcao.escolhida : (gabarito.indexOf(t) == _ordem.indexOf(t) ? EstadoOpcao.certa : EstadoOpcao.errada));
+      return Opacity(
+        opacity: usada ? 0.22 : 1,
+        child: Pressionavel(
+          key: Key('${naFrase ? 'frase' : 'banco'}_$t'),
+          aoTocar: travado || usada ? null : () => setState(() => naFrase ? _ordem.remove(t) : _ordem.add(t)),
+          child: CustomPaint(
+            painter: molduraOpcao(estado, u, raio: 30, suave: true),
+            child: Container(
+              constraints: BoxConstraints(minHeight: 118 * u, maxWidth: 860 * u),
+              padding: EdgeInsets.symmetric(horizontal: 38 * u, vertical: 28 * u),
+              child: Text(t, style: textoAprender(46 * u, Colors.white, FontWeight.w600)),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(children: [
+      Container(
+        width: double.infinity,
+        constraints: BoxConstraints(minHeight: (travado ? 0 : 320) * u),
+        padding: EdgeInsets.only(bottom: 26 * u),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: const Color(0xFF4A6BBB), width: 5 * u))),
+        child: Wrap(alignment: WrapAlignment.center, spacing: 18 * u, runSpacing: 20 * u, children: [for (final t in _ordem) peca(t, usada: false, naFrase: true)]),
+      ),
+      if (!travado) ...[
+        SizedBox(height: 48 * u),
+        Wrap(alignment: WrapAlignment.center, spacing: 18 * u, runSpacing: 20 * u, children: [for (final t in itens) peca(t, usada: _ordem.contains(t), naFrase: false)]),
+      ],
+    ]);
   }
 
   /// Colocar na ordem: cada toque dá o próximo número ao item; tocar de novo tira.
@@ -371,7 +455,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     final ok = r['ok'] == true;
     final sq = ok ? avisoSequencia(_seguidos) : null;
     final tipo = _ex?['tipo'], certa = '${r['certa'] ?? ''}';
-    final resposta = switch (tipo) {
+    final resposta = _ex?['tocar'] == true ? 'O ponto certo está em verde.' : _ex?['banco'] == true ? certa.split(' → ').map(tr).join(' ') : switch (tipo) {
       'multipla' => 'As respostas certas estão em verde.',
       'pares' => certa.split('; ').join('\n'),
       'ordenar' => [for (final (i, s) in certa.split(' → ').indexed) '${i + 1}. $s'].join('\n'),

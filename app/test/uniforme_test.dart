@@ -94,7 +94,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('editor: a aba UNIFORME mostra o corpo; a cor paga fica em teste e a da pessoa é salva', (t) async {
+  testWidgets('editor: o grupo CORPO mostra o corpo inteiro; a cor paga fica em teste e a da pessoa é salva', (t) async {
     t.view.physicalSize = const Size(390, 845);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -103,10 +103,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('editor_rosto')), findsOneWidget, reason: 'o personagem solto no cenário, sem círculo em volta do rosto');
     expect(find.byKey(const Key('editor_corpo')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('aba_uniforme')));
+    await t.tap(find.byKey(const ValueKey('grupo_corpo')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const ValueKey('aba_corpo')));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const Key('editor_corpo')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('opcao_corpo_feminino')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const ValueKey('aba_jaqueta')));
     await t.pump(const Duration(milliseconds: 400));
     await t.ensureVisible(find.byKey(const ValueKey('opcao_jaqueta_rosa')));
     await t.pump(const Duration(milliseconds: 400));
@@ -125,6 +129,8 @@ void main() {
     expect(find.byKey(const Key('teste_exclusiva')), findsOneWidget);
     expect(find.byKey(const Key('teste_comprar')), findsNothing);
     await t.tap(find.text('TIRAR'));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const ValueKey('aba_tenis')));
     await t.pump(const Duration(milliseconds: 400));
     await t.ensureVisible(find.byKey(const ValueKey('opcao_tenis_ouro')));
     await t.pump(const Duration(milliseconds: 400));

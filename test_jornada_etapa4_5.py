@@ -22,7 +22,7 @@ from test_jornada import _certo
 def test_toda_aula_tem_uma_licao_e_toda_licao_esta_em_uma_unidade():
     # toda aula da biblioteca tem a sua lição; as áreas novas do Aprender (aprender_*.py) trazem aulas próprias, também uma por lição
     novas = {a["id"] for m in J.MODULOS_NOVOS for a in m.AULAS}
-    assert {l["aula"] for l in J.LICOES} == ({a["id"] for a in E.AULAS} - J.AULAS_SUBSTITUIDAS) | novas   # aulas antigas trocadas por aula nova saem da conta
+    assert {l["aula"] for l in J.LICOES if not l.get("desafio")} == ({a["id"] for a in E.AULAS} - J.AULAS_SUBSTITUIDAS) | novas   # aulas antigas trocadas por aula nova saem da conta
     assert all(a in E.POR_ID for a in novas)
     em_unidades = [lid for u in J.UNIDADES for lid in u["licoes"]]
     assert sorted(em_unidades) == sorted(J.LICAO_POR_ID) and len(em_unidades) == len(set(em_unidades))
@@ -30,7 +30,8 @@ def test_toda_aula_tem_uma_licao_e_toda_licao_esta_em_uma_unidade():
 
 def test_licoes_curtas_e_variadas():
     for l in J.LICOES:
-        assert 5 <= len(l["exercicios"]) <= 6, l["id"]
+        n = len(l["exercicios"])                       # formato novo (tem cartão de abertura): 8 perguntas, e 10 no Desafio que fecha a trilha
+        assert n == (10 if l.get("desafio") else 8) if l.get("cartao") else 5 <= n <= 6, l["id"]
         if l["unidade"] != "ue_economizar":            # Economizar segue formato fixo pedido: 4 de resposta única + 1 múltipla
             assert len(Counter(e["tipo"] for e in l["exercicios"])) >= 3, l["id"]
     ids = [e["id"] for l in J.LICOES for e in l["exercicios"]]
@@ -43,7 +44,7 @@ def test_perguntas_nao_se_repetem_e_opcoes_sao_distintas():
     for l in J.LICOES:
         for e in l["exercicios"]:
             if e["tipo"] in ("escolha", "completar"):
-                assert len(set(e["opcoes"])) == len(e["opcoes"]) >= 3, e["id"]
+                assert len(set(e["opcoes"])) == len(e["opcoes"]) >= (2 if e.get("tocar") else 3), e["id"]      # tocar numa de duas linhas
             if e["tipo"] == "pares":
                 assert len({a for a, _ in e["pares"]}) == len(e["pares"]) and len({b for _, b in e["pares"]}) == len(e["pares"]), e["id"]
 

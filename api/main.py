@@ -4459,8 +4459,12 @@ def _apr_ex_tela(ex: dict) -> dict:
         out["instrucao"] = ex["instrucao"]
     if ex["tipo"] in ("escolha", "completar", "multipla"):
         out["opcoes"] = list(ex["opcoes"])
+        if ex.get("tocar"):                                # tocar no ponto do gráfico (app antigo: alternativas A, B, C…)
+            out["tocar"] = True
     elif ex["tipo"] == "ordenar":
         out["itens"] = JO.embaralhar_itens(ex)
+        if ex.get("banco"):                                # montar a frase com o banco de palavras (app antigo: ordenar)
+            out["banco"] = True
     elif ex["tipo"] == "pares":
         out["esquerda"] = [a for a, _ in ex["pares"]]
         out["direita"] = JO.embaralhar_pares(ex)
@@ -4483,8 +4487,13 @@ def jornada_conteudo():
     return JC
 
 
+def _apr_br(accept_language: str | None = Header(None)) -> bool:
+    """O app em outro idioma avisa pelo cabeçalho Accept-Language: ali não entram as trilhas que só existem em português do Brasil."""
+    return not accept_language or accept_language.lower().startswith("pt-br")
+
+
 @app.get("/aprender")
-def aprender(q: Quem = Depends(quem)) -> dict:
+def aprender(q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
     """Trilha de estudo: resumo (XP, meta do dia, ofensiva, revisão) e o mapa das unidades com o estado de cada lição (nada fica trancado)."""
     _, p = _prog_estudo(q)
     r = JO.resumo(p)
@@ -4493,11 +4502,11 @@ def aprender(q: Quem = Depends(quem)) -> dict:
     import aprender_areas as AA
     j = JO._jor(p)
     # "mapa" (todas as unidades) continua para os apps antigos; o app novo usa "areas" e abre cada área em /aprender/area/{id}
-    return {"resumo": r, "nivel": ne, "mapa": JO.mapa(p), "em_andamento": bool(s and not JO.terminada(s)), "areas": AA.resumo_areas(j["licoes"], j["erros"])}
+    return {"resumo": r, "nivel": ne, "mapa": JO.mapa(p), "em_andamento": bool(s and not JO.terminada(s)), "areas": AA.resumo_areas(j["licoes"], j["erros"], br)}
 
 
 @app.get("/aprender/area/{area}")
-def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -> dict:
+def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
     """Uma área do Aprender: as trilhas dela (com a próxima lição contada dentro da área) e os erros que esperam revisão ali.
     Em Certificações sem `cert`, devolve a lista de certificações; com `cert`, as trilhas daquela certificação."""
     import aprender_areas as AA
@@ -4506,7 +4515,7 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -
         raise HTTPException(404, "área não encontrada")
     _, p = _prog_estudo(q)
     j = JO._jor(p)
-    out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
+    out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert, br)),
            "nivelamento": AA.tem_nivelamento(area) and cert is None,
            "simulado": {"questoes": AA.SIMULADO_QUESTOES, "corte": AA.SIMULADO_CORTE} if AA.tem_simulado(cert) else None}
     try:
@@ -4515,7 +4524,7 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -
         out["recomendada"] = None
     if area == "certificacoes" and cert is None:
         return {**out, "certificacoes": AA.certificacoes(j["licoes"]), "mapa": []}
-    return {**out, "mapa": AA.mapa_area(j["licoes"], area, cert)}
+    return {**out, "mapa": AA.mapa_area(j["licoes"], area, cert, br)}
 
 
 @app.get("/aprender/aula/{aid}")
@@ -4530,7 +4539,7 @@ def aprender_aula(aid: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.post("/aprender/licao/{lid}")
-def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
+def aprender_comecar(lid: str, q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
     """Começa a lição (ou a revisão, com lid = 'revisao'). Devolve a 1ª pergunta."""
     import aprender_ajustes as AJ
     AJ.atualizar_se_vencido()                            # ajustes da administração (texto/fonte) valem para quem começa agora
@@ -4546,7 +4555,7 @@ def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
             raise HTTPException(400, "Esta certificação ainda não tem simulado.")
     elif lid.startswith("nivel:"):                       # teste de nivelamento opcional da área: nivel:<area>
         import aprender_areas as AA
-        s = AA.iniciar_nivelamento(lid.split(":", 1)[1])
+        s = AA.iniciar_nivelamento(lid.split(":", 1)[1], br)
         if not s:
             raise HTTPException(400, "Esta área ainda não tem teste de nivelamento.")
     elif lid.startswith("revisao:"):                     # revisão só de uma área (e certificação): revisao:<area>[:<cert>]
@@ -4556,7 +4565,7 @@ def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
         if area not in AA.AREA_POR_ID:
             raise HTTPException(404, "área não encontrada")
         _, p = _prog_estudo(q)
-        s = AA.iniciar_revisao_area(JO._jor(p)["erros"], area, cert, JO.TAM_REVISAO)
+        s = AA.iniciar_revisao_area(JO._jor(p)["erros"], area, cert, JO.TAM_REVISAO, br)
         if not s:
             raise HTTPException(400, "Nada para revisar nesta área. Bom trabalho!")
     else:
@@ -4564,7 +4573,10 @@ def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
         if not s:
             raise HTTPException(404, "lição não encontrada")
     banco.cfg_gravar(CHAVE_LICAO.format(h=banco._h_conta(q.email)), s)
-    return _apr_estado(s)
+    out, l = _apr_estado(s), jornada_conteudo().LICAO_POR_ID.get(s.get("licao") or "") or {}
+    if l.get("cartao"):                                    # cartão curto que abre a lição, antes da 1ª pergunta
+        out["cartao"] = {"icone": l["icone"], "titulo": l["titulo"], "texto": l["cartao"]}
+    return out
 
 
 class RespostaApr(BaseModel):
@@ -5399,11 +5411,11 @@ def _vitrine(email: str) -> dict:
         for j in ("trade", "ticker"):
             d = TF.divisao(int(t[j]["t"]))
             div[j] = {**{k: d[k] for k in ("id", "nome", "cor", "nivel")}, "trofeus": int(t[j]["t"])}
-        sets = []
+        sets, nv = [], SD.niveis_equipados(email)
         for sid in SD.equipados(email)[:SU.MAX_EQUIPADOS]:
             i = SU.info(sid)
             if i:
-                sets.append({k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")})
+                sets.append({**{k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")}, "nivel": nv.get(sid) or 1})
         return {"divisao": div, "setups": sets}
     except Exception as e:
         banco.registrar_erro("api.vitrine", e)
