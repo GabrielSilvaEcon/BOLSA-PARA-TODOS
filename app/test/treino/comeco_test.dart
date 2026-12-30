@@ -206,18 +206,13 @@ void main() {
   testWidgets('conta nova: joga, abre o cofre, cria o avatar, arruma a mesa, joga com setup e chega ao BATALHAR', (t) async {
     final s = _Servidor();
     await _monta(t, s);
-    // partida 1: só Subir ou Cair
+    // partida 1: já na mesa, compra ou vende
     expect(find.byType(PartidaTreinoTela), findsOneWidget);
-    await _ate(t, 'primeira partida', () => find.byKey(const Key('primeira_partida')).evaluate().isNotEmpty);
-    expect(find.text('Olhe o gráfico. Para onde você acha que o preço vai?'), findsOneWidget);
+    await _fala(t, 'Sua primeira partida!');
     await _passa(t, 20);
-    expect(find.byKey(const Key('ferr_suporte')), findsNothing);
-    expect(find.byKey(const Key('confirmar_estrategia')), findsNothing);
+    expect(find.byKey(const Key('largada')), findsNothing, reason: 'no treino o Mentor é quem segura o relógio');
     expect(find.byKey(const Key('treino_sair')), findsNothing);
-    await _foto(t, '01_lado');
-    await _toca(t, 'esc_direcao', const Alignment(.5, 0)); // CAIR
-    await _fala(t, 'Hora de entrar');
-    await _foto(t, '02_entrar');
+    await _foto(t, '01_entrar');
     await _toca(t, 'esc_vender');
     await _ate(t, 'lucro', () => _titulo(t) == 'Olha lá!' || _titulo(t) == 'Este é o seu lucro');
     await _foto(t, '03_olha');
@@ -296,14 +291,6 @@ void main() {
     await _fala(t, 'Agora com estratégia');
     await _foto(t, '14_chao');
     await _entendi(t);
-    await _toca(t, 'est_suporte');
-    await _foto(t, '15_traca');
-    await _toca(t, 'est_grafico', const Alignment(0, .35));
-    await _fala(t, 'E agora, para onde vai?');
-    await _foto(t, '16_lado');
-    await t.tap(find.byKey(const Key('leitura_alta')));
-    await _passa(t, 2);
-    await t.tap(find.byKey(const Key('confirmar_estrategia')));
     await _fala(t, 'O Martelo apareceu!');
     await _foto(t, '17_setup');
     await t.tap(find.text('ENTRAR'));

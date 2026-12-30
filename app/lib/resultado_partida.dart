@@ -23,7 +23,6 @@ import 'subida_liga.dart' show celebrarSubida;
 import 'comemoracao.dart' show comemoracaoDe;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'pecas_ouro.dart' show VoltarOuro, barlow;
-import 'relatorio.dart' show AnaliseDesenhos;
 import 'resultado_paineis.dart';
 import 'resultado_palco.dart';
 
@@ -181,7 +180,7 @@ class ResultadoPartida {
 }
 
 /// Tela de resultado de um duelo em três páginas que se deslizam: Resultado (VITÓRIA / EMPATE / DERROTA, lucro, pontos, troféus, placar, divisão),
-/// Operações (ativo, rosca, gráfico e sequência) e Análise (o gráfico com os desenhos ✔/✖). O botão Continuar fica sempre à vista.
+/// Operações (ativo, rosca, gráfico e sequência). O botão Continuar fica sempre à vista.
 class ResultadoPartidaTela extends StatefulWidget {
   const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu, this.api, this.salaId});
   final ResultadoPartida r;
@@ -196,7 +195,7 @@ class ResultadoPartidaTela extends StatefulWidget {
   /// Fim da partida: com os dois, o rodapé mostra "Voltar ao menu" e "Jogar novamente" no lugar de CONTINUAR.
   final VoidCallback? jogarNovamente, voltarAoMenu;
 
-  /// Dados da partida para a página de análise (gráfico com os desenhos). Sem eles, a tela fica com duas páginas.
+  /// Dados da partida para a página do replay. Sem eles, a tela fica com duas páginas.
   final Map<String, dynamic>? fim, tela;
 
   @override
@@ -344,7 +343,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           child: Row(children: [
             Icon(Icons.info_rounded, color: Color(0xFF4FC3FF), size: 22),
             SizedBox(width: 8),
-            Expanded(child: Text('Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence quem render mais em %.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
+            Expanded(child: Text('Placar = resultado das suas operações. Vence quem render mais em %.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
           ]),
         ),
         if (r.velas.length > 2) ...[
@@ -365,20 +364,6 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC429), foregroundColor: const Color(0xFF2A1400), padding: const EdgeInsets.symmetric(vertical: 12)),
                   icon: const Icon(Icons.play_circle_fill_rounded),
                   label: const Text('VER REPLAY DA PARTIDA', style: TextStyle(fontWeight: FontWeight.w900)),
-                ),
-              ),
-            ),
-          if (widget.fim != null && widget.tela != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  key: const Key('resultado_grafico'),
-                  onPressed: () => _detalhe(context, 'Análise', [AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF7393C4)), padding: const EdgeInsets.symmetric(vertical: 12)),
-                  icon: const Icon(Icons.draw_rounded),
-                  label: const Text('VER ANÁLISE DOS DESENHOS', style: TextStyle(fontWeight: FontWeight.w900)),
                 ),
               ),
             ),

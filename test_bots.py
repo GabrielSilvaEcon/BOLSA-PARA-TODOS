@@ -35,7 +35,7 @@ def test_sozinho_ate_o_tempo_a_busca_continua_e_depois_entra_um_bot_identificado
     bot = next(j for j in p["jogadores"] if BOTS.eh_bot(j))
     assert sorted(p["jogadores"]) == sorted([a, bot])
     assert p["apostas"][bot]["stake"] == p["apostas"][a]["stake"]                         # mesmo capital: comparação justa
-    assert TB._chave(1, bot) in p["estrategias"]                                          # o bot já confirmou a estratégia (a partida só espera o jogador)
+    assert not p["estrategias"] and p["fase"] == "analise"                                # ninguém lê o gráfico antes, nem o bot: só a contagem da largada
     assert p["bots"][bot]["plano"] and p["bots"][bot]["nivel"] == "normal"                # tem plano de operações e nível de dificuldade
     assert p["bots"][bot]["trofeus"] == BOTS.trofeus_do_bot(0, BOTS.NIVEL["normal"])
     assert TB._rotulos(p, a)[bot] == p["bots"][bot]["nome"][:20]                              # na mesa o nome dele começa com BOT
@@ -192,8 +192,7 @@ def test_api_busca_sem_ninguem_vira_treino_contra_bot_e_a_partida_abre(dois, mon
     r2 = ana.get("/trade/fila").json()
     assert r2["estado"] == "partida" and "bot" not in r2
     assert ana.get(f"/trade/salas/{r['id']}").status_code == 200
-    assert ana.post(f"/trade/salas/{r['id']}/estrategia", json={"direcao": "alta"}).status_code == 200      # o jogador confirma; o bot já tinha confirmado
-    t["agora"] += 6
+    t["agora"] += TB.T_ANALISE_S + 1                                                                       # a largada passa sozinha
     v = ana.get(f"/trade/salas/{r['id']}")
     assert v.status_code == 200 and v.json()["tela"]["modo"] == "replay"                                   # o replay começa sem esperar mais ninguém
     rotulos = json.dumps(v.json())

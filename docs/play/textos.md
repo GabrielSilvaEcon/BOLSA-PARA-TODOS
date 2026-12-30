@@ -16,7 +16,7 @@ TickerHunters: Duelo de Trade
 Duelos de trade em gráficos simulados e dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1691/4000)**
+**Descrição completa (1605/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
@@ -25,7 +25,6 @@ No TickerHunters você disputa partidas rápidas de trade em gráficos simulados
 
 ⚔️ DUELOS DE TRADE
 • O ativo fica escondido até o fim: vale a sua leitura do gráfico.
-• Marque suporte, resistência e rompimento antes da partida e ganhe bônus ao acertar.
 • Use stop, alvo e indicadores como RSI, MACD e médias móveis.
 • Desafie amigos em partidas 1x1.
 
@@ -74,7 +73,7 @@ TickerHunters: Duelo de Trade
 Duelos de trade em gráficos simulados e dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1683/4000)**
+**Descrição completa (1597/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
@@ -83,7 +82,6 @@ No TickerHunters disputa partidas rápidas de trade em gráficos simulados, de e
 
 ⚔️ DUELOS DE TRADE
 • O ativo fica escondido até ao fim: conta a sua leitura do gráfico.
-• Marque suporte, resistência e rompimento antes da partida e ganhe bónus ao acertar.
 • Use stop, alvo e indicadores como RSI, MACD e médias móveis.
 • Desafie amigos em partidas 1x1.
 
@@ -132,7 +130,7 @@ TickerHunters: Trading Duels
 Trading duels on simulated charts with virtual money. Read, trade and win!
 ```
 
-**Descrição completa (1682/4000)**
+**Descrição completa (1588/4000)**
 
 ```
 Two traders. One chart. The better trader wins.
@@ -141,7 +139,6 @@ In TickerHunters you play quick trading matches on simulated charts of fictional
 
 ⚔️ TRADING DUELS
 • The asset stays hidden until the end: what counts is how you read the chart.
-• Mark support, resistance and breakouts before the match and earn a bonus when you're right.
 • Use stops, targets and indicators such as RSI, MACD and moving averages.
 • Challenge friends to 1v1 matches.
 
@@ -190,7 +187,7 @@ TickerHunters: Duelos de Bolsa
 Duelos de trading en gráficos simulados y dinero virtual. ¡Lee, opera y gana!
 ```
 
-**Descrição completa (1774/4000)**
+**Descrição completa (1687/4000)**
 
 ```
 Dos traders. El mismo gráfico. Gana quien opera mejor.
@@ -199,7 +196,6 @@ En TickerHunters juegas partidas rápidas de trading en gráficos simulados, de 
 
 ⚔️ DUELOS DE TRADING
 • El activo queda oculto hasta el final: lo que cuenta es tu lectura del gráfico.
-• Marca soporte, resistencia y ruptura antes de la partida y gana un bono si aciertas.
 • Usa stop, objetivo e indicadores como RSI, MACD y medias móviles.
 • Desafía a tus amigos en partidas 1 contra 1.
 

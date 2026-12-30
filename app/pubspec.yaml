@@ -155,7 +155,6 @@ flutter:
     - assets/idiomas/en/config/
     - assets/idiomas/en/conquistas/
     - assets/idiomas/en/emotes/
-    - assets/idiomas/en/estrategia/
     - assets/idiomas/en/evoluir/
     - assets/idiomas/en/liga/
     - assets/idiomas/en/mesa_incompleta/
@@ -171,7 +170,6 @@ flutter:
     - assets/idiomas/es/config/
     - assets/idiomas/es/conquistas/
     - assets/idiomas/es/emotes/
-    - assets/idiomas/es/estrategia/
     - assets/idiomas/es/evoluir/
     - assets/idiomas/es/liga/
     - assets/idiomas/es/passe/
@@ -183,7 +181,6 @@ flutter:
     - assets/idiomas/pt-PT/emotes/
     - assets/idiomas/pt-PT/resultado/
     - assets/idiomas/pt-PT/sem_conexao/
-    - assets/estrategia/
     - assets/entrar/
     - assets/molduras/
     - assets/som/

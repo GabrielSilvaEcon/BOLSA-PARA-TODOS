@@ -816,7 +816,7 @@ def _solo_ate_ativar(cli, monkeypatch, equipar=("turtle_trading",)):
         _conquistar(EU, sid)
         assert cli.post("/setups/equipar", json={"id": sid}).status_code == 200
     pid = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
-    t["agora"] += 5
+    t["agora"] += 3
     assert cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"}).status_code == 200
     return pid, t
 

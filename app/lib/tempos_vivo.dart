@@ -9,7 +9,7 @@ import 'grafico/grafico.dart';
 import 'grafico/modelo.dart';
 
 /// Gráfico de CONTEXTO do modo Ao vivo: a mesma moeda, na mesma escala de preço, em outro tempo gráfico (1m, 5m, 15m ou 1h), com o candle se formando.
-/// Só para olhar (arrastar e dar zoom): não desenha, não opera e não mexe na partida; os desenhos, as ordens e os setups seguem nos candles de 30 s.
+/// Só para olhar (arrastar e dar zoom): não opera e não mexe na partida; as ordens e os setups seguem nos candles de 30 s.
 Future<void> abrirTemposVivo(BuildContext context, Api api, String base) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -93,7 +93,7 @@ class _TemposVivoState extends State<TemposVivo> {
           ),
           IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Colors.white)),
         ]),
-        const Text('Só para olhar: seus desenhos, ordens e setups seguem nos candles de 30 segundos da partida.', style: TextStyle(color: Color(0xFFB5C8E6), fontSize: 12)),
+        const Text('Só para olhar: suas ordens e setups seguem nos candles de 30 segundos da partida.', style: TextStyle(color: Color(0xFFB5C8E6), fontSize: 12)),
         const SizedBox(height: 10),
         Row(children: [
           for (final t in tempos)

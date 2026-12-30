@@ -159,11 +159,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
         expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
         expect(t.takeException(), isNull);
         await _abre(t, find.byKey(const Key('resultado_operacoes')));
-        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence quem render mais em %.']);
-        await t.scrollUntilVisible(find.byKey(const Key('resultado_grafico')), -150, scrollable: find.byType(Scrollable).last);
-        await _abre(t, find.byKey(const Key('resultado_grafico')));   // a análise dos desenhos fica dentro das operações
-        await _ve(t, ['O gráfico da partida']);
-        await _volta(t);
+        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = resultado das suas operações. Vence quem render mais em %.']);
         await _volta(t);
         await _mentor(t);
         await _ve(t, ['RAIO-X DA PARTIDA', 'SUA LEITURA', 'Você comprou cedo.', 'Total 50 de 100.']);
@@ -307,7 +303,6 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     expect(find.byKey(const Key('resultado_replay')), findsNothing);
     await _abre(t, find.byKey(const Key('resultado_operacoes')));
     await _ve(t, ['OPERAÇÕES REALIZADAS']);
-    expect(find.byKey(const Key('resultado_grafico')), findsNothing);
     expect(t.takeException(), isNull);
   });
 

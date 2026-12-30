@@ -91,7 +91,6 @@ class _PartidaTreinoTelaState extends State<PartidaTreinoTela> {
       toca: p.espera != null && c.alvos.isNotEmpty,
       solta: c.alvos.isEmpty,
       claro: p.claro,
-      naTela: p.naTela,
       botao: c.leitura ? 'ENTENDI' : null,
       aoBotao: c.leitura ? c.proximo : null,
       progresso: (c.i + 1, c.passos.length),
@@ -126,7 +125,7 @@ class VitoriaTreinoTela extends StatefulWidget {
 
   static const licoes = {
     Treino.primeira: ['Comprar para subir, vender para cair', 'Marcar o stop e o alvo', 'Zerar para guardar o lucro'],
-    Treino.estrategia: ['Marcar o suporte antes de decidir', 'Esperar o setup avisar a hora', 'Usar o stop para perder pouco'],
+    Treino.estrategia: ['Achar o suporte no gráfico', 'Esperar o setup avisar a hora', 'Usar o stop para perder pouco'],
   };
 
   @override

@@ -169,7 +169,8 @@ class LetraDeOuro extends StatelessWidget {
       ShaderMask(
         blendMode: BlendMode.srcIn,
         shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(r),
-        child: Text(t, maxLines: 1, textScaler: TextScaler.noScaling, style: e()),
+        // a cedilha passa da linha: sem esta sobra o degradê a cortava
+        child: Padding(padding: EdgeInsets.symmetric(vertical: t.contains('Ç') ? tam * .16 : 0), child: Text(t, maxLines: 1, textScaler: TextScaler.noScaling, style: e())),
       ),
     ]);
   }

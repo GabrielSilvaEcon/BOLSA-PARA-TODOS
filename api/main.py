@@ -2729,7 +2729,7 @@ class NovaVivo(BaseModel):
 
 @app.post("/trade/vivo")
 def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
-    """Trade Battle AO VIVO (mercado do jogo, moedas fictícias): gráfico de 30 s, 60 candles = 30 min, cada candle se formando junto com o mercado (passos de 1 s). A estratégia tem 30 s
+    """Trade Battle AO VIVO (mercado do jogo, moedas fictícias): gráfico de 30 s, 60 candles = 30 min, cada candle se formando junto com o mercado (passos de 1 s). A largada tem 10 s
     com o gráfico rolando. Depois de criada, usa as mesmas rotas da partida solo (/trade/solo/{pid}...)."""
     _exigir_tempo(q)
     import trader_vivo as TV
@@ -2896,20 +2896,22 @@ def trade_solo_ver(pid: str, q: Quem = Depends(quem), e: str | None = None, n: i
 
 
 class Estrategia(BaseModel):
-    direcao: str | None = None          # "alta" (Subir), "baixa" (Cair) ou vazio (Aguardar)
+    """A leitura antes da partida saiu do jogo. O endereço continua para o app antigo não dar erro ao confirmar, mas a direção e os desenhos não valem
+    mais nada: senão, quem não atualizou o app levaria um bônus que os outros não têm."""
+    direcao: str | None = None
     tipo: str | None = None
-    marcas: dict | None = None          # desenhos da estratégia: níveis com papel, tendências, zonas e notas (avaliados no fim)
+    marcas: dict | None = None
+
+
+SEM_LEITURA = {"direcao": None, "tipo": "aguardar"}
 
 
 @app.post("/trade/solo/{pid}/estrategia")
 def trade_solo_estrategia(pid: str, e: Estrategia, q: Quem = Depends(quem)) -> dict:
     def op(d, p, cen, m):
-        ref = cen["candles"][cen["n_analise"] - 1]["c"]
-        est = {"direcao": None, "tipo": "aguardar"} if e.direcao in (None, "", "lateral") else {"direcao": e.direcao, "tipo": e.tipo or "continuacao"}
-        try:
-            TB.salvar_estrategia(p, q.email, est, e.marcas, ref, _agora())     # solo: confirmar já começa o gráfico
-        except TB.ErroTrader as x:
-            _erro(x)
+        TB.avancar(p, _agora())
+        if p["fase"] == "analise":                                                 # depois da largada não há nada a confirmar: só devolve a partida
+            TB.salvar_estrategia(p, q.email, SEM_LEITURA, None, cen["candles"][cen["n_analise"] - 1]["c"], _agora())
         return _estado_solo(q, pid, d, p, cen, m)
     return _com_solo(q, pid, op)
 
@@ -3245,8 +3247,7 @@ def sala_relatorio(pid: str, q: Quem = Depends(quem)) -> dict:
 
 @app.post("/trade/salas/{pid}/estrategia")
 def sala_estrategia(pid: str, e: Estrategia, q: Quem = Depends(quem)) -> dict:
-    est = {"direcao": None, "tipo": "aguardar"} if e.direcao in (None, "", "lateral") else {"direcao": e.direcao, "tipo": e.tipo or "continuacao"}
-    return _sala_resposta(pid, q, _sala(OL.salvar, pid, q.email, est, e.marcas, _agora()))
+    return _sala_resposta(pid, q, _sala(OL.confirmar, pid, q.email, SEM_LEITURA, _agora()))
 
 
 @app.post("/trade/salas/{pid}/acao")

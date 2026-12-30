@@ -6,13 +6,11 @@ import 'package:flutter/services.dart';
 import 'animacoes.dart';
 import 'grafico/grafico.dart';
 import 'grafico/modelo.dart';
-import 'toque.dart';
 
 /// Resultado da partida do Trade Battle, feito no próprio app:
 ///   · o ativo revelado (nome e período), que entra virando;
-///   · os pontos subindo até o valor final, com o lucro, a nota da leitura e o XP;
-///   · o gráfico REAL: a partida aparece andando depois da linha "início da partida" e os desenhos ganham ✔/✖ um a um;
-///   · a lista "Seus desenhos" com a explicação de cada um.
+///   · os pontos subindo até o valor final, com o lucro e o XP;
+///   · o gráfico REAL: a partida aparece andando depois da linha "início da partida".
 /// O relatório completo (o mesmo do app antigo) continua a um toque.
 class RelatorioTela extends StatefulWidget {
   const RelatorioTela({super.key, required this.fim, required this.tela, required this.aoCompleto, required this.acao, required this.rotuloAcao});
@@ -31,18 +29,13 @@ class RelatorioTela extends StatefulWidget {
 
 class _RelatorioTelaState extends State<RelatorioTela> {
   late final Map<String, dynamic> _res = (widget.fim['resultado'] as Map?)?.cast<String, dynamic>() ?? const {};
-  late final Map<String, dynamic> _lt = (_res['leitura'] as Map?)?.cast<String, dynamic>() ?? const {};
 
   bool _comemorou = false;
 
-  /// O número grande diz QUANTO; o veredito diz O QUÊ. Sem ele o jogador junta pontos, lucro e nota sozinho para saber como foi.
-  static (String, String, Color) _veredito(double pts, double? pnl, double? nota) {
-    if (pts > 0 && (pnl ?? 0) > 0 && (nota ?? 0) >= 70) {
-      return ('PARTIDA CHEIA!', 'Lucro na operação e leitura confirmada.', const Color(0xFFFFC429));
-    }
+  /// O número grande diz QUANTO; o veredito diz O QUÊ.
+  static (String, String, Color) _veredito(double pts) {
     if (pts > 0) return ('VOCÊ PONTUOU!', 'Boa partida. Dá para subir ainda mais.', const Color(0xFF26D07C));
     if (pts == 0) return ('EMPATE TÉCNICO', 'Ficou no zero a zero. A próxima desempata.', const Color(0xFFB9C4FF));
-    if ((nota ?? 0) >= 70) return ('LEITURA CERTA', 'Você leu o gráfico bem; faltou a operação acompanhar.', const Color(0xFFB9C4FF));
     return ('ESSA ESCAPOU', 'Faz parte. Veja no gráfico onde o preço virou.', const Color(0xFFFF8FA3));
   }
 
@@ -90,7 +83,6 @@ class _RelatorioTelaState extends State<RelatorioTela> {
     final pts = (_res['pontos'] as num?)?.toDouble() ?? 0;
     final fin = (_res['fin'] as Map?) ?? const {};
     final xp = ((widget.fim['xp'] as Map?)?['xp'] as num?)?.toInt();
-    final nota = (_lt['nota'] as num?)?.toDouble();
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
@@ -105,9 +97,9 @@ class _RelatorioTelaState extends State<RelatorioTela> {
                 const SizedBox(height: 6),
                 Entrada(ordem: 0, child: _revelado(rev)),
                 const SizedBox(height: 10),
-                Entrada(ordem: 1, child: _placar(pts, fin, nota, xp)),
+                Entrada(ordem: 1, child: _placar(pts, fin, xp)),
                 const SizedBox(height: 10),
-                Entrada(ordem: 2, child: AnaliseDesenhos(fim: widget.fim, tela: widget.tela)),
+                Entrada(ordem: 2, child: GraficoPartida(fim: widget.fim, tela: widget.tela)),
                 const SizedBox(height: 14),
                 // O relatório completo vem antes: quem sai desta tela sai pelo botão de jogar, que fica por último.
                 Pressionavel(
@@ -237,7 +229,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
     );
   }
 
-  Widget _placar(double pts, Map fin, double? nota, int? xp) {
+  Widget _placar(double pts, Map fin, int? xp) {
     final cor = pts > 0 ? const Color(0xFF26D07C) : (pts < 0 ? const Color(0xFFFF4D6D) : Colors.white);
     final pnl = (fin['pnl'] as num?)?.toDouble();
     final pct = (fin['pct_aposta'] as num?)?.toDouble();
@@ -261,7 +253,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0xCC0E368D), border: Border.all(color: cor.withValues(alpha: 0.7), width: 2)),
       child: Column(children: [
-        _vereditoFaixa(pts, pnl, nota),
+        _vereditoFaixa(pts),
         const SizedBox(height: 8),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: pts),
@@ -279,13 +271,10 @@ class _RelatorioTelaState extends State<RelatorioTela> {
             ),
           ]),
         ),
-        const Text('70% operação · 30% leitura', style: TextStyle(fontSize: 11.5, color: Color(0xFFB5C8E6))),
         const SizedBox(height: 10),
         Row(children: [
           chip(Icons.bar_chart_rounded, 'Lucro', pnl == null ? '—' : '${_moeda(pnl)}${pct == null ? '' : ' (${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2).replaceAll('.', ',')}%)'}',
               (pnl ?? 0) >= 0 ? const Color(0xFF26D07C) : const Color(0xFFFF4D6D)),
-          const SizedBox(width: 6),
-          chip(Icons.track_changes_rounded, 'Desenhos', nota == null ? '—' : '${nota.toStringAsFixed(0)}/100', const Color(0xFF9BBFFF)),
           const SizedBox(width: 6),
           chip(Icons.star_rounded, 'XP', xp == null ? '—' : '+$xp', const Color(0xFFFFCD49), nota: xp == 0 ? 'limite do dia' : null),
         ]),
@@ -294,8 +283,8 @@ class _RelatorioTelaState extends State<RelatorioTela> {
   }
 
   /// Veredito: entra crescendo, logo acima dos pontos, no mesmo estilo da tela de troféus.
-  Widget _vereditoFaixa(double pts, double? pnl, double? nota) {
-    final (titulo, sub, cor) = versus(widget.fim['placar'] as List?) ?? _veredito(pts, pnl, nota);
+  Widget _vereditoFaixa(double pts) {
+    final (titulo, sub, cor) = versus(widget.fim['placar'] as List?) ?? _veredito(pts);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.7, end: 1),
       duration: const Duration(milliseconds: 700),
@@ -317,86 +306,27 @@ class _RelatorioTelaState extends State<RelatorioTela> {
   }
 }
 
-/// Gráfico REAL da partida (andando depois da linha "início", com os desenhos ganhando ✔/✖ um a um) e a lista "Seus desenhos".
-/// Usada no relatório do treino solo e na última página do carrossel do resultado do duelo.
-class AnaliseDesenhos extends StatefulWidget {
-  const AnaliseDesenhos({super.key, required this.fim, required this.tela});
+/// O gráfico da partida inteira, andando depois da linha "início". Usado no relatório do treino solo.
+class GraficoPartida extends StatefulWidget {
+  const GraficoPartida({super.key, required this.fim, required this.tela});
   final Map<String, dynamic> fim;
   final Map<String, dynamic> tela;
 
   @override
-  State<AnaliseDesenhos> createState() => _AnaliseDesenhosState();
+  State<GraficoPartida> createState() => _GraficoPartidaState();
 }
 
-class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..forward();
+class _GraficoPartidaState extends State<GraficoPartida> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..forward();
   late final List<Vela> _velas = [for (final c in (widget.tela['candles'] as List? ?? const [])) if (c is Map) Vela.de(c)];
   late final int _divisor = (_velas.length - ((widget.tela['revelados'] as num?)?.toInt() ?? 0)).clamp(0, _velas.length);
-  late final Map<String, dynamic> _res = (widget.fim['resultado'] as Map?)?.cast<String, dynamic>() ?? const {};
-  late final Map<String, dynamic>? _adv = (widget.fim['adversario'] as Map?)?.cast<String, dynamic>();
-  bool _verAdv = false;
-  late final PageController _pag = PageController();
-  Map<String, dynamic> _ltDe(bool adv) => ((adv ? (_adv ?? const {})['leitura'] : _res['leitura']) as Map?)?.cast<String, dynamic>() ?? const {};
-  List<Map> _itensDe(bool adv) => ((_ltDe(adv)['itens'] as List?) ?? const []).cast<Map>();
-  List<Desenho> _desenhosDe(bool adv) => [for (final x in _itensDe(adv)) if (_desenho(x) case final d?) d];
-  List<bool?> _okDe(bool adv) => [for (final x in _itensDe(adv)) if (_desenho(x) != null) x['ok'] as bool?];
-  Map<String, dynamic> get _lt => _ltDe(_verAdv);
-  List<Map> get _itens => _itensDe(_verAdv);
-  List<Desenho> get _desenhos => _desenhosDe(_verAdv);
-  List<bool?> get _ok => _okDe(_verAdv);
-  String get _nomeAdv => '${(_adv ?? const {})['nome'] ?? 'Adversário'}';
-
-  Widget _seletor() {
-    Widget op(String t, bool adv) {
-      final on = _verAdv == adv;
-      final cor = adv ? const Color(0xFFFF4D6D) : const Color(0xFF3FA2FF);
-      return Expanded(
-        child: Toque(
-          onTap: () => _pag.animateToPage(adv ? 1 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cor, width: 2),
-              color: on ? cor.withValues(alpha: .35) : const Color(0xCC0A1838),
-              boxShadow: on ? [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 12)] : null,
-            ),
-            child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: on ? FontWeight.w900 : FontWeight.w600)),
-          ),
-        ),
-      );
-    }
-
-    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [op('Meu gráfico', false), const SizedBox(width: 8), op(_nomeAdv, true)]));
-  }
-
-  static const _papel = {'suporte': Ferramenta.suporte, 'resistencia': Ferramenta.resistencia, 'rompimento': Ferramenta.rompimento, 'alvo': Ferramenta.alvo};
-
-  Desenho? _desenho(Map x) {
-    double n(Object? v) => (v as num).toDouble();
-    switch (x['tipo']) {
-      case 'nivel':
-        final f = _papel[x['papel']];
-        return f == null ? null : Desenho.nivel(f, n(x['preco']));
-      case 'tendencia':
-        return Desenho.dois(Ferramenta.tendencia, (x['i1'] as num).toInt(), n(x['p1']), (x['i2'] as num).toInt(), n(x['p2']));
-      case 'zona':
-        return Desenho.dois(x['reacao'] == 'alta' ? Ferramenta.zonaAlta : Ferramenta.zonaBaixa, (x['i1'] as num).toInt(), n(x['p1']),
-            (x['i2'] as num).toInt(), n(x['p2']));
-    }
-    return null;
-  }
+  List<String>? get _datas => ((widget.fim['revelado'] as Map?)?['datas'] as List?)?.map((e) => '$e').toList();
 
   @override
   void dispose() {
     _c.dispose();
-    _pag.dispose();
     super.dispose();
   }
-
-  List<String>? get _datas => ((widget.fim['revelado'] as Map?)?['datas'] as List?)?.map((e) => '$e').toList();
 
   void _telaCheia(Map rev) {
     Navigator.of(context).push(MaterialPageRoute(
@@ -411,11 +341,10 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                 padding: const EdgeInsets.fromLTRB(6, 44, 6, 6),
                 child: GraficoNativo(
                   velas: _velas,
-                  desenhos: _desenhos,
+                  desenhos: const [],
                   ferramenta: null,
                   somenteLeitura: true,
                   divisor: _divisor,
-                  resultados: _ok,
                   datas: _datas,
                   tfNome: '${rev['tf_nome'] ?? ''}',
                   pedirTexto: () async => null,
@@ -439,7 +368,9 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
     ));
   }
 
-  Widget _grafico(Map rev, {bool adv = false}) {
+  @override
+  Widget build(BuildContext context) {
+    final rev = (widget.fim['revelado'] as Map?) ?? const {};
     return Container(
       height: 360,
       decoration: BoxDecoration(
@@ -460,7 +391,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                       const Icon(Icons.candlestick_chart_rounded, color: Color(0xFF9BBFFF), size: 20),
                       const SizedBox(width: 6),
                       Expanded(
-                          child: Text(_adv == null ? 'O gráfico da partida' : (adv ? 'Gráfico de $_nomeAdv' : 'Meu gráfico'),
+                          child: Text('O gráfico da partida',
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
                       IconButton(
                         tooltip: tr('Tela cheia'),
@@ -473,22 +404,17 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                   Expanded(
                     child: AnimatedBuilder(
                   animation: _c,
-                  builder: (ctx, _) => IgnorePointer(
-                    ignoring: _adv != null,      // no carrossel, arrastar o gráfico troca de página (explorar o gráfico: tela cheia)
-                    child: GraficoNativo(
+                  builder: (ctx, _) => GraficoNativo(
                     datas: _datas,
                     velas: _velas,
-                    desenhos: _desenhosDe(adv),
+                    desenhos: const [],
                     ferramenta: null,
                     somenteLeitura: true,
                     divisor: _divisor,
-                    revelacao: Curves.easeInOut.transform((_c.value / 0.6).clamp(0.0, 1.0)),
-                    resultados: _okDe(adv),
-                    selos: ((_c.value - 0.6) / 0.4).clamp(0.0, 1.0),
+                    revelacao: Curves.easeInOut.transform(_c.value),
                     tfNome: '${rev['tf_nome'] ?? ''}',
                     pedirTexto: () async => null,
                     aoMudar: ({bool usouFerramenta = false}) {},
-                  ),
                   ),
                     ),
                   ),
@@ -497,90 +423,4 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final rev = (widget.fim['revelado'] as Map?) ?? const {};
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_adv == null)
-        _grafico(rev)
-      else ...[
-        _seletor(),
-        // carrossel: primeiro o meu gráfico, arrastando para o lado o do adversário
-        SizedBox(
-          height: 360,
-          child: PageView(
-            controller: _pag,
-            onPageChanged: (i) => setState(() => _verAdv = i == 1),
-            children: [
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: _grafico(rev)),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: _grafico(rev, adv: true)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          for (final i in [0, 1])
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: (_verAdv ? 1 : 0) == i ? 22 : 8,
-              height: 8,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: (_verAdv ? 1 : 0) == i ? const Color(0xFF3FA2FF) : const Color(0x553FA2FF)),
-            ),
-        ]),
-      ],
-      const SizedBox(height: 12),
-      _lista(),
-    ]);
-  }
-
-  Widget _lista() {
-    if (_itens.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xCC163C8F), border: Border.all(color: const Color(0x665C9AFF))),
-        child: Text(_verAdv ? '$_nomeAdv não fez desenhos nesta partida.' : 'Na próxima partida, desenhe sua leitura na estratégia (suporte, resistência, zona…): cada desenho que se confirmar soma na nota.',
-            style: const TextStyle(color: Color(0xFFC8D6EE), height: 1.35)),
-      );
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFCD49), size: 26),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text('${_verAdv ? 'Desenhos de $_nomeAdv' : 'Seus desenhos'} · ${_lt['acertos'] ?? 0} de ${_lt['avaliados'] ?? 0} se confirmaram',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-        ),
-      ]),
-      const SizedBox(height: 8),
-      for (final (k, x) in _itens.indexed)
-        Entrada(
-          ordem: 4 + k,
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: const Color(0xCC163C8F),
-              border: Border.all(color: _cor(x['ok']).withValues(alpha: 0.7)),
-            ),
-            child: Row(children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: _cor(x['ok'])),
-                child: Text(x['ok'] == true ? '✔' : (x['ok'] == false ? '✖' : '!'),
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text('${x['texto'] ?? ''}', style: const TextStyle(fontSize: 13.5, color: Colors.white, height: 1.3))),
-            ]),
-          ),
-        ),
-    ]);
-  }
-
-  Color _cor(Object? ok) => ok == true ? const Color(0xFF26D07C) : (ok == false ? const Color(0xFFFF4D6D) : const Color(0xFF6CA3FF));
 }

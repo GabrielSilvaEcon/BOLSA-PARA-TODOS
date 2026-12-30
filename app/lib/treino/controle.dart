@@ -25,7 +25,7 @@ class ControleTreino extends ChangeNotifier {
 
   Passo get passo => passos[i];
   bool get dificuldade => _erros >= 2 || _demorou;
-  bool get _queda => mercado.estrategia == 'baixa' && passo.queda != null;
+  bool get _queda => mercado.lado == 'baixa' && passo.queda != null;
 
   String get titulo => _queda ? passo.queda!.$1 : passo.titulo;
   String get texto => '${_queda ? passo.queda!.$2 : passo.texto}${dificuldade && passo.dica != null ? '\n${passo.dica}' : ''}';

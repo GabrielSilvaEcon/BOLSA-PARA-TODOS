@@ -29,8 +29,8 @@ class MercadoTreino {
 
   late List<Map<String, dynamic>> velas = gerarVelas(treino, 'alta');
 
-  String fase = 'analise'; // analise · replay · fim
-  String? estrategia; // alta · baixa
+  String fase = 'replay'; // replay · fim
+  String? lado; // alta · baixa: o da primeira operação
   int revelados = 0;
   bool rodando = false; // o Mentor segura o relógio enquanto explica
   double _acumulado = 0; // segundos de relógio já corridos na vela atual
@@ -162,17 +162,6 @@ class MercadoTreino {
   }
 
   // ------------------------------------------------------------------ jogadas
-  /// Devolve o erro em texto, ou null. Na segunda partida o certo é Subir: a pessoa acabou de marcar o suporte.
-  String? confirmarEstrategia(String? direcao) {
-    if (direcao == null) return 'Escolha SUBIR ou CAIR.';
-    if (treino == Treino.estrategia && direcao != 'alta') return 'O preço está chegando no suporte, onde já virou três vezes. Tente SUBIR.';
-    estrategia = direcao;
-    velas = gerarVelas(treino, direcao);
-    fase = 'replay';
-    aoEvento?.call('estrategia');
-    return null;
-  }
-
   /// A janela do setup: Entrar abre a operação com o stop e o alvo dele.
   String? decidirSetup(String acao, double q) {
     if (!setupAberto) return 'Esse aviso já passou.';
@@ -205,6 +194,8 @@ class MercadoTreino {
           q = min(q, maxQ());
           if (q <= 0) return 'Seu saldo de treino não dá para mais ações.';
           if (p == null) {
+            if (treino == Treino.primeira) velas = gerarVelas(treino, dir); // o gráfico anda para o lado que a pessoa escolheu
+            lado = dir;
             posicao = {'direcao': dir, 'preco_entrada': precoAtual, 'indice_entrada': nHistorico + revelados - 1, 'q': q, 'stop': null, 'alvo': null, 'trail': null};
           } else {
             final q0 = (p['q'] as num).toInt();
@@ -256,7 +247,6 @@ class MercadoTreino {
 
   // ------------------------------------------------------------------ o que a mesa recebe
   Map<String, dynamic> tela() {
-    final modo = fase == 'analise' ? 'analise' : 'replay';
     final p = posicao;
     final tv = total;
     final cor = tv > 0 ? 'up' : (tv < 0 ? 'down' : 'zero');
@@ -266,8 +256,8 @@ class MercadoTreino {
     }
 
     return {
-      'modo': fase == 'fim' ? 'replay' : modo,
-      'fase_key': '1-$modo',
+      'modo': 'replay',
+      'fase_key': '1-replay',
       'adversarios': const [],
       'multi': false,
       'candles': [for (final v in visiveis) Map<String, dynamic>.from(v)],
@@ -276,25 +266,24 @@ class MercadoTreino {
       'demo': true,
       'rodada': 1,
       'rodadas': 1,
-      'seg': fase == 'analise' ? 999 : segRestantes,
+      'seg': segRestantes,
       'ref': precoAtual,
       'token': 'treino',
       'sr': {'suportes': [suporte], 'resistencias': const []},
-      'inicial': estrategia == null ? null : {'direcao': estrategia, 'tipo': 'continuacao', 'confianca': null, 'marcas': {'niveis': [], 'tendencias': [], 'notas': [], 'zonas': []}},
+      'inicial': null,
       'revelados': revelados,
       'total_replay': nPartida,
       'prox_ms': null,
       'fim': fase == 'fim',
       'corrida': true,
       'vivo': false,
-      'confirmados': estrategia == null ? null : {'eu': true},
+      'confirmados': {'eu': true},
       'plano_cfg': {'capital': capitalInicial, 'taxa': 0.0},
       'motor': 2,
       'pausada': setupAberto, // fora disso o relógio do treino só para enquanto o Mentor explica; os botões continuam valendo
       'setup': treino == Treino.primeira ? null : _setup(),
       'linha_pedida': linhaPedida,
       'treino': true, // também faz a mesa não perguntar "Por que entrou?" e já sugerir metade do saldo na ordem
-      'simples': treino == Treino.primeira, // na estratégia, só Subir ou Cair
       'mesa': {
         'qtd': true,
         'passo': 1.0,
@@ -377,7 +366,7 @@ class MercadoTreino {
       };
 
   /// Fim do treino: quanto a pessoa e o rival fizeram.
-  Map<String, dynamic> resumoFinal() => {'treino': true, 'total': total, 'rival': totalRival, 'estrategia': estrategia, 'operacoes': [for (final o in operacoes) Map<String, dynamic>.from(o)]};
+  Map<String, dynamic> resumoFinal() => {'treino': true, 'total': total, 'rival': totalRival, 'operacoes': [for (final o in operacoes) Map<String, dynamic>.from(o)]};
 }
 
 /// "Servidor" do treino: atende as rotas que a tela da partida usa, com o [MercadoTreino], sem sair do aparelho.
@@ -409,7 +398,6 @@ class ApiTreino extends Api {
     _relogio();
     final c = corpo ?? const {};
     final erro = switch (caminho.split('/').last) {
-      'estrategia' => mercado.confirmarEstrategia(c['direcao'] as String?),
       'acao' => mercado.acao(((c['dados'] as Map?) ?? const {}).cast<String, dynamic>()),
       'setup' => mercado.decidirSetup('${c['acao']}', (c['q'] as num?)?.toDouble() ?? 0),
       _ => null,

@@ -28,16 +28,6 @@ def tendencia(passos: list[dict]) -> int:
     return 1 if curta > longa + folga else (-1 if curta < longa - folga else 0)
 
 
-def estrategia_inicial(cen: dict, nivel: dict, semente: int) -> dict:
-    """A leitura que o bot confirma no começo: a tendência dos últimos candles do histórico (o futuro não existe), com o lado errado de vez em quando."""
-    hist = cen["candles"][:cen["n_analise"]]
-    rnd = random.Random(semente + 11)
-    sobe = hist[-1]["c"] >= hist[-30]["c"]
-    certo = "alta" if sobe else "baixa"
-    lado = certo if rnd.random() < nivel["acerto"] else ("baixa" if certo == "alta" else "alta")
-    return {"direcao": lado, "tipo": rnd.choice(("continuacao", "continuacao", "reversao", "rompimento")), "confianca": rnd.randint(2, 4)}
-
-
 def agir(p: dict, cen: dict, agora: float) -> bool:
     """Chamar a cada consulta. Idempotente: cada decisão tem o seu bloco e as ordens têm `aid` próprio. True se algo mudou."""
     bots = p.get("bots") or {}
