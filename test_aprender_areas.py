@@ -50,9 +50,9 @@ def test_fase2_educacao_financeira_e_cartoes():
     import edu_conteudo as E
     import educacao as ED
     fin = AA.mapa_area({}, "financas")
-    assert [u["id"] for u in fin] == ["ub_fin", "u_inicio", "uf_orc", "uf_cartao", "uf_dividas", "uf_patrimonio"]   # "Comece por aqui" (iniciante) vem primeiro
-    assert [u["id"] for u in AA.mapa_area({}, "cartoes")] == ["ub_cred", "ub_milhas", "uc_intro", "uc_pontos", "uc_uso"]
-    novas = [l for l in J.LICOES if l["unidade"].startswith(("uf_", "uc_"))]
+    assert [u["id"] for u in fin] == ["ub_fin", "u_inicio", "uf_dividas", "ub_emp", "ue_financiamento", "uf_patrimonio"]   # "Comece por aqui" (iniciante) vem primeiro
+    assert [u["id"] for u in AA.mapa_area({}, "cartoes")] == ["ub_cred", "uf_cartao", "uc_intro", "ub_milhas", "uc_uso"]
+    novas = [l for l in J.LICOES if l["id"].startswith(("lf_", "lc_"))]
     assert len(novas) == 24
     for l in novas:
         for modo in ("iniciante", "intermediario", "avancado"):                # toda aula nova tem o texto inteiro em todo modo
@@ -62,12 +62,14 @@ def test_fase2_educacao_financeira_e_cartoes():
 
 
 def test_fase3_trading_investimentos_e_nivelamento(cli):
-    assert [u["id"] for u in AA.mapa_area({}, "trading")] == ["ub_trade", "ut_bolsa", "ut_modal", "ut_ferramentas", "ut_grafico", "ut_analise", "ut_wyckoff",
-                                                               "ut_wyckoff2", "ut_elliott", "ut_gestao", "ut_emocoes", "ut_tributos"]
+    assert [u["id"] for u in AA.mapa_area({}, "trading")] == ["ut_bolsa", "ut_modal", "ut_ferramentas", "ut_tributos"]
+    assert [u["id"] for u in AA.mapa_area({}, "tecnica")] == ["ub_trade", "ut_grafico", "ut_analise", "ut_wyckoff", "ut_elliott"]
+    assert [u["id"] for u in AA.mapa_area({}, "risco")] == ["ut_gestao", "ur_capital", "u_riscos"]
+    assert [u["id"] for u in AA.mapa_area({}, "psicologia")] == ["ut_emocoes", "up_mente"]
     assert [u["id"] for u in cli.get("/aprender/area/trading").json()["mapa"]] == [u["id"] for u in AA.mapa_area({}, "trading")]
-    assert len(AA.iniciar_nivelamento("trading")["ids"]) == 12
+    assert len(AA.iniciar_nivelamento("trading")["ids"]) == 8                  # duas por trilha
     inv = [u["id"] for u in AA.mapa_area({}, "investimentos")]
-    assert inv[:3] == ["ub_inv", "u_rf", "ui_rf_pratica"] and "ui_gestao" in inv                 # trilhas novas perto do assunto
+    assert inv == ["ub_inv", "u_rf", "u_onde", "u_carteira", "u_analise"]                       # renda fixa em uma trilha só
     assert AA.tem_nivelamento("financas") and not AA.tem_nivelamento("certificacoes")
     # nivelamento pela API: errar a 1ª pergunta recomenda a 1ª trilha; não dá XP nem muda o progresso
     antes = cli.get("/aprender").json()["resumo"]
@@ -84,19 +86,19 @@ def test_fase3_trading_investimentos_e_nivelamento(cli):
             primeira = False
         r = cli.post("/aprender/responder", json={"id": ex["id"], "resposta": certa}).json()
         fim = r.get("fim")
-    assert fim["nivelamento"] and fim["xp"] == 0 and fim["recomendada"]["id"] == "ub_trade"
+    assert fim["nivelamento"] and fim["xp"] == 0 and fim["recomendada"]["id"] == "ut_bolsa"
     depois = cli.get("/aprender").json()["resumo"]
     assert depois["xp"] == antes["xp"] and depois["erros"] == antes["erros"]
-    assert cli.get("/aprender/area/trading").json()["recomendada"] == "ub_trade"
+    assert cli.get("/aprender/area/trading").json()["recomendada"] == "ut_bolsa"
     assert cli.post("/aprender/licao/nivel:certificacoes").status_code == 400
 
 
 def test_fase4_cripto_e_especializacoes():
-    assert [u["id"] for u in AA.mapa_area({}, "cripto")] == ["ub_cripto", "uk_fund", "uk_seg", "uk_avanc"]
+    assert [u["id"] for u in AA.mapa_area({}, "cripto")] == ["ub_cripto", "uk_seg", "uk_avanc"]
     esp = [u["id"] for u in AA.mapa_area({}, "especializacoes")]
-    assert esp == ["ub_seg", "ub_mei", "ub_apos", "ub_emp", "ue_mei", "ue_autonomo", "ue_familia", "ue_financiamento", "ue_aposentadoria", "ue_golpes", "ue_economia"]
+    assert esp == ["ub_seg", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"]
     r = {a["id"]: a for a in AA.resumo_areas({}, [])}
-    assert r["cripto"]["total"] == 16 and r["especializacoes"]["total"] == 41 and not r["cripto"]["em_breve"]
+    assert r["cripto"]["total"] == 20 and r["especializacoes"]["total"] == 35 and not r["cripto"]["em_breve"]
     assert AA.tem_nivelamento("cripto") and AA.tem_nivelamento("especializacoes")
 
 
@@ -104,7 +106,7 @@ def test_fase5_cpa_e_simulado(cli):
     assert [u["id"] for u in AA.mapa_area({}, "certificacoes", "cpa")] == ["ucpa_sfn", "ucpa_etica", "ucpa_economia", "ucpa_produtos"]
     assert not {l["id"] for u in AA.mapa_area({}, "certificacoes", "cpro_r") for l in u["licoes"]} & AA.licoes_da_area("certificacoes", "cpa")  # não se misturam
     c = {x["id"]: x for x in AA.certificacoes({})}
-    assert c["cpa"]["total"] == 11 and not c["cpa"]["em_breve"]
+    assert c["cpa"]["total"] == 15 and not c["cpa"]["em_breve"]
     s = AA.iniciar_simulado("cpa", "2026-11-24")
     assert s["total"] == AA.SIMULADO_QUESTOES and s["ids"] == AA.iniciar_simulado("cpa", "2026-11-24")["ids"]
     assert all(J.EX_POR_ID[e]["licao"].startswith("lcpa_") for e in s["ids"])

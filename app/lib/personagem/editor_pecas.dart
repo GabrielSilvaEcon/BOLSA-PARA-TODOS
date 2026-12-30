@@ -8,7 +8,6 @@ import '../notif_icones.dart' show semAcento;
 import '../animacoes.dart' show Pressionavel;
 import '../perfil_pecas.dart';
 import 'personagem.dart' show comoGanhaLiga;
-import '../toque.dart';
 
 /// Peças do editor de avatar, nas medidas da arte aprovada (largura 1125): `u` = largura da tela / 1125.
 const _ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF4D169), Color(0xFFDB9F3A)]);
@@ -259,7 +258,7 @@ class _PintorDado extends CustomPainter {
   bool shouldRepaint(_PintorDado o) => false;
 }
 
-/// Uma categoria (CABELO, PELE...): pílula com ícone e nome.
+/// Uma categoria (CABELO, ROSTO...): o ícone e, embaixo, o nome.
 class BotaoCategoria extends StatelessWidget {
   const BotaoCategoria({super.key, required this.id, required this.nome, required this.u, required this.escolhida, required this.aoTocar});
   final String id, nome;
@@ -282,18 +281,18 @@ class BotaoCategoria extends StatelessWidget {
       child: Pressionavel(
         aoTocar: aoTocar,
         child: Container(
-          height: 66 * u,
-          padding: EdgeInsets.symmetric(horizontal: 18 * u),
+          height: 122 * u,
+          padding: EdgeInsets.fromLTRB(8 * u, 14 * u, 8 * u, 10 * u),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(33 * u),
+            borderRadius: BorderRadius.circular(22 * u),
             border: Border.all(color: escolhida ? const Color(0xFFEFC24E) : const Color(0xFF355798), width: 4 * u),
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: escolhida ? const [Color(0xFF1D438D), Color(0xFF2A519D)] : const [Color(0xFF24427F), Color(0xFF223F7A)]),
             boxShadow: [if (escolhida) BoxShadow(color: const Color(0x80F0C149), blurRadius: 14 * u)],
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            icone,
-            SizedBox(width: 10 * u),
-            Text(nome, style: rubik(26.5 * u, p: FontWeight.w500, cor: escolhida ? const Color(0xFFF2F2EE) : const Color(0xFFC6CCD2))),
+          child: Column(children: [
+            Expanded(child: FittedBox(child: icone)),
+            SizedBox(height: 6 * u),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(28 * u, p: FontWeight.w600, cor: escolhida ? const Color(0xFFF2F2EE) : const Color(0xFFC6CCD2)))),
           ]),
         ),
       ),
@@ -301,27 +300,79 @@ class BotaoCategoria extends StatelessWidget {
   }
 }
 
-/// Uma aba do segundo andar: o tipo de peça dentro do grupo, com um traço dourado embaixo da aberta.
+/// Um tipo de peça dentro do grupo: a figura do que ele muda, o nome e quantas opções tem.
 class AbaPeca extends StatelessWidget {
-  const AbaPeca({super.key, required this.nome, required this.u, required this.escolhida, required this.aoTocar});
+  const AbaPeca({super.key, required this.nome, required this.quantas, required this.u, required this.escolhida, required this.aoTocar, required this.child});
   final String nome;
+  final int quantas;
   final double u;
   final bool escolhida;
   final VoidCallback aoTocar;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) => Semantics(
         selected: escolhida,
         button: true,
-        child: Toque(
-          behavior: HitTestBehavior.opaque,
-          onTap: aoTocar,
+        child: Pressionavel(
+          aoTocar: aoTocar,
           child: Container(
-            height: 92 * u,
-            alignment: Alignment.center,
-            margin: EdgeInsets.symmetric(horizontal: 20 * u),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.transparent, width: 6 * u), bottom: BorderSide(color: escolhida ? const Color(0xFFEFC24E) : Colors.transparent, width: 6 * u))),
-            child: Text(nome, style: rubik(27 * u, p: FontWeight.w500, cor: escolhida ? const Color(0xFFF7D27A) : const Color(0xFFC6CCD2))),
+            height: 156 * u,
+            padding: EdgeInsets.fromLTRB(6 * u, 10 * u, 6 * u, 8 * u),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20 * u),
+              color: escolhida ? const Color(0xFF2A519D) : const Color(0xFF1F3A73),
+              border: Border.all(color: escolhida ? const Color(0xFFEFC24E) : const Color(0xFF2E4F8C), width: (escolhida ? 5 : 3) * u),
+            ),
+            child: Column(children: [
+              Expanded(
+                child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                  AspectRatio(aspectRatio: 1, child: child),
+                  if (quantas > 0)
+                    Positioned(
+                      right: 0,
+                      top: -2 * u,
+                      child: Container(
+                        height: 34 * u,
+                        constraints: BoxConstraints(minWidth: 34 * u),
+                        padding: EdgeInsets.symmetric(horizontal: 9 * u),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(17 * u), gradient: _ouro),
+                        child: Text('$quantas', style: rubik(24 * u, p: FontWeight.w600, cor: _marrom)),
+                      ),
+                    ),
+                ]),
+              ),
+              SizedBox(height: 6 * u),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(27 * u, p: FontWeight.w600, cor: escolhida ? const Color(0xFFF7D27A) : const Color(0xFFD6DCE4)))),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// No fim de cada lista, o caminho para o próximo tipo de peça: rolando, a pessoa passa por todos.
+class BotaoProximaPeca extends StatelessWidget {
+  const BotaoProximaPeca({super.key, required this.nome, required this.u, required this.aoTocar});
+  final String nome;
+  final double u;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Pressionavel(
+          aoTocar: aoTocar,
+          child: Container(
+            height: 96 * u,
+            padding: EdgeInsets.symmetric(horizontal: 26 * u),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22 * u), color: const Color(0xFF284680), border: Border.all(color: const Color(0xFFDCA741), width: 4 * u)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('A SEGUIR', style: rubik(28 * u, cor: const Color(0xFFC6CCD2))),
+              SizedBox(width: 16 * u),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(36 * u, p: FontWeight.w600, cor: const Color(0xFFF7D27A))))),
+              Icon(Icons.chevron_right_rounded, size: 52 * u, color: const Color(0xFFF7D27A)),
+            ]),
           ),
         ),
       );

@@ -122,7 +122,7 @@ void main() {
     test('só aparecem as áreas já traduzidas', () {
       expect(areaNoIdioma('certificacoes'), isTrue);
       usar(Idioma.en);
-      for (final a in ['trading', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes', 'certificacoes']) {
+      for (final a in ['trading', 'tecnica', 'risco', 'psicologia', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes', 'certificacoes']) {
         expect(areaNoIdioma(a), isTrue, reason: a);
       }
       expect(areaNoIdioma('outra'), isFalse);

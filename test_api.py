@@ -494,6 +494,8 @@ def _resposta_certa(ex):
         return e["correta"]
     if t == "vf":
         return e["correta"]
+    if t == "multipla":
+        return list(e["correta"])
     if t == "ordenar":
         return list(e["itens"])
     return {a: b for a, b in e["pares"]}

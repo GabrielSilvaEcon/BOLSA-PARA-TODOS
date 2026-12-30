@@ -136,7 +136,7 @@ class _AreaTelaState extends State<AreaTela> {
         aoJogar: _abrir,
         aoRevisar: () => _abrir(_idRevisao),
         aoSimulado: () => _abrir('simulado:${widget.cert}'),
-        aoPraticar: widget.area == 'trading' ? () => procurarAdversario(context, widget.api) : null,
+        aoPraticar: const {'trading', 'tecnica', 'risco', 'psicologia'}.contains(widget.area) ? () => procurarAdversario(context, widget.api) : null,
       );
     }
     // sem mapa: a escolha da certificação (ou carregando, sem internet, em breve)

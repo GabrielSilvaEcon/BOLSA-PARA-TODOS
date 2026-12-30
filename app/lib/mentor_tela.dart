@@ -67,7 +67,7 @@ Future<bool> _acabaramGratis(BuildContext context, Map r, bool temVideo) async {
 }
 
 /// Mentor: como o jogador se saiu na partida, montado no servidor (mentor.py) só com regras sobre o que ele fez. A tela só desenha: a frase,
-/// as notas, o principal acerto, o principal erro, o que treinar, a recomendação, cada operação em detalhe e a evolução. AULA COMPLETA abre o Aprender em Trading; TREINAR ISSO, o Treino Gráfico.
+/// as notas, o principal acerto, o principal erro, o que treinar, a recomendação, cada operação em detalhe e a evolução. AULA COMPLETA abre o Aprender no assunto do erro (Gestão de risco ou Análise técnica); TREINAR ISSO, o Treino Gráfico.
 class MentorTela extends StatelessWidget {
   const MentorTela({super.key, required this.dados, this.api, this.gratis});
   final Map dados;
@@ -76,8 +76,8 @@ class MentorTela extends StatelessWidget {
   /// Sem ela, os dois botões não aparecem.
   final Api? api;
 
-  void _aula(BuildContext context) => Navigator.of(context, rootNavigator: true)
-      .push(MaterialPageRoute<void>(builder: (_) => AreaTela(api: api!, area: 'trading', titulo: 'Trading')));
+  void _aula(BuildContext context) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+      builder: (_) => dados['area'] == 'risco' ? AreaTela(api: api!, area: 'risco', titulo: 'Gestão de risco') : AreaTela(api: api!, area: 'tecnica', titulo: 'Análise técnica')));
 
   void _treinar(BuildContext context) => Navigator.of(context, rootNavigator: true).push(rotaTreino(api!));
 

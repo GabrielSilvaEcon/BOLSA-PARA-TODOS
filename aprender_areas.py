@@ -15,13 +15,19 @@ AREAS = [
     dict(id="economizar", titulo="Economizar", icone="🐷", cor="#3DDC84", arte="moedas",
          descricao="Pequenas economias no dia a dia: compras, mercado, casa e o hábito de poupar."),
     dict(id="financas", titulo="Educação financeira", icone="💰", cor="#2DD4A0", arte="moedas",
-         descricao="Orçamento, cartão, dívidas, reserva e patrimônio."),
+         descricao="Orçamento, dívidas, empréstimos, reserva e patrimônio."),
     dict(id="cartoes", titulo="Cartões e milhas", icone="💳", cor="#FF8A3D", arte="loja",
          descricao="Cartões, pontos, milhas, cashback e benefícios."),
     dict(id="investimentos", titulo="Investimentos", icone="📊", cor="#4DA3FF", arte="seta",
          descricao="Renda fixa, ações, FIIs, fundos, análise e carteira."),
     dict(id="trading", titulo="Trading", icone="🕯️", cor="#FF5A7A", arte="velas",
-         descricao="Bolsa, candles, tendência, price action e gestão de risco."),
+         descricao="Como a bolsa funciona, modalidades, ferramentas e impostos."),
+    dict(id="tecnica", titulo="Análise técnica", icone="📈", cor="#5B8CFF", arte="velas",
+         descricao="Candles, tendência, suporte, Wyckoff e Ondas de Elliott."),
+    dict(id="risco", titulo="Gestão de risco", icone="🛡️", cor="#35B45F", arte="cofre",
+         descricao="Stop, tamanho da posição, limites, alavancagem e medidas de risco."),
+    dict(id="psicologia", titulo="Psicologia", icone="🧠", cor="#8A5CD6", arte="arena",
+         descricao="Medo, ganância, disciplina e as armadilhas da mente."),
     dict(id="economia", titulo="Economia", icone="🌎", cor="#5AD1A0", arte="seta",
          descricao="Preços, juros, governo, câmbio, estrutura do mercado e matemática financeira."),
     dict(id="cripto", titulo="Criptomoedas", icone="🪙", cor="#F7C84A", arte="cofre",
@@ -29,7 +35,7 @@ AREAS = [
     dict(id="certificacoes", titulo="Certificações", icone="🎓", cor="#B07CFF", arte="arena",
          descricao="Preparação para CPA, C-Pro R, C-Pro I e outras."),
     dict(id="especializacoes", titulo="Especializações", icone="🧭", cor="#38D0E0", arte="touro",
-         descricao="Empreender, autônomos, família, aposentadoria e golpes."),
+         descricao="Golpes, MEI, autônomos, família e aposentadoria."),
 ]
 AREA_POR_ID = {a["id"]: a for a in AREAS}
 
@@ -41,11 +47,10 @@ CERTIFICACOES = [
 ]
 CERT_POR_ID = {c["id"]: c for c in CERTIFICACOES}
 
-# Unidade -> área (e certificação, quando houver). As 7 unidades que já existiam ficam assim:
+# Unidade -> área (e certificação, quando houver). As que já existiam antes das áreas ficam assim:
 AREA_DA_UNIDADE: dict[str, str] = {
     "u_inicio": "financas",
-    "u_rf": "investimentos", "u_onde": "investimentos", "u_carteira": "investimentos",
-    "u_analise": "investimentos", "u_riscos": "investimentos", "u_imp": "investimentos",
+    "u_rf": "investimentos", "u_onde": "investimentos", "u_carteira": "investimentos", "u_analise": "investimentos",
 }
 CERT_DA_UNIDADE: dict[str, str] = {}
 
@@ -73,13 +78,16 @@ def nivel(lid: str) -> str:
 
 # Ordem das trilhas dentro da área, quando a ordem do conteúdo não é a melhor (trilhas novas perto do assunto que aprofundam).
 ORDEM_TRILHAS = {
-    "financas": ["ub_fin"],                      # trilhas "Comece por aqui" (iniciante) vêm primeiro em cada área
-    "cartoes": ["ub_cred", "ub_milhas"],
-    "especializacoes": ["ub_seg", "ub_mei", "ub_apos", "ub_emp"],
-    "trading": ["ub_trade", "ut_bolsa", "ut_modal", "ut_ferramentas", "ut_grafico", "ut_analise", "ut_wyckoff", "ut_wyckoff2", "ut_elliott",
-                "ut_gestao", "ut_emocoes", "ut_tributos"],
-    "cripto": ["ub_cripto"],
-    "investimentos": ["ub_inv", "u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],
+    "financas": ["ub_fin", "u_inicio", "uf_dividas", "ub_emp", "ue_financiamento", "uf_patrimonio"],
+    "cartoes": ["ub_cred", "uf_cartao", "uc_intro", "ub_milhas", "uc_uso"],
+    "investimentos": ["ub_inv", "u_rf", "u_onde", "u_carteira", "u_analise"],
+    "trading": ["ut_bolsa", "ut_modal", "ut_ferramentas", "ut_tributos"],
+    "tecnica": ["ub_trade", "ut_grafico", "ut_analise", "ut_wyckoff", "ut_elliott"],
+    "risco": ["ut_gestao", "ur_capital", "u_riscos"],
+    "psicologia": ["ut_emocoes", "up_mente"],
+    "economia": ["ux_pensar", "ux_micro", "ux_macro", "ue_economia"],
+    "cripto": ["ub_cripto", "uk_seg", "uk_avanc"],
+    "especializacoes": ["ub_seg", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"],
 }
 
 
@@ -205,7 +213,8 @@ def iniciar_simulado(cert: str, semente: str) -> dict | None:
     import random
     if not tem_simulado(cert):
         return None
-    ids = [e["id"] for u in unidades_da_area("certificacoes", cert) for lid in u["licoes"] for e in J.LICAO_POR_ID[lid]["exercicios"]]
+    # montar frase treina, mas não parece pergunta de prova: fica fora do simulado
+    ids = [e["id"] for u in unidades_da_area("certificacoes", cert) for lid in u["licoes"] for e in J.LICAO_POR_ID[lid]["exercicios"] if not e.get("banco")]
     rnd = random.Random(f"{cert}|{semente}")
     rnd.shuffle(ids)
     ids = ids[:SIMULADO_QUESTOES]

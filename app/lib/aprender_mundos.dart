@@ -25,9 +25,12 @@ class AprenderTela extends StatefulWidget {
 
 const _ouro = Color(0xFFF1BA45), _azulTexto = Color(0xFF8FA9DC), _fundo = Color(0xFF182A60);
 
-/// Ordem da arte: o jogo é de trade, então Trading abre a tela. Frase curta e cor de cada mundo.
+/// Ordem da arte: o jogo é de trade, então Trading e o que veio dele abrem a tela. Frase curta e cor de cada mundo.
 const mundosAprender = {
-  'trading': ('TRADING', 'Candles, tendência e gestão de risco', _ouro),
+  'trading': ('TRADING', 'Bolsa, estilos, ferramentas e impostos', _ouro),
+  'tecnica': ('ANÁLISE TÉCNICA', 'Candles, tendência, Wyckoff e Elliott', Color(0xFF5B8CFF)),
+  'risco': ('GESTÃO DE RISCO', 'Stop, limites e tamanho da posição', Color(0xFF35B45F)),
+  'psicologia': ('PSICOLOGIA', 'Medo, ganância e disciplina', Color(0xFF8A5CD6)),
   'investimentos': ('INVESTIMENTOS', 'Renda fixa, ações, FIIs e fundos', Color(0xFF4D8FE8)),
   'economia': ('ECONOMIA', 'Preços, juros, governo e câmbio', Color(0xFF3FBF97)),
   'cripto': ('CRIPTOMOEDAS', 'Bitcoin, carteiras e segurança', _ouro),
@@ -39,7 +42,7 @@ const mundosAprender = {
 };
 
 class _AprenderTelaState extends State<AprenderTela> {
-  static const _meio = 8 * 9 * 10; // o carrossel dá a volta: começa longe das duas pontas (com 8 ou 9 mundos, sempre no primeiro)
+  static const _meio = 8 * 9 * 10; // o carrossel dá a volta: começa longe das duas pontas (com 8, 9 ou 12 mundos, sempre no primeiro)
   final _pag = PageController(initialPage: _meio, viewportFraction: 748 / 1125);
   Map<String, dynamic>? _d;
   bool _caiu = false;
@@ -165,7 +168,7 @@ class _AprenderTelaState extends State<AprenderTela> {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (final (i, a) in areas.indexed)
             SizedBox(
-              width: 119.5 * u,
+              width: min(119.5, 1100 / areas.length) * u,
               child: Semantics(
                 button: true,
                 selected: i == _p % areas.length,
@@ -174,7 +177,7 @@ class _AprenderTelaState extends State<AprenderTela> {
                   key: Key('mundo_ic_${a['id']}'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _ir(i, areas.length),
-                  child: Center(child: _icone(a, u, i == _p % areas.length)),
+                  child: Center(child: _icone(a, u * min(1, 1100 / areas.length / 119.5), i == _p % areas.length)),
                 ),
               ),
             ),

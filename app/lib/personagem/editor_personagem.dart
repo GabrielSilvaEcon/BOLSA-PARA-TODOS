@@ -261,7 +261,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   child: LayoutBuilder(builder: (_, c) {
                     final u = _u = c.maxWidth / 1125;
                     // em tela baixa o palco encolhe, para sobrarem duas fileiras de opções
-                    final palco = (c.maxHeight - 1395 * u).clamp(430 * u, 675 * u);
+                    final palco = (c.maxHeight - 1490 * u).clamp(430 * u, 675 * u);
                     return ColoredBox(
                       color: const Color(0xFF152E60),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -358,41 +358,49 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         ]),
       );
 
+  /// Os grupos que têm o que mostrar, na ordem da tela.
+  List<String> get _gruposVisiveis => emOrdem([for (final g in _grupos.keys) if (_abasDe(g).isNotEmpty) g], (g) => _grupos[g]!.$1);
+
+  /// O tipo de peça que vem depois do aberto, passando por todos os grupos.
+  MapEntry<String, String>? get _seguinte {
+    final todas = [for (final g in _gruposVisiveis) ..._abasDe(g)];
+    return todas.length < 2 ? null : todas[(todas.indexWhere((a) => a.key == _aba) + 1) % todas.length];
+  }
+
+  /// A figura de um tipo de peça: a que está no avatar ou, se não houver, a primeira da lista.
+  Widget _figura(String aba) {
+    final (seus, outros) = _partes(aba);
+    final l = [...seus, ...outros];
+    final o = l.where((o) => _emUso(o) && !semPeca(o.it)).firstOrNull ?? l.where((o) => !semPeca(o.it)).firstOrNull;
+    return o == null ? const SizedBox.shrink() : PecaSozinha(o.campo, '${o.it['id']}', cfg: _cfg, disco: true);
+  }
+
   Widget _categorias(double u) {
     final grupo = _grupoDe(_aba), abas = _abasDe(grupo);
-    return Column(children: [
-      Container(
-        height: 112 * u,
-        alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(horizontal: 34 * u),
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF203B6F), Color(0xFF1C3872)])),
-        // todos os grupos cabem na largura: nada escondido para o lado
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(children: [
-            for (final (i, g) in emOrdem([for (final g in _grupos.keys) if (_abasDe(g).isNotEmpty) g], (g) => _grupos[g]!.$1).indexed)
-              Padding(
-                padding: EdgeInsets.only(left: i == 0 ? 0 : 14 * u),
-                child: BotaoCategoria(key: ValueKey('grupo_$g'), id: g, nome: _grupos[g]!.$1, u: u, escolhida: g == grupo, aoTocar: () => _abrirAba(g == grupo ? _aba : _abaDoGrupo[g] ?? _abasDe(g).first.key)),
+    return Container(
+      padding: EdgeInsets.fromLTRB(28 * u, 16 * u, 28 * u, 16 * u),
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF203B6F), Color(0xFF152E60)])),
+      child: Column(children: [
+        Row(children: [
+          for (final (i, g) in _gruposVisiveis.indexed) ...[
+            if (i > 0) SizedBox(width: 12 * u),
+            Expanded(child: BotaoCategoria(key: ValueKey('grupo_$g'), id: g, nome: _grupos[g]!.$1, u: u, escolhida: g == grupo, aoTocar: () => _abrirAba(g == grupo ? _aba : _abaDoGrupo[g] ?? _abasDe(g).first.key))),
+          ],
+        ]),
+        if (abas.length > 1) ...[
+          SizedBox(height: 14 * u),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final (i, a) in abas.indexed) ...[
+              if (i > 0) SizedBox(width: 10 * u),
+              SizedBox(
+                width: min(259 * u, (1069 * u - 10 * u * (abas.length - 1)) / abas.length),
+                child: AbaPeca(key: ValueKey('aba_${a.key}'), nome: a.value, quantas: _opcoesDe(a.key).where((o) => !semPeca(o.it)).length, u: u, escolhida: a.key == _aba, aoTocar: () => _abrirAba(a.key), child: _figura(a.key)),
               ),
+            ],
           ]),
-        ),
-      ),
-      if (abas.length > 1)
-        Container(
-          height: 92 * u,
-          width: double.infinity,
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 34 * u),
-          color: const Color(0xFF152E60),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(children: [
-              for (final a in abas) AbaPeca(key: ValueKey('aba_${a.key}'), nome: a.value, u: u, escolhida: a.key == _aba, aoTocar: () => _abrirAba(a.key)),
-            ]),
-          ),
-        ),
-    ]);
+        ],
+      ]),
+    );
   }
 
   Widget _opcoes(double u) {
@@ -423,7 +431,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                 for (final (titulo, l) in [('SEUS', seus), ('PARA DESBLOQUEAR', outros)])
                   if (l.isNotEmpty) ...[
                     if (outros.isNotEmpty)
-                      SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(31 * u, 28 * u, 31 * u, 0), child: Align(alignment: Alignment.centerLeft, child: TextoOuro(titulo, tam: 28 * u, peso: FontWeight.w500)))),
+                      SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(31 * u, 28 * u, 31 * u, 0), child: Row(children: [TextoOuro(titulo, tam: 30 * u, peso: FontWeight.w600), SizedBox(width: 12 * u), Text('${l.length}', style: rubik(28 * u, cor: const Color(0xFFC6CCD2)))]))),
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(31 * u, (outros.isEmpty ? 31 : 18) * u, 31 * u, 0),
                       sliver: SliverGrid(
@@ -432,6 +440,13 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                       ),
                     ),
                   ],
+                if (_seguinte case final s?)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(31 * u, 34 * u, 31 * u, 0),
+                      child: BotaoProximaPeca(key: const Key('editor_seguinte'), nome: s.value, u: u, aoTocar: () => _abrirAba(s.key)),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(31 * u, 34 * u, 31 * u, 34 * u),

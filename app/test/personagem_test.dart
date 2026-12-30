@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
@@ -136,6 +137,17 @@ void main() {
     expect(api.corpos.last!['personagem'], {...personagemPadrao, 'boca': 'variant05'});
   });
 
+  testWidgets('cabelo comprido aparece inteiro sobre o corpo e é cortado só no ícone redondo', (t) async {
+    final cfg = {...personagemPadrao, 'cabelo': 'long06'};
+    Future<bool> passa(bool busto) async {
+      await t.pumpWidget(MaterialApp(home: Center(child: PersonagemFigura(cfg: cfg, tamanho: 200, busto: busto))));
+      return t.widget<SvgPicture>(find.byType(SvgPicture)).allowDrawingOutsideViewBox;
+    }
+
+    expect(await passa(false), isTrue);
+    expect(await passa(true), isFalse);
+  });
+
   test('fundo do círculo: automático clareia nas peles escuras e a escolha da pessoa vale', () {
     expect(fundoDe(personagemPadrao), isNull);
     expect(fundoDe(personagemDe({'pele': 'pele8'}))![1], const Color(0xFF7CC8F5));
@@ -225,7 +237,7 @@ void main() {
     await t.pump();
     if (find.byKey(const ValueKey('aba_oculos')).evaluate().isNotEmpty) await t.tap(find.byKey(const ValueKey('aba_oculos')));
     await passar(t);
-    expect([for (final p in t.widgetList<PecaSozinha>(find.byType(PecaSozinha))) p.id], ['nenhum', 'variant02', 'oc_3d', 'visor_neon']);
+    expect([for (final p in t.widgetList<PecaSozinha>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(PecaSozinha)))) p.id], ['nenhum', 'variant02', 'oc_3d', 'visor_neon']);
     expect(find.byType(PersonagemFigura), findsOneWidget);                     // só o avatar grande, em cima
     await t.tap(find.byKey(const ValueKey('aba_chapeu')));
     await passar(t);
@@ -260,7 +272,7 @@ void main() {
       return [for (final e in l) '${(e.widget.key! as ValueKey).value}'.substring(comeco.length)];
     }
 
-    List<String> cartoes() => [for (final p in t.widgetList<PecaSozinha>(find.byType(PecaSozinha))) p.id];
+    List<String> cartoes() => [for (final p in t.widgetList<PecaSozinha>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(PecaSozinha)))) p.id];
     expect(daEsquerda('grupo_'), ['acessorios', 'cabelo', 'rosto']);           // o que não tem peça não aparece
     await t.tap(find.byKey(const ValueKey('grupo_acessorios')));
     await passar(t);
@@ -289,6 +301,15 @@ void main() {
     await t.tap(find.byKey(const ValueKey('aba_detalhe')));
     await passar(t);
     expect(cartoes(), ['nenhum', 'blush', 'freckles']);
+    // o fim de cada lista leva ao próximo tipo, passando por todos os grupos
+    final vistos = <String>[];
+    for (var i = 0; i < 5; i++) {
+      await t.scrollUntilVisible(find.byKey(const Key('editor_seguinte')), 150, scrollable: find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)));
+      await t.tap(find.byKey(const Key('editor_seguinte')));
+      await passar(t);
+      vistos.add('${(t.widget(find.byType(CustomScrollView)).key! as ValueKey).value}');
+    }
+    expect(vistos, ['pecas_brinco', 'pecas_oculos', 'pecas_cabelo', 'pecas_barba', 'pecas_detalhe']);
     await t.pump(const Duration(seconds: 5));
   });
 
