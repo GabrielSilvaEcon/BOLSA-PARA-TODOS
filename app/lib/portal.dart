@@ -250,7 +250,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             child: IgnorePointer(
               ignoring: _achou,
               child: Stack(children: [
-                if (_erro != null) Positioned(left: 55 * u, right: 55 * u, top: 2160 * u, child: FaixaDica(u: u, texto: _erro!, erro: true)),
+                if (_erro != null) Positioned(left: 55 * u, right: 55 * u, top: 985 * u, child: FaixaDica(u: u, texto: _erro!, erro: true)),
                 Positioned(
                   left: 335 * u,
                   right: 335 * u,

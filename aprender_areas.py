@@ -22,6 +22,8 @@ AREAS = [
          descricao="Renda fixa, ações, FIIs, fundos, análise e carteira."),
     dict(id="trading", titulo="Trading", icone="🕯️", cor="#FF5A7A", arte="velas",
          descricao="Bolsa, candles, tendência, price action e gestão de risco."),
+    dict(id="economia", titulo="Economia", icone="🌎", cor="#5AD1A0", arte="seta",
+         descricao="Preços, juros, governo, câmbio, estrutura do mercado e matemática financeira."),
     dict(id="cripto", titulo="Criptomoedas", icone="🪙", cor="#F7C84A", arte="cofre",
          descricao="Bitcoin, blockchain, carteiras, segurança e DeFi."),
     dict(id="certificacoes", titulo="Certificações", icone="🎓", cor="#B07CFF", arte="arena",
@@ -74,7 +76,8 @@ ORDEM_TRILHAS = {
     "financas": ["ub_fin"],                      # trilhas "Comece por aqui" (iniciante) vêm primeiro em cada área
     "cartoes": ["ub_cred", "ub_milhas"],
     "especializacoes": ["ub_seg", "ub_mei", "ub_apos", "ub_emp"],
-    "trading": ["ub_trade"],
+    "trading": ["ub_trade", "ut_bolsa", "ut_modal", "ut_ferramentas", "ut_grafico", "ut_analise", "ut_wyckoff", "ut_wyckoff2", "ut_elliott",
+                "ut_gestao", "ut_emocoes", "ut_tributos"],
     "cripto": ["ub_cripto"],
     "investimentos": ["ub_inv", "u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],
 }
@@ -151,9 +154,10 @@ def iniciar_revisao_area(erros: list[str], area: str, cert: str | None = None, n
 
 
 # ------------------------------------------------------------------ teste de nivelamento (opcional, por área)
-# Uma pergunta da primeira e uma da última lição de cada trilha. Não dá XP, não muda o progresso nem a fila de revisão:
+# Uma pergunta da primeira e uma da última lição de cada trilha (em áreas com muitas trilhas, só da primeira, para o teste seguir curto). Não dá XP, não muda o progresso nem a fila de revisão:
 # só recomenda a primeira trilha em que a pessoa errou alguma pergunta de primeira.
 MIN_TRILHAS_NIVEL = 2
+TRILHAS_TESTE_CURTO = 8
 
 
 def tem_nivelamento(area: str) -> bool:
@@ -164,10 +168,9 @@ def iniciar_nivelamento(area: str) -> dict | None:
     if not tem_nivelamento(area):
         return None
     ids = []
-    for u in unidades_da_area(area):
-        if not u["licoes"]:
-            continue
-        for lid in dict.fromkeys([u["licoes"][0], u["licoes"][-1]]):
+    trilhas = [u for u in unidades_da_area(area) if u["licoes"]]
+    for u in trilhas:
+        for lid in dict.fromkeys([u["licoes"][0], u["licoes"][-1 if len(trilhas) <= TRILHAS_TESTE_CURTO else 0]]):
             ids.append(J.LICAO_POR_ID[lid]["exercicios"][0]["id"])
     return {"licao": None, "fila": list(ids), "total": len(ids), "feitos": 0, "erros_ids": [], "revisao": False, "ids": list(ids),
             "nivelamento": area}

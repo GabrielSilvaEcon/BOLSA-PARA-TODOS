@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
@@ -161,39 +160,7 @@ class _PintorMoldura extends CustomPainter {
   bool shouldRepaint(_PintorMoldura o) => o.u != u;
 }
 
-/// O medalhão do rosto (raio 240 na arte): um aro só, fino e dourado, que vai ficando azul conforme o XP (`pct` de 0 a 1, a partir do topo).
-class Medalhao extends CustomPainter {
-  Medalhao(this.u, this.pct, {this.fundo, this.arco = const [Color(0xFF8CEBFF), Color(0xFF63BFF7), Color(0xFF3C80E6)]});
-  final double u, pct;
-
-  /// O fundo escolhido pelo jogador; null = ouro.
-  final List<Color>? fundo;
-  final List<Color> arco;
-  @override
-  void paint(Canvas c, Size s) {
-    final o = s.center(Offset.zero);
-    void disco(double r, List<Color> cores) =>
-        c.drawCircle(o, r * u, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(Rect.fromCircle(center: o, radius: r * u)));
-    c.drawCircle(o.translate(0, 6 * u), 242 * u, Paint()..color = const Color(0x88050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 * u));
-    disco(240, const [Color(0xFFFBEAA5), Color(0xFFE4B043), Color(0xFFD69638), Color(0xFFEDBE4A)]);
-    disco(236, const [Color(0xFFF5D369), Color(0xFFE9B748), Color(0xFFDCA039), Color(0xFFE9B442)]);
-    if (pct > 0) {
-      final volta = Rect.fromCircle(center: o, radius: 230 * u);
-      c.drawArc(volta, -math.pi / 2, pct.clamp(.004, 1.0) * 2 * math.pi, false, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 14 * u
-        ..strokeCap = StrokeCap.round
-        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: arco).createShader(volta));
-    }
-    disco(222, const [Color(0xFF926120), Color(0xFF926120)]);
-    disco(219, fundo ?? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)]);
-  }
-
-  @override
-  bool shouldRepaint(Medalhao o) => o.u != u || o.pct != pct || '${o.fundo}' != '$fundo';
-}
-
-/// A faixa dourada do título ("INVESTIDOR EM FORMAÇÃO").
+/// A faixa dourada do nome do clã, aos pés do personagem.
 class FaixaTitulo extends StatelessWidget {
   const FaixaTitulo(this.t, {super.key, required this.u});
   final String t;

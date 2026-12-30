@@ -8,6 +8,7 @@ import 'package:tickerhunters/mesa/golpe_especial.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/mesa/janela_setup.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
+import 'package:tickerhunters/monitor_setup.dart';
 import 'package:tickerhunters/mesa/pulso_avatar.dart';
 
 /// Estados REAIS do servidor (tirados de uma partida de treino nos testes da API): começo sem posição e com posição + stop + alvo.
@@ -196,6 +197,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Martelo  +3%'), findsOneWidget);
     expect(find.text('+3% de bônus'), findsOneWidget);
+    expect(t.widget<MonitorSetup>(find.byType(MonitorSetup)).nivel, 3); // com a moldura do nível
     await t.pump(const Duration(seconds: 3));
     expect(find.byKey(const Key('setup_pop')), findsNothing);
   });

@@ -189,22 +189,30 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
           listenable: _m,
           builder: (_, __) {
             if (_m.d == null) return _m.caiu ? SemConexao(aoTentar: _m.carregar, motivo: _m.motivo) : const Center(child: CircularProgressIndicator(color: ouroMesa));
-            final sobra = max(0.0, alt - 1934 * u);
-            return SingleChildScrollView(child: Column(children: [SizedBox(height: min(sobra * 0.35, 60 * u)), _corpo(u), SizedBox(height: 24 * u)]));
+            // em tela alta os monitores crescem até quase encostar nos lados; o que ainda sobra vira respiro
+            final double livre = max(0, alt / u - 1773), k = 1 + min(livre / 890, .2), resto = livre - 890 * (k - 1);
+            return SingleChildScrollView(child: Column(children: [SizedBox(height: min(resto * .25, 60) * u), _corpo(u, k, min(resto * .22, 50)), SizedBox(height: 24 * u)]));
           },
         ),
       );
 
-  /// Tudo na posição da arte; [y0] é o que sobra em cima dela (a barra do celular já fica fora).
-  Widget _corpo(double u) {
+  /// Tudo na posição da arte; [y0] é o que sobra em cima dela (a barra do celular já fica fora). A sala com os monitores aparece [k] vezes maior e
+  /// empurra o que vem embaixo; [ar] é o respiro antes de cada um deles.
+  Widget _corpo(double u, double k, double ar) {
     const y0 = 66.0;
     final mesa = _m.mesa, plano = _m.plano;
     final usadas = mesa.whereType<Map<String, dynamic>>().toList();
     final alta = usadas.where((c) => c.avisaAlta).length, queda = usadas.where((c) => c.avisaQueda).length;
     Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: (y - y0) * u, width: w * u, height: h * u, child: f);
+    final um = u * k, desce = 890 * (k - 1) + ar;
+    Offset sala(Offset o) => Offset(562.5 * u + (o.dx - 562.5) * um, (366 - y0) * u + (o.dy - 366) * um);
+    Widget naSala(double x, double y, double w, double h, Widget f) {
+      final o = sala(Offset(x, y));
+      return Positioned(left: o.dx, top: o.dy, width: w * um, height: h * um, child: f);
+    }
 
     Widget monitor(int i, double w, double h) => TelaMonitor(
-          u: u,
+          u: um,
           carta: mesa[i],
           larg: w,
           alt: h,
@@ -215,15 +223,15 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
     Widget torto(int i, double w, double h, List<Offset> q) => Positioned(
           left: 0,
           top: 0,
-          child: Transform(transform: perspectiva(w * u, h * u, [for (final o in q) Offset(o.dx * u, (o.dy - y0) * u)]), child: monitor(i, w, h)),
+          child: Transform(transform: perspectiva(w * um, h * um, [for (final o in q) sala(o)]), child: monitor(i, w, h)),
         );
 
     return SizedBox(
       width: 1125 * u,
-      height: (1779 - y0) * u,
+      height: (1779 - y0 + desce + ar) * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        em(0, 366, 1125, 890, _cena(MediaQuery.sizeOf(context).width > 1125 * u + 1)),
-        em(110, 415, 905, 600, const Alvo(id: 'mesa_monitores', child: SizedBox.expand())),
+        naSala(0, 366, 1125, 890, _cena(MediaQuery.sizeOf(context).width > 1125 * u + 1)),
+        naSala(110, 415, 905, 600, const Alvo(id: 'mesa_monitores', child: SizedBox.expand())),
         Positioned(left: 78 * u, top: (126 - y0 - 0.199 * 70) * u, child: TituloMesa('MINHA MESA', u: u)),
         em(
             655,
@@ -265,9 +273,9 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
             )),
         torto(1, 417, 258, const [Offset(125, 732), Offset(542, 742), Offset(542, 979), Offset(125, 1000)]),
         torto(2, 417, 258, const [Offset(582, 741), Offset(1000, 733), Offset(1000, 1001), Offset(582, 979)]),
-        em(327, 429, 471, 266, Alvo(id: 'mesa_monitor_0', child: monitor(0, 471, 266))),
-        em(76, 1253, 973, 311, _leitura(u, alta, queda, usadas.length)),
-        em(250, 1633, 625, 140, Alvo(id: 'mesa_montar', child: BotaoOuroMesa('MONTAR PARA MIM', key: const Key('mesa_montar'), u: u, aoTocar: _montar, ocupado: _m.ocupado))),
+        naSala(327, 429, 471, 266, Alvo(id: 'mesa_monitor_0', child: monitor(0, 471, 266))),
+        em(76, 1253 + desce, 973, 311, _leitura(u, alta, queda, usadas.length)),
+        em(250, 1633 + desce + ar, 625, 140, Alvo(id: 'mesa_montar', child: BotaoOuroMesa('MONTAR PARA MIM', key: const Key('mesa_montar'), u: u, aoTocar: _montar, ocupado: _m.ocupado))),
       ]),
     );
   }
@@ -666,6 +674,7 @@ class CartaDetalheTela extends StatelessWidget {
                       child: Stack(clipBehavior: Clip.none, children: [
                         Positioned(left: 80 * u, top: -30 * u, width: 965 * u, height: 600 * u, child: Image.asset('${pastaMesa}monitor_det.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
                         Positioned(left: 217 * u, top: 50 * u, width: 691 * u, height: 394 * u, child: CustomPaint(key: const Key('det_grafico'), painter: GraficoCarta(id, tela: TelaGrafico.detalhe))),
+                        if (!trancada) Positioned(left: 200 * u, top: 33 * u, width: 725 * u, height: 428 * u, child: MolduraNivel(nivel: s.nivelMesa, e: 1.3 * u)),
                       ]),
                     ),
                     Padding(

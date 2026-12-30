@@ -2,8 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import '../idioma/idioma.dart' show tr;
 import '../idioma/pecas.dart';
-
+import '../notif_icones.dart' show semAcento;
 import '../animacoes.dart' show Pressionavel;
 import '../perfil_pecas.dart';
 import 'personagem.dart' show comoGanhaLiga;
@@ -260,23 +261,20 @@ class _PintorDado extends CustomPainter {
 
 /// Uma categoria (CABELO, PELE...): pílula com ícone e nome.
 class BotaoCategoria extends StatelessWidget {
-  const BotaoCategoria({super.key, required this.id, required this.nome, required this.u, required this.escolhida, required this.pele, required this.aoTocar});
+  const BotaoCategoria({super.key, required this.id, required this.nome, required this.u, required this.escolhida, required this.aoTocar});
   final String id, nome;
   final double u;
   final bool escolhida;
-  final Color pele;
   final VoidCallback aoTocar;
 
   @override
   Widget build(BuildContext context) {
+    Widget simbolo(IconData i) => ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: _ouro.createShader, child: Icon(i, size: 38 * u, color: Colors.white));
     final icone = switch (id) {
-      'pele' => Container(
-          width: 38 * u,
-          height: 38 * u,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(pele, Colors.white, .25)!, pele, Color.lerp(pele, Colors.black, .12)!]))),
-      'olhos' => ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: _ouro.createShader, child: Icon(Icons.visibility_rounded, size: 40 * u, color: Colors.white)),
-      'cabelo' || 'boca' || 'oculos' => CustomPaint(size: Size((id == 'oculos' ? 43 : id == 'boca' ? 38 : 34) * u, 34 * u), painter: _PintorIcone(id)),
-      _ => null,
+      'cabelo' || 'acessorios' => CustomPaint(size: Size((id == 'cabelo' ? 34 : 43) * u, 34 * u), painter: _PintorIcone(id)),
+      'corpo' => simbolo(Icons.checkroom_rounded),
+      'fundo' => simbolo(Icons.palette_rounded),
+      _ => simbolo(Icons.face_rounded),
     };
     return Semantics(
       selected: escolhida,
@@ -293,13 +291,40 @@ class BotaoCategoria extends StatelessWidget {
             boxShadow: [if (escolhida) BoxShadow(color: const Color(0x80F0C149), blurRadius: 14 * u)],
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icone != null) ...[icone, SizedBox(width: 10 * u)],
+            icone,
+            SizedBox(width: 10 * u),
             Text(nome, style: rubik(26.5 * u, p: FontWeight.w500, cor: escolhida ? const Color(0xFFF2F2EE) : const Color(0xFFC6CCD2))),
           ]),
         ),
       ),
     );
   }
+}
+
+/// Uma aba do segundo andar: o tipo de peça dentro do grupo, com um traço dourado embaixo da aberta.
+class AbaPeca extends StatelessWidget {
+  const AbaPeca({super.key, required this.nome, required this.u, required this.escolhida, required this.aoTocar});
+  final String nome;
+  final double u;
+  final bool escolhida;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        selected: escolhida,
+        button: true,
+        child: Toque(
+          behavior: HitTestBehavior.opaque,
+          onTap: aoTocar,
+          child: Container(
+            height: 92 * u,
+            alignment: Alignment.center,
+            margin: EdgeInsets.symmetric(horizontal: 20 * u),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.transparent, width: 6 * u), bottom: BorderSide(color: escolhida ? const Color(0xFFEFC24E) : Colors.transparent, width: 6 * u))),
+            child: Text(nome, style: rubik(27 * u, p: FontWeight.w500, cor: escolhida ? const Color(0xFFF7D27A) : const Color(0xFFC6CCD2))),
+          ),
+        ),
+      );
 }
 
 class _PintorIcone extends CustomPainter {
@@ -320,23 +345,6 @@ class _PintorIcone extends CustomPainter {
             ..cubicTo(w * .66, h * .6, w * .5, h * .5, w * .42, h * .36)
             ..cubicTo(w * .38, h * .5, w * .3, h * .58, w * .2, h * .62)
             ..cubicTo(w * .2, h * .8, w * .15, h * .9, w * .06, h * .96)
-            ..close(),
-          p);
-    } else if (id == 'boca') {
-      c.drawPath(
-          Path()
-            ..moveTo(0, h * .47)
-            ..cubicTo(w * .2, h * .34, w * .32, h * .2, w * .4, h * .22)
-            ..quadraticBezierTo(w * .5, h * .3, w * .6, h * .22)
-            ..cubicTo(w * .68, h * .2, w * .8, h * .34, w, h * .47)
-            ..quadraticBezierTo(w * .5, h * .55, 0, h * .47)
-            ..close(),
-          p);
-      c.drawPath(
-          Path()
-            ..moveTo(w * .08, h * .55)
-            ..quadraticBezierTo(w * .5, h * .64, w * .92, h * .55)
-            ..cubicTo(w * .76, h * .9, w * .24, h * .9, w * .08, h * .55)
             ..close(),
           p);
     } else {
@@ -367,53 +375,6 @@ class _Certo extends StatelessWidget {
         height: d,
         decoration: const BoxDecoration(shape: BoxShape.circle, gradient: _ouro),
         child: Icon(Icons.check_rounded, size: d * .78, color: const Color(0xFF334B7F)),
-      );
-}
-
-/// Uma cor (de pele ou de cabelo). A bolinha tem 102 e cada uma ocupa 132,3 da arte.
-class BolinhaCor extends StatelessWidget {
-  const BolinhaCor({super.key, required this.u, required this.cor, required this.nome, required this.escolhida, required this.livre, required this.aoTocar});
-  final double u;
-  final Color cor;
-  final String nome;
-  final bool escolhida, livre;
-  final VoidCallback aoTocar;
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: escolhida,
-        label: livre ? nome : '$nome, bloqueada',
-        child: Toque(
-          behavior: HitTestBehavior.opaque,
-          onTap: aoTocar,
-          child: SizedBox(
-            width: 132.3 * u,
-            child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-              if (escolhida)
-                Container(
-                  width: 114 * u,
-                  height: 114 * u,
-                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: _ouro, boxShadow: [BoxShadow(color: const Color(0x80F0C149), blurRadius: 14 * u)]),
-                ),
-              if (escolhida) Container(width: 103 * u, height: 103 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF203A72))),
-              Container(
-                width: (escolhida ? 94 : 103) * u,
-                height: (escolhida ? 94 : 103) * u,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: cor, border: Border.all(color: Color.lerp(cor, Colors.white, .18)!, width: (escolhida ? 2 : 5) * u)),
-              ),
-              if (escolhida) Positioned(left: 84 * u, top: 25 * u, child: _Certo(37 * u)),
-              if (!livre)
-                Positioned(
-                  left: 84 * u,
-                  top: 94 * u,
-                  child: Stack(alignment: Alignment.center, children: [
-                    Icon(Icons.lock, size: 46 * u, color: const Color(0xFF173369)),
-                    ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: _ouro.createShader, child: Icon(Icons.lock, size: 37 * u, color: Colors.white)),
-                  ]),
-                ),
-            ]),
-          ),
-        ),
       );
 }
 
@@ -647,5 +608,17 @@ class BarraTeste extends StatelessWidget {
       ]);
 }
 
-/// Primeiro o que já é da pessoa; dentro de cada parte, a ordem do catálogo.
-List<Map<String, dynamic>> seusPrimeiro(List<Map<String, dynamic>> l, bool Function(Map<String, dynamic>) livre) => [...l.where(livre), ...l.where((i) => !livre(i))];
+/// A opção de não usar nada (ou a que já veio no avatar) abre a lista, antes da ordem alfabética.
+bool semPeca(Map<String, dynamic> it) => const {'nenhum', 'original', 'auto'}.contains(it['id']);
+
+/// Em ordem alfabética, sem ligar para acento, pelo nome no idioma do jogo.
+List<T> emOrdem<T>(Iterable<T> l, String Function(T) nome, {bool Function(T)? primeiro}) {
+  final chave = {for (final x in l) x: '${primeiro?.call(x) ?? false ? 0 : 1}${semAcento(tr(nome(x)))}'};
+  return [...l]..sort((a, b) => chave[a]!.compareTo(chave[b]!));
+}
+
+/// Primeiro o que já é da pessoa; cada parte em ordem alfabética.
+List<Map<String, dynamic>> seusPrimeiro(List<Map<String, dynamic>> l, bool Function(Map<String, dynamic>) livre) {
+  final ordem = emOrdem(l, (i) => '${i['nome']}', primeiro: semPeca);
+  return [...ordem.where(livre), ...ordem.where((i) => !livre(i))];
+}

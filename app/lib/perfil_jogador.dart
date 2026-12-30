@@ -11,9 +11,8 @@ import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cla/cla_casa.dart';
 import 'cla/cla_pecas.dart';
 import 'cla/cla_tema.dart' show ClaTema, aviso, cargosNome;
-import 'cla/cla_troca.dart' show SinalGrande;
 import 'escudo.dart';
-import 'grafico_carta.dart';
+import 'monitor_setup.dart';
 import 'mensagens.dart' show ConversaTela;
 import 'opcoes_jogador.dart';
 import 'perfil_cena.dart';
@@ -359,26 +358,12 @@ class _PerfilJogadorState extends State<PerfilJogador> {
         ],
       ]);
 
-  Widget _setup(Map s, double f) {
-    final id = '${s['id']}', bloco = SinalGrande.tem(id);
-    return Container(
-      height: 127 * f,
-      padding: EdgeInsets.all(3 * f),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18 * f),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE2B348), Color(0xFFB88734)]),
-        boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 9 * f, offset: Offset(0, 4 * f))],
-      ),
-      child: Container(
-        padding: EdgeInsets.fromLTRB(8 * f, 9 * f, 8 * f, 0),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(15.5 * f), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D4385), Color(0xFF1E3872)])),
-        child: Column(children: [
-          SizedBox(width: (bloco ? 84 : 116) * f, height: 64 * f, child: CustomPaint(painter: bloco ? SinalGrande(id, margem: .02) : GraficoCarta(id, tela: TelaGrafico.mini))),
-          Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s['nome']}', maxLines: 1, style: rubik(25.5 * f))))),
+  Widget _setup(Map s, double f) => LayoutBuilder(
+        builder: (_, c) => Column(children: [
+          MonitorSetup(s: s.cast<String, dynamic>(), larg: math.min(c.maxWidth, 190 * f)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text('${s['nome']}', maxLines: 1, style: rubik(25.5 * f))),
         ]),
-      ),
-    );
-  }
+      );
 
   List<Widget> _conquistas(Map p, List<Map> med, double f, Widget Function(Widget, {double topo}) lado) {
     final (ok, total) = contarConquistas(med);

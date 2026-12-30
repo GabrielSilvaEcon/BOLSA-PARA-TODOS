@@ -9,6 +9,7 @@ import 'package:tickerhunters/mesa_pecas.dart';
 import 'package:tickerhunters/cena_arte.dart';
 import 'package:tickerhunters/evoluiu.dart';
 import 'package:tickerhunters/mesa_trade.dart';
+import 'package:tickerhunters/monitor_setup.dart';
 import 'package:tickerhunters/procurar.dart';
 import 'package:tickerhunters/som.dart';
 
@@ -106,6 +107,36 @@ void main() {
     }
     expect(find.byKey(const Key('evoluir_martelo')), findsOneWidget);
     expect(find.byKey(const Key('evoluir_engolfo_alta')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('em tela alta os monitores crescem, sem sair da tela', (t) async {
+    double larg() => t.getSize(find.byType(TelaMonitor).first).width;
+    await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 600));
+    final baixa = larg();
+    await t.pumpWidget(const SizedBox());
+    await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 740));
+    expect(larg(), greaterThan(baixa * 1.15));
+    for (final e in find.byType(TelaMonitor).evaluate()) {
+      final r = t.getRect(find.byWidget(e.widget));
+      expect(r.left >= 0 && r.right <= 390, isTrue, reason: '$r');
+    }
+    expect(t.getRect(find.byKey(const Key('mesa_montar'))).bottom, lessThan(740));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('cada nível tem a sua moldura: na mesa, no detalhe e na troca', (t) async {
+    final api = _Api();
+    await _abre(t, MesaTradeTela(api: api));
+    List<int> niveis() => [for (final m in t.widgetList<MolduraNivel>(find.byType(MolduraNivel))) m.nivel]..sort();
+    expect(niveis(), [1, 2, 3]); // harami, engolfo e martelo
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    expect(api.cartas.first['nivel'], 4);
+    await t.pumpWidget(const SizedBox());
+    await _abre(t, MesaTradeTela(api: api));
+    expect(niveis(), [1, 2, 4]); // evoluiu: a moldura muda
+    await _toca(t, find.byKey(const Key('trocar_martelo')));
+    expect(niveis(), contains(4));
     expect(t.takeException(), isNull);
   });
 

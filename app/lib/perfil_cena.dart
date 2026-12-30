@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Semantics, Text;
 
 import 'cabecalho.dart' show FaixaCenario;
-import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
+import 'corpo_inteiro.dart' show CorpoDanca, alturaDaCabeca, posesDanca;
 import 'idioma/pecas.dart';
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
@@ -35,14 +35,11 @@ class CenaPerfil extends StatelessWidget {
 
   static const _meio = 1125 / 2;
 
-  /// Quanto a cabeça passa por cima da arte da pose, em pontos dela: o personagem encolhe o bastante para o nome nunca cobrir o que ele usa.
-  static const _altas = {'liga_baleia': 235.0, 'liga_espada': 213.0, 'liga_orca': 182.0, 'liga_tubarao': 162.0, 'liga_atum': 130.0, 'liga_sardinha': 120.0};
-
   @override
   Widget build(BuildContext context) {
     const pose = 1;
     final cfg = personagemDe(personagem);
-    final p = posesDanca[pose], chao = alt - 84, acima = _altas[cfg['chapeu']] ?? 70.0;
+    final p = posesDanca[pose], chao = alt - 84, acima = alturaDaCabeca(cfg) - p.rosto.dy; // quem usa peça alta encolhe: o nome nunca cobre a cabeça
     final k = math.min((chao - 150) / (p.pes.dy + acima), 780 / p.alt); // k: pontos da tela por ponto da pose
     final esq = _meio - p.pes.dx * k, topo = chao - p.pes.dy * k;
     final boneco = CorpoDanca(pose, avatar: 'pg:${jsonEncode(cfg)}');

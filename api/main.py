@@ -4459,8 +4459,12 @@ def _apr_ex_tela(ex: dict) -> dict:
         out["instrucao"] = ex["instrucao"]
     if ex["tipo"] in ("escolha", "completar", "multipla"):
         out["opcoes"] = list(ex["opcoes"])
+        if ex.get("tocar"):                                # tocar no ponto do gráfico (app antigo: alternativas A, B, C…)
+            out["tocar"] = True
     elif ex["tipo"] == "ordenar":
         out["itens"] = JO.embaralhar_itens(ex)
+        if ex.get("banco"):                                # montar a frase com o banco de palavras (app antigo: ordenar)
+            out["banco"] = True
     elif ex["tipo"] == "pares":
         out["esquerda"] = [a for a, _ in ex["pares"]]
         out["direita"] = JO.embaralhar_pares(ex)
@@ -4564,7 +4568,10 @@ def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
         if not s:
             raise HTTPException(404, "lição não encontrada")
     banco.cfg_gravar(CHAVE_LICAO.format(h=banco._h_conta(q.email)), s)
-    return _apr_estado(s)
+    out, l = _apr_estado(s), jornada_conteudo().LICAO_POR_ID.get(s.get("licao") or "") or {}
+    if l.get("cartao"):                                    # cartão curto que abre a lição, antes da 1ª pergunta
+        out["cartao"] = {"icone": l["icone"], "titulo": l["titulo"], "texto": l["cartao"]}
+    return out
 
 
 class RespostaApr(BaseModel):
@@ -5399,11 +5406,11 @@ def _vitrine(email: str) -> dict:
         for j in ("trade", "ticker"):
             d = TF.divisao(int(t[j]["t"]))
             div[j] = {**{k: d[k] for k in ("id", "nome", "cor", "nivel")}, "trofeus": int(t[j]["t"])}
-        sets = []
+        sets, nv = [], SD.niveis_equipados(email)
         for sid in SD.equipados(email)[:SU.MAX_EQUIPADOS]:
             i = SU.info(sid)
             if i:
-                sets.append({k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")})
+                sets.append({**{k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")}, "nivel": nv.get(sid) or 1})
         return {"divisao": div, "setups": sets}
     except Exception as e:
         banco.registrar_erro("api.vitrine", e)

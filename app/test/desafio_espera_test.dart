@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/corpo_inteiro.dart';
 import 'package:tickerhunters/desafio_espera.dart';
 
 import 'cla_test.dart' show ApiFalsa;
@@ -51,6 +52,7 @@ void main() {
       for (final x in ['Você', 'Maximiliano', 'Ao Vivo', 'Aguardando Maximiliano das Neves aceitar...', 'CANCELAR DESAFIO']) {
         expect(find.text(x), findsOneWidget, reason: '$x em $z');
       }
+      expect(find.byType(CorpoInteiro), findsNWidgets(2), reason: 'os dois de corpo inteiro no ringue');
       await segundos(t, 5);
       expect(['2:55', '2:54'], contains(tempo(t)));
       expect(t.takeException(), isNull);

@@ -27,7 +27,8 @@ class CenaArte extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, bc) {
         final w = bc.maxWidth, h = bc.maxHeight, pad = MediaQuery.paddingOf(context), baixo = pad.bottom * .5;
         final u = min(w / 1189, (h - baixo) / (2576 - (pad.top > 0 ? 40 : 0))), sobra = max(0.0, h - baixo - 2576 * u), y0 = max(sobra / 2, pad.top - 100 * u);
-        final f = max(w / 1189, u + sobra / 1700) * zoom;
+        // o fundo sempre chega ao alto da tela, mesmo com a cena abaixo da câmera do aparelho
+        final f = max(max(w / 1189, u + sobra / 1700), u + max(0.0, y0) / foco) * zoom;
         return ClipRect(
           child: Stack(fit: StackFit.expand, children: [
             Transform.translate(

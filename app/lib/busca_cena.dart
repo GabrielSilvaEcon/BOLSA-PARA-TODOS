@@ -28,7 +28,8 @@ String cenarioDoAvatar(Object? avatar) {
   return personagemPadrao['cenario']!;
 }
 
-/// A busca de adversário: a tela partida na diagonal, você embaixo e o adversário em cima, cada um de corpo inteiro no cenário do seu perfil.
+/// A busca de adversário: a tela partida na diagonal, você embaixo e o adversário em cima, cada um de corpo inteiro
+/// no meio do cenário do seu perfil (os desenhos dos cenários ficam nos lados), com o nome aos pés.
 /// Medidas em pontos da tela aprovada (1170 x 2535). [entrada] vai de 0 a 1 depois que o servidor confirma o adversário: a sombra ganha rosto,
 /// o cenário dele acende e o VS bate no meio.
 class CenaBusca extends StatelessWidget {
@@ -52,7 +53,7 @@ class CenaBusca extends StatelessWidget {
   /// A busca acabou sem adversário.
   final bool parada;
 
-  static const _chaoAdv = 1185.0, _chaoVoce = 2130.0;
+  static const _chaoAdv = 985.0, _chaoVoce = 2120.0, _meio = 585.0;
 
   // os cabelos por que a sombra passa enquanto procura
   static const _sombras = ['long05', 'short16', 'long19', 'short04', 'long12', 'short09'];
@@ -109,28 +110,28 @@ class CenaBusca extends StatelessWidget {
                         ..._adversario(t, u, revela),
                         if (clarao > 0)
                           Positioned(
-                            left: 230 * u,
-                            top: 150 * u,
+                            left: -15 * u,
+                            top: 20 * u,
                             width: 1200 * u,
                             height: 1200 * u,
                             child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Colors.white.withValues(alpha: clarao), Colors.white.withValues(alpha: .85 * clarao), const Color(0xFFFFE3A0).withValues(alpha: .45 * clarao), const Color(0x00FFC94A)], stops: const [0, .3, .55, 1])))),
                           ),
-                        _sombra(u, 340, _chaoVoce),
-                        _corpo(u, 340, _chaoVoce, meu, key: const Key('busca_voce')),
-                        if (some > 0 && adv == null && tempo.isNotEmpty)
+                        _sombra(u, _chaoVoce),
+                        _corpo(u, _chaoVoce, meu, key: const Key('busca_voce')),
+                        // o tempo de um lado da sombra e o aviso do outro
+                        if (some > 0 && adv == null && tempo.isNotEmpty) ...[
+                          Positioned(left: 20 * u, width: 380 * u, top: 500 * u, height: 190 * u, child: Center(child: LetraRelevo(tempo, tam: 140, u: u))),
                           Positioned(
-                            left: 50 * u,
-                            width: 500 * u,
-                            top: 540 * u,
-                            child: Column(children: [
-                              LetraRelevo(tempo, tam: 150, u: u),
-                              SizedBox(height: 8 * u),
-                              Text('Se ninguém aparecer, você enfrenta um BOT, um adversário do próprio jogo.', textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: _leve(u, 40)),
-                            ]),
+                            left: 775 * u,
+                            width: 365 * u,
+                            top: 440 * u,
+                            height: 310 * u,
+                            child: Center(child: Text('Se ninguém aparecer, você enfrenta um BOT, um adversário do próprio jogo.', textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: _leve(u, 40))),
                           ),
-                        if (adv != null) _placa(u, x0, 380, '${adv!['nome'] ?? 'Adversário'}', adv!, 'rival', fase(.30, .42, Curves.easeOutCubic)),
-                        _placa(u, x0, 1880, '${voce?['nome'] ?? nomeVoce ?? 'Você'}', voce ?? {'cla': claVoce}, 'eu', 1),
-                        if (adv != null && entrada.value > .44) Positioned(left: (585 - 270) * u, top: (1240 - 270 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 540 * u, batida: fase(.44, .66)))),
+                        ],
+                        if (adv != null) _placa(u, _chaoAdv, '${adv!['nome'] ?? 'Adversário'}', adv!, 'rival', fase(.30, .42, Curves.easeOutCubic)),
+                        _placa(u, _chaoVoce, '${voce?['nome'] ?? nomeVoce ?? 'Você'}', voce ?? {'cla': claVoce}, 'eu', 1),
+                        if (adv != null && entrada.value > .44) Positioned(left: (_meio - 170) * u, top: (1245 - 170 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 340 * u, batida: fase(.44, .66)))),
                         _titulo(t, u),
                       ]),
                     ),
@@ -166,22 +167,22 @@ class CenaBusca extends StatelessWidget {
     );
   }
 
-  /// O corpo inteiro com os pés em ([x], [chao]).
-  Widget _corpo(double u, double x, double chao, Object? avatar, {Key? key}) {
+  /// O corpo inteiro no meio da tela, com os pés em [chao].
+  Widget _corpo(double u, double chao, Object? avatar, {Key? key}) {
     const m = Movimento.pronto;
-    final e = .92 * u, z = CorpoInteiro.tamanho(m, e), pes = CorpoInteiro.pes(m, e);
-    return Positioned(left: x * u - pes.dx, top: chao * u - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(key: key, movimento: m, avatar: avatar, tempo: relogio, escala: e));
+    final e = .8 * u * min(1, 940 / (760 + alturaDaCabeca(avatar))), z = CorpoInteiro.tamanho(m, e), pes = CorpoInteiro.pes(m, e);
+    return Positioned(left: _meio * u - pes.dx, top: chao * u - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(key: key, movimento: m, avatar: avatar, tempo: relogio, escala: e));
   }
 
-  Widget _sombra(double u, double x, double chao) =>
-      Positioned(left: (x - 200) * u, top: (chao - 32) * u, width: 400 * u, height: 58 * u, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.all(Radius.elliptical(200 * u, 29 * u)), color: const Color(0x73000000))));
+  Widget _sombra(double u, double chao) =>
+      Positioned(left: (_meio - 200) * u, top: (chao - 32) * u, width: 400 * u, height: 58 * u, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.all(Radius.elliptical(200 * u, 29 * u)), color: const Color(0x73000000))));
 
   List<Widget> _adversario(double t, double u, double revela) {
     final vez = (t / .8).floor(), troca = (t / .8) % 1;
     // a sombra "embaralha" no instante em que muda de forma
     final falha = adv == null && !parada && troca < .14 ? sin(troca / .14 * pi) : 0.0;
     return [
-      _sombra(u, 830, _chaoAdv),
+      _sombra(u, _chaoAdv),
       if (revela < 1)
         Positioned.fill(
           child: Transform.translate(
@@ -190,65 +191,69 @@ class CenaBusca extends StatelessWidget {
               opacity: (1 - falha * .6) * (1 - revela),
               child: ColorFiltered(
                 colorFilter: const ColorFilter.mode(Color(0xFF040914), BlendMode.srcIn),
-                child: Stack(clipBehavior: Clip.none, children: [_corpo(u, 830, _chaoAdv, 'pg:{"cabelo":"${_sombras[vez % _sombras.length]}"}')]),
+                child: Stack(clipBehavior: Clip.none, children: [_corpo(u, _chaoAdv, 'pg:{"cabelo":"${_sombras[vez % _sombras.length]}"}')]),
               ),
             ),
           ),
         ),
-      if (revela > 0) Positioned.fill(child: Opacity(opacity: revela, child: Stack(clipBehavior: Clip.none, children: [_corpo(u, 830, _chaoAdv, adv!['avatar_img'], key: const Key('busca_adv'))]))),
-      if (adv == null) Positioned(left: 700 * u, width: 260 * u, top: (610 + (parada ? 0 : 8 * sin(t * 2.2))) * u, child: Opacity(opacity: parada ? .4 : 1, child: LetraRelevo('?', tam: 260, u: u))),
+      if (revela > 0) Positioned.fill(child: Opacity(opacity: revela, child: Stack(clipBehavior: Clip.none, children: [_corpo(u, _chaoAdv, adv!['avatar_img'], key: const Key('busca_adv'))]))),
+      if (adv == null) Positioned(left: (_meio - 130) * u, width: 260 * u, top: (470 + (parada ? 0 : 8 * sin(t * 2.2))) * u, child: Opacity(opacity: parada ? .4 : 1, child: LetraRelevo('?', tam: 230, u: u))),
     ];
   }
 
-  /// A faixa presa na borda da tela com o nome e o clã (ou o aviso de que é um BOT); embaixo dela, as medalhas que a pessoa escolheu mostrar.
-  /// A do adversário vem da esquerda, em cima; a sua, da direita, no chão. [x0] é a sobra de tela ao lado da cena (tablet e dobrável).
-  Widget _placa(double u, double x0, double y, String nome, Map j, String quem, double k) {
-    final eu = quem == 'eu', cla = j['cla'], lado = eu ? 1 : -1, larg = 550 * u + x0, sobra = 60 * u; // a sobra cobre o tremor da batida
-    Widget linha(Text t) => FittedBox(fit: BoxFit.scaleDown, alignment: eu ? Alignment.centerRight : Alignment.centerLeft, child: t);
-    final bot = j['bot'] == true;
+  /// Aos pés do personagem, a faixa com o nome e o clã (ou o aviso de que é um BOT); ao lado, as medalhas que a pessoa escolheu mostrar.
+  /// A do adversário entra pela esquerda ([k] de 0 a 1).
+  Widget _placa(double u, double chao, String nome, Map j, String quem, double k) {
+    const larg = 700.0;
+    final eu = quem == 'eu', cla = j['cla'], ouro = _leve(u, 42).copyWith(color: const Color(0xFFFFD98A));
+    Widget linha(Widget t) => FittedBox(fit: BoxFit.scaleDown, child: t);
     return Positioned(
-      left: (eu ? 620 * u : -x0 - sobra) + lado * (1 - k) * larg,
-      top: y * u,
-      width: larg + sobra,
+      left: (_meio - larg / 2 - (1 - k) * 1000) * u,
+      top: (chao - 80) * u,
+      width: larg * u,
       child: Opacity(
         opacity: k.clamp(0.0, 1.0),
-        child: Column(crossAxisAlignment: eu ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+        child: Column(children: [
+          SizedBox(
+            height: 90 * u,
+            child: (j['vitrine'] as List?)?.isNotEmpty ?? false
+                ? Align(alignment: Alignment.centerRight, child: SizedBox(width: 175 * u, child: FittedBox(fit: BoxFit.scaleDown, child: VitrineMedalhas(key: Key('vitrine_confronto_$quem'), itens: j['vitrine'] as List, tamanho: 16))))
+                : null,
+          ),
           CustomPaint(
-            painter: _FaixaNome(u, eu),
+            painter: FaixaNome(u, eu),
             child: Container(
-              width: larg + sobra,
-              constraints: BoxConstraints(minHeight: 130 * u),
-              padding: EdgeInsets.fromLTRB(eu ? 74 * u : x0 * .4 + sobra + 44 * u, 16 * u, eu ? x0 * .4 + sobra + 44 * u : 74 * u, 18 * u),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, crossAxisAlignment: eu ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
-                linha(Text(nome, maxLines: 1, textScaler: TextScaler.noScaling, style: barlow(76 * u, forte: true).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 3 * u), blurRadius: 4 * u)]))),
-                if (bot)
-                  Column(key: const Key('busca_bot'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    linha(Text('ADVERSÁRIO DO JOGO', textScaler: TextScaler.noScaling, style: _leve(u, 42).copyWith(color: const Color(0xFFFFD98A)))),
-                    if (_niveisBot[j['bot_nivel']] case final n?) linha(Text(n, textScaler: TextScaler.noScaling, style: _leve(u, 40))),
-                  ])
+              width: larg * u,
+              constraints: BoxConstraints(minHeight: 122 * u),
+              padding: EdgeInsets.fromLTRB(64 * u, 10 * u, 64 * u, 14 * u),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                linha(Text(nome, maxLines: 1, textScaler: TextScaler.noScaling, style: barlow(68 * u, forte: true).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 3 * u), blurRadius: 4 * u)]))),
+                if (j['bot'] == true)
+                  linha(Row(key: const Key('busca_bot'), mainAxisSize: MainAxisSize.min, children: [
+                    Text('ADVERSÁRIO DO JOGO', textScaler: TextScaler.noScaling, style: ouro),
+                    if (_niveisBot[j['bot_nivel']] case final n?) ...[SizedBox(width: 26 * u), Text(n, textScaler: TextScaler.noScaling, style: _leve(u, 40))],
+                  ]))
                 else if (cla is String && cla.isNotEmpty)
-                  linha(Text(cla, key: Key('busca_cla_$quem'), maxLines: 1, textScaler: TextScaler.noScaling, style: _leve(u, 42).copyWith(color: const Color(0xFFFFD98A)))),
+                  linha(Text(cla, key: Key('busca_cla_$quem'), maxLines: 1, textScaler: TextScaler.noScaling, style: ouro)),
               ]),
             ),
           ),
-          if ((j['vitrine'] as List?)?.isNotEmpty ?? false)
-            Padding(padding: EdgeInsets.fromLTRB(x0 * .4 + sobra + 44 * u, 14 * u, x0 * .4 + sobra + 44 * u, 0), child: VitrineMedalhas(key: Key('vitrine_confronto_$quem'), itens: j['vitrine'] as List, tamanho: 16)),
         ]),
       ),
     );
   }
 }
 
-/// O fundo da faixa do nome: azul (você) ou vermelho (adversário), cortado na diagonal do lado de dentro, com fio dourado.
-class _FaixaNome extends CustomPainter {
-  const _FaixaNome(this.u, this.eu);
+/// O fundo da faixa do nome: azul (você) ou vermelho (adversário), de pontas em diagonal, com fio dourado.
+class FaixaNome extends CustomPainter {
+  const FaixaNome(this.u, this.eu);
   final double u;
   final bool eu;
 
   @override
   void paint(Canvas c, Size s) {
-    final d = 46 * u, a = Offset.zero & s;
-    final forma = eu ? (Path()..addPolygon([Offset(d, 0), Offset(s.width, 0), Offset(s.width, s.height), Offset(0, s.height)], true)) : (Path()..addPolygon([Offset.zero, Offset(s.width, 0), Offset(s.width - d, s.height), Offset(0, s.height)], true));
+    final d = 42 * u, a = Offset.zero & s;
+    final forma = Path()..addPolygon([Offset(d, 0), Offset(s.width, 0), Offset(s.width - d, s.height), Offset(0, s.height)], true);
     c.drawShadow(forma, const Color(0xFF000000), 6 * u, true);
     c.drawPath(forma, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: eu ? const [Color(0xFF2C63DE), Color(0xFF153A94)] : const [Color(0xFFD23B45), Color(0xFF7E1824)]).createShader(a));
     c.drawPath(
@@ -261,7 +266,7 @@ class _FaixaNome extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FaixaNome o) => o.u != u || o.eu != eu;
+  bool shouldRepaint(FaixaNome o) => o.u != u || o.eu != eu;
 }
 
 /// Metade de cima ou de baixo da tela, cortada na diagonal. [y] = altura do corte na esquerda e na direita.

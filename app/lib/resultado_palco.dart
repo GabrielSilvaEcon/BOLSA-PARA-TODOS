@@ -9,6 +9,26 @@ import 'cena_arte.dart';
 import 'comemoracao.dart';
 import 'corpo_inteiro.dart';
 
+/// A arena atrás do palco, a partir de [topo]: a sobra de cima continua o céu e, em tela larga, os lados somem aos poucos.
+class ArenaPalco extends StatelessWidget {
+  const ArenaPalco(this.topo, {super.key});
+  final double topo;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, z) {
+        final arena = Stack(children: [
+          if (topo > 0) Positioned(left: 0, right: 0, top: 0, height: topo + 1, child: const ColoredBox(color: Color(0xFF071637))),
+          Positioned(left: 0, right: 0, top: topo, child: const Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.fitWidth, alignment: Alignment.topCenter)),
+        ]);
+        if (MediaQuery.sizeOf(context).width < z.maxWidth + 2) return arena;
+        return ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, .1, .9, 1]).createShader,
+          child: arena,
+        );
+      });
+}
+
 /// O palco do resultado: os dois jogadores de corpo inteiro nos pódios, o título e o placar. Medidas em pontos da tela aprovada (1189 de largura,
 /// 1390 de altura até o fim do placar). [r] = a escala das peças; a largura usa sempre a tela toda.
 class PalcoResultado extends StatefulWidget {

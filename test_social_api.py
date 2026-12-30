@@ -103,7 +103,7 @@ def test_perfil_do_amigo_traz_a_vitrine_com_divisao_e_setups_equipados(dois):
     assert v["divisao"]["trade"]["nome"] == "Sardinha" and isinstance(v["divisao"]["ticker"]["trofeus"], int) and v["setups"] == []
     assert bia.post("/setups/equipar", json={"id": "martelo"}).status_code == 200
     v = ana.get(f"/social/perfil/{h_bia}").json()["vitrine"]
-    assert [x["id"] for x in v["setups"]] == ["martelo"] and v["setups"][0]["carta"]["alvo_curto"] and "raridade" not in v["setups"][0]
+    assert [x["id"] for x in v["setups"]] == ["martelo"] and v["setups"][0]["nivel"] == 1 and v["setups"][0]["carta"]["alvo_curto"] and "raridade" not in v["setups"][0]
     assert "email" not in str(v).lower()
 
 

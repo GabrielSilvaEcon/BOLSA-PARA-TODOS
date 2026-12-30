@@ -47,6 +47,7 @@ def textos(area: str) -> list[str]:
         if g:
             s.append(g.get("legenda") or "")
             s.extend(x.get("rotulo") or "" for x in g.get("linhas", []) + g.get("pontos", []))
+            s.extend(g.get("nomes") or [])
 
     unidades = AA.unidades_da_area(area)
     if area == "certificacoes":                             # cada certificação tem o seu nome e as suas trilhas
@@ -57,7 +58,7 @@ def textos(area: str) -> list[str]:
         for l in J.LICOES:
             if l["unidade"] != u["id"]:
                 continue
-            s.append(l["titulo"])
+            s += [l["titulo"], l.get("cartao") or ""]
             a = E.POR_ID.get(l.get("aula") or "")
             if a:
                 s.append(a["titulo"])

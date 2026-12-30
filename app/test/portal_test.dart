@@ -62,6 +62,7 @@ void main() {
     expect(find.byKey(const Key('busca_lupa')), findsOneWidget);
     expect(find.textContaining('PLANO'), findsNothing); // o plano se escolhe em Minha Mesa
     expect(find.byKey(const Key('busca_adv')), findsNothing);
+    expect(t.getCenter(find.byKey(const Key('busca_voce'))).dx, closeTo(393 / 2, 12), reason: 'no meio do cenário');
     expect(find.text('Rafa'), findsNothing, reason: 'nenhum adversário antes da confirmação');
     await _avanca(t, 4000); // 2ª consulta acha a partida
     await _avanca(t, 2600);
@@ -72,6 +73,12 @@ void main() {
     expect(find.text('Touros'), findsOneWidget);
     expect(find.text('Lobos'), findsOneWidget);
     expect(find.byType(SimboloVs), findsOneWidget);
+    for (final (corpo, nome) in [('busca_adv', 'Rafa'), ('busca_voce', 'ANA_H')]) {
+      final c = t.getRect(find.byKey(Key(corpo))), n = t.getRect(find.text(nome));
+      expect(c.center.dx, closeTo(393 / 2, 12));
+      expect(n.center.dx, closeTo(393 / 2, 2), reason: 'o nome fica aos pés, no meio');
+      expect(n.center.dy, greaterThan(c.bottom - 20));
+    }
     await _avanca(t, 3000);
     expect(find.text('PARTIDA'), findsOneWidget);
     expect(t.takeException(), isNull);

@@ -29,6 +29,7 @@ const _ouro = Color(0xFFF1BA45), _azulTexto = Color(0xFF8FA9DC), _fundo = Color(
 const mundosAprender = {
   'trading': ('TRADING', 'Candles, tendência e gestão de risco', _ouro),
   'investimentos': ('INVESTIMENTOS', 'Renda fixa, ações, FIIs e fundos', Color(0xFF4D8FE8)),
+  'economia': ('ECONOMIA', 'Preços, juros, governo e câmbio', Color(0xFF3FBF97)),
   'cripto': ('CRIPTOMOEDAS', 'Bitcoin, carteiras e segurança', _ouro),
   'financas': ('EDUCAÇÃO FINANCEIRA', 'Orçamento, dívidas e reserva', Color(0xFF2BB5A8)),
   'economizar': ('ECONOMIZAR', 'Pequenas economias no dia a dia', Color(0xFF35B45F)),
@@ -38,7 +39,7 @@ const mundosAprender = {
 };
 
 class _AprenderTelaState extends State<AprenderTela> {
-  static const _meio = 8 * 100; // o carrossel dá a volta: começa longe das duas pontas
+  static const _meio = 8 * 9 * 10; // o carrossel dá a volta: começa longe das duas pontas (com 8 ou 9 mundos, sempre no primeiro)
   final _pag = PageController(initialPage: _meio, viewportFraction: 748 / 1125);
   Map<String, dynamic>? _d;
   bool _caiu = false;

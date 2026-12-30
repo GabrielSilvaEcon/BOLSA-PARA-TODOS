@@ -89,9 +89,15 @@ const posesDanca = [
   PoseDanca(344, 685, Offset(184, -93.5), 0, Offset(184.5, 673)), // braços cruzados
 ];
 
+/// Quanto o que está na cabeça de [avatar] sobe acima do meio do rosto, em pontos da pose da dança: quem usa peça alta encolhe um pouco para caber.
+double alturaDaCabeca(Object? avatar) =>
+    const {'liga_baleia': 385.0, 'liga_espada': 363.0, 'liga_orca': 332.0, 'liga_tubarao': 312.0, 'liga_atum': 280.0, 'liga_sardinha': 270.0}[configDoAvatar(avatar)['chapeu']] ?? 220;
+
 /// O personagem na pose [n] da dança, com o rosto do avatar. Ocupa a caixa da arte da pose (a cabeça pode passar por cima).
+/// [caraDele]: com os olhos e a boca que a pessoa escolheu, e não com a expressão da pose (no editor).
 class CorpoDanca extends StatelessWidget {
-  const CorpoDanca(this.n, {super.key, required this.avatar});
+  const CorpoDanca(this.n, {super.key, required this.avatar, this.caraDele = false});
+  final bool caraDele;
   final int n;
   final Object? avatar;
 
@@ -104,7 +110,7 @@ class CorpoDanca extends StatelessWidget {
             top: rosto.dy * k - .508 * lado,
             width: lado,
             height: lado,
-            child: Transform.rotate(angle: p.giro, alignment: const Alignment(-.046, .016), child: _rostoCorpo(avatar, n == 3 ? const {'boca': 'variant22', 'olhos': 'variant22'} : Movimento.festa._expressao)),
+            child: Transform.rotate(angle: p.giro, alignment: const Alignment(-.046, .016), child: _rostoCorpo(avatar, caraDele ? const {} : n == 3 ? const {'boca': 'variant22', 'olhos': 'variant22'} : Movimento.festa._expressao)),
           ),
           camadaCorpo(arte, avatar, Rect.fromLTWH(0, 0, p.larg, p.alt), k),
         ]);

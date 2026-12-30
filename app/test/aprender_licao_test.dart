@@ -12,7 +12,8 @@ const pares = {'id': 'e2', 'tipo': 'pares', 'pergunta': 'Ligue os pares.', 'esqu
 const ordem = {'id': 'e3', 'tipo': 'ordenar', 'pergunta': 'Ponha na ordem.', 'itens': ['Enviar', 'Escolher', 'Conferir']};
 
 class _Api extends Api {
-  _Api(this.ex, this.respostas) : super(tokenAtual: () => null);
+  _Api(this.ex, this.respostas, {this.cartao}) : super(tokenAtual: () => null);
+  final Map<String, dynamic>? cartao;
   final Map<String, dynamic> ex;
   final List<Map<String, dynamic>> respostas;
   final List<Object?> enviadas = [];
@@ -25,7 +26,7 @@ class _Api extends Api {
       enviadas.add(corpo?['resposta']);
       return respostas.removeAt(0);
     }
-    return {'sessao': {'titulo': 'Suporte', 'pct': 0.4, 'feitos': 2, 'total': 5}, 'exercicio': ex};
+    return {'sessao': {'titulo': 'Suporte', 'pct': 0.4, 'feitos': 2, 'total': 5}, 'exercicio': ex, if (cartao != null) 'cartao': cartao};
   }
 
   @override
@@ -124,6 +125,57 @@ void main() {
     expect(estado(t, 'Enviar'), EstadoOpcao.errada);
     expect(find.textContaining('1. Escolher\n2. Conferir\n3. Enviar'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('montar a frase: as palavras sobem na ordem do toque, voltam ao banco e a resposta vai completa', (t) async {
+    final ex = {'id': 'e', 'tipo': 'ordenar', 'banco': true, 'pergunta': 'Monte a regra.', 'itens': ['maior', 'Quanto menor a oferta,', 'o preço.']};
+    final api = _Api(ex, [{'ok': false, 'certa': 'Quanto menor a oferta, → maior → o preço.', 'explicacao': 'x', 'sessao': {'pct': 0.4}, 'exercicio': ex}]);
+    await abrir(t, LicaoTela(api: api, licao: 'l1'));
+    expect(find.text('MONTE A FRASE'), findsOneWidget);
+    for (final p in ['maior', 'o preço.', 'Quanto menor a oferta,']) {
+      await t.tap(find.byKey(Key('banco_$p')));
+      await t.pump();
+    }
+    await t.tap(find.byKey(const Key('frase_maior'))); // devolve ao banco e põe de novo, agora no fim
+    await t.pump();
+    expect(find.byKey(const Key('frase_maior')), findsNothing);
+    await t.tap(find.byKey(const Key('banco_maior')));
+    await t.pump();
+    await t.tap(find.text('VERIFICAR'));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(api.enviadas, [['o preço.', 'Quanto menor a oferta,', 'maior']]);
+    expect(find.text('Quanto menor a oferta, maior o preço.'), findsOneWidget); // a frase certa, sem setas
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('tocar no gráfico: o ponto tocado é a resposta, e a correção mostra o certo', (t) async {
+    final ex = {'id': 'e', 'tipo': 'escolha', 'tocar': true, 'pergunta': 'Toque no equilíbrio.', 'opcoes': ['A', 'B', 'C'], 'grafico': {
+      'tipo': 'linha', 'dados': [5, 4, 3, 2, 1], 'dados2': [1, 2, 3, 4, 5], 'nomes': ['Demanda', 'Oferta'], 'legenda': 'Exemplo', 'linhas': [],
+      'pontos': [{'i': 0, 'y': 5, 'rotulo': 'A', 'lado': 'dir'}, {'i': 2, 'y': 3, 'rotulo': 'B', 'lado': 'acima'}, {'i': 4, 'y': 5, 'rotulo': 'C', 'lado': 'esq'}]}};
+    final api = _Api(ex, [{'ok': false, 'certa': 'B', 'explicacao': 'x', 'sessao': {'pct': 0.4}, 'exercicio': ex}]);
+    await abrir(t, LicaoTela(api: api, licao: 'l1'));
+    expect(find.text('TOQUE NO GRÁFICO'), findsOneWidget);
+    expect(find.text('Oferta'), findsOneWidget);
+    expect(find.byType(OpcaoLicao), findsNothing); // sem alternativas embaixo: a resposta é no gráfico
+    final a = t.getCenter(find.byKey(const Key('ponto_A'))), b = t.getCenter(find.byKey(const Key('ponto_B'))), c = t.getCenter(find.byKey(const Key('ponto_C')));
+    expect(a.dx < b.dx && b.dx < c.dx && a.dy < b.dy && (a.dy - c.dy).abs() < 1, isTrue); // cada botão no seu ponto
+    await t.tap(find.byKey(const Key('ponto_C')));
+    await t.pump();
+    await t.tap(find.text('VERIFICAR'));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(api.enviadas, [2]);
+    expect(find.text('O ponto certo está em verde.'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('cartão de abertura: a cena vem antes da primeira pergunta', (t) async {
+    final ex = {'id': 'e', 'tipo': 'vf', 'pergunta': 'Pergunta um?'};
+    await abrir(t, LicaoTela(api: _Api(ex, [], cartao: {'icone': '🍋', 'titulo': 'Demanda', 'texto': 'Barraca de limonada.'}), licao: 'l1'));
+    expect(find.text('Barraca de limonada.'), findsOneWidget);
+    expect(find.text('Pergunta um?'), findsNothing);
+    await t.tap(find.text('COMEÇAR'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Pergunta um?'), findsOneWidget);
   });
 
   testWidgets('janela da lição: ler a aula antes e, de lá, começar', (t) async {

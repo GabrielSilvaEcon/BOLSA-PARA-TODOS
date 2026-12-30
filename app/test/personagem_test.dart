@@ -70,11 +70,14 @@ void main() {
     await montar(t, EditorPersonagem(api: api, obrigatorio: true, aoConcluir: () => concluiu = true));
     expect(find.text('CRIE SEU AVATAR'), findsWidgets);
     expect(find.byKey(const Key('editor_voltar')), findsNothing);              // primeiro acesso: não sai sem confirmar
-    await t.tap(find.byKey(const ValueKey('aba_pele')));
+    await t.tap(find.byKey(const ValueKey('grupo_rosto')));
+    await t.pump();
+    if (find.byKey(const ValueKey('aba_pele')).evaluate().isNotEmpty) await t.tap(find.byKey(const ValueKey('aba_pele')));
     await t.pump();
     await t.tap(find.byKey(const ValueKey('opcao_pele_pele8')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.byKey(const ValueKey('aba_cabelo')));
+    await t.tap(find.byKey(const ValueKey('grupo_cabelo')));
+    await t.pump();
     await t.pump();
     await t.tap(find.byKey(const ValueKey('opcao_cabelo_long16')));
     await t.pump(const Duration(milliseconds: 300));
@@ -82,7 +85,9 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byKey(const ValueKey('opcao_cabelo_long16')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.byKey(const ValueKey('aba_oculos')));
+    await t.tap(find.byKey(const ValueKey('grupo_acessorios')));
+    await t.pump();
+    if (find.byKey(const ValueKey('aba_oculos')).evaluate().isNotEmpty) await t.tap(find.byKey(const ValueKey('aba_oculos')));
     await t.pump();
     await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // não é da pessoa: testa no avatar
     await passar(t);
@@ -216,18 +221,75 @@ void main() {
       {'id': 'liga_atum', 'nome': 'Quepe do Atum', 'preco_tc': 200, 'so_liga': 'Atum', 'liberado': false},
     ]});
     await montar(t, EditorPersonagem(api: ApiFalsa({'GET /perfil/personagem': (_) => {'catalogo': cat, 'personagem': personagemPadrao}}), aoConcluir: () {}));
-    await t.tap(find.byKey(const ValueKey('aba_oculos')));
+    await t.tap(find.byKey(const ValueKey('grupo_acessorios')));
+    await t.pump();
+    if (find.byKey(const ValueKey('aba_oculos')).evaluate().isNotEmpty) await t.tap(find.byKey(const ValueKey('aba_oculos')));
     await passar(t);
     expect([for (final p in t.widgetList<PecaSozinha>(find.byType(PecaSozinha))) p.id], ['nenhum', 'variant02', 'oc_3d', 'visor_neon']);
     expect(find.byType(PersonagemFigura), findsOneWidget);                     // só o avatar grande, em cima
-    await t.ensureVisible(find.byKey(const ValueKey('aba_acessorios')));
-    await t.tap(find.byKey(const ValueKey('aba_acessorios')));
+    await t.tap(find.byKey(const ValueKey('aba_chapeu')));
     await passar(t);
     await t.tap(find.byKey(const ValueKey('opcao_chapeu_liga_atum')));
     await passar(t);
     expect(t.widget<PersonagemFigura>(find.byType(PersonagemFigura)).cfg['chapeu'], 'liga_atum');
     expect(find.byKey(const Key('teste_liga')), findsOneWidget);               // não se vende
     expect(find.byKey(const Key('teste_comprar')), findsNothing);
+  });
+
+  testWidgets('editor: grupos, abas e opções em ordem alfabética; o bigode fica em Barba', (t) async {
+    Map<String, dynamic> it(String id, String nome, [bool seu = true]) => {'id': id, 'nome': nome, 'preco_tc': seu ? 0 : 90, 'liberado': seu};
+    final api = ApiFalsa({
+      'GET /perfil/personagem': (_) => {
+            'catalogo': {
+              'abas': [
+                {'id': 'barba', 'itens': [it('nenhum', 'Sem barba'), it('barba_rala', 'Por fazer'), it('barba_viking', 'Barba viking', false), it('barba_cheia', 'Barba cheia', false)]},
+                {'id': 'detalhe', 'itens': [it('nenhum', 'Nenhum'), it('mustache', 'Bigode'), it('freckles', 'Sardas'), it('blush', 'Bochecha rosada')]},
+                {'id': 'oculos', 'itens': [it('nenhum', 'Sem óculos'), it('variant01', 'Escuros'), it('oc_estrela', 'Óculos estrela'), it('variant02', 'Armação grossa')]},
+                {'id': 'brinco', 'itens': [it('nenhum', 'Sem brinco')]},
+                {'id': 'cabelo', 'itens': [it('short04', 'Social')]},
+              ],
+            },
+            'personagem': personagemPadrao,
+          },
+      'POST /perfil/personagem': (c) => {'personagem': c!['personagem']},
+    });
+    await montar(t, EditorPersonagem(api: api, aoConcluir: () {}));
+    List<String> daEsquerda(String comeco) {
+      final l = find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key! as ValueKey).value}'.startsWith(comeco)).evaluate().toList()
+        ..sort((a, b) => (a.renderObject! as RenderBox).localToGlobal(Offset.zero).dx.compareTo((b.renderObject! as RenderBox).localToGlobal(Offset.zero).dx));
+      return [for (final e in l) '${(e.widget.key! as ValueKey).value}'.substring(comeco.length)];
+    }
+
+    List<String> cartoes() => [for (final p in t.widgetList<PecaSozinha>(find.byType(PecaSozinha))) p.id];
+    expect(daEsquerda('grupo_'), ['acessorios', 'cabelo', 'rosto']);           // o que não tem peça não aparece
+    await t.tap(find.byKey(const ValueKey('grupo_acessorios')));
+    await passar(t);
+    expect(daEsquerda('aba_'), ['brinco', 'oculos']);
+    await t.tap(find.byKey(const ValueKey('aba_oculos')));
+    await passar(t);
+    expect(cartoes(), ['nenhum', 'variant02', 'variant01', 'oc_estrela']);
+    expect(find.text('SEUS'), findsNothing);                                   // tudo é da pessoa: não precisa separar
+    await t.tap(find.byKey(const ValueKey('grupo_rosto')));
+    await passar(t);
+    expect(cartoes(), ['nenhum', 'mustache', 'barba_rala', 'barba_cheia', 'barba_viking']);
+    expect(find.text('SEUS'), findsOneWidget);
+    expect(find.text('PARA DESBLOQUEAR'), findsOneWidget);
+    Future<Map> salvo() async {
+      await t.tap(find.byKey(const Key('editor_salvar')));
+      await passar(t);
+      return api.corpos.last!['personagem'] as Map;
+    }
+
+    await t.tap(find.byKey(const ValueKey('opcao_detalhe_mustache')));
+    await passar(t);
+    expect((await salvo())['detalhe'], 'mustache');
+    await t.tap(find.byKey(const ValueKey('opcao_barba_nenhum')));             // "Sem barba" tira o bigode também
+    await passar(t);
+    expect((await salvo())['detalhe'], 'nenhum');
+    await t.tap(find.byKey(const ValueKey('aba_detalhe')));
+    await passar(t);
+    expect(cartoes(), ['nenhum', 'blush', 'freckles']);
+    await t.pump(const Duration(seconds: 5));
   });
 
   test('toda peça do avatar tem o desenho sozinho medido', () {
