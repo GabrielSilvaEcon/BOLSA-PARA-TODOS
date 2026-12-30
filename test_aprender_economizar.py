@@ -2,14 +2,15 @@ import aprender_areas as AA
 import aprender_economizar as AE
 import jornada as JO
 import jornada_conteudo as J
+from test_jornada import _certo
 
 
-def test_area_e_cinco_licoes_com_cinco_perguntas_de_cinco_alternativas():
+def test_area_e_cinco_licoes_com_as_cinco_perguntas_pedidas_no_comeco():
     assert AA.AREAS[0]["id"] == "economizar"
     us = AA.unidades_da_area("economizar")
     assert [u["id"] for u in us] == ["ue_economizar"] and len(us[0]["licoes"]) == 5
     for lid in us[0]["licoes"]:
-        exs = J.LICAO_POR_ID[lid]["exercicios"]
+        exs = J.LICAO_POR_ID[lid]["exercicios"][:5]                 # as do formato novo vêm depois
         assert [e["tipo"] for e in exs] == ["escolha"] * 4 + ["multipla"]
         for e in exs:
             assert len(e["opcoes"]) == 5 and [o[:3] for o in e["opcoes"]] == ["A) ", "B) ", "C) ", "D) ", "E) "]
@@ -36,6 +37,6 @@ def test_licao_inteira_conclui_com_xp():
     s = JO.iniciar_sessao("le_mercado")
     while not JO.terminada(s):
         ex = JO.exercicio_atual(s)
-        _, s = JO.responder(s, list(ex["correta"]) if ex["tipo"] == "multipla" else ex["correta"])
+        _, s = JO.responder(s, _certo(ex))
     p, res = JO.concluir_sessao(ED.novo_progresso(), s)
     assert res["xp_depois"] > res["xp_antes"] and "le_mercado" in JO._jor(p)["licoes"]

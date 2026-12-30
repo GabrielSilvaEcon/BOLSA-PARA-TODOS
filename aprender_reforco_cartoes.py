@@ -87,7 +87,7 @@ LICOES = {
                    M('Quando o benefício vira armadilha?', 'Quando faz a pessoa gastar mais|Quando vem de graça num gasto antigo|Quando leva a pagar juros|Quando é usado e já estava pago', [0, 2], 'Nos dois casos o custo passa do ganho, mesmo com o app mostrando pontos novos.')]),
     'lb_pontos_milhas': dict(
         cartao='Existe uma moeda que não compra pão, mas pode levar você até a praia. Só cuidado: ela vence.',
-        perguntas=[W('Monte a diferença entre os dois.', 'Pontos|vêm do cartão;|milhas|vêm da companhia aérea.', 'Muitas vezes um vira o outro, mas nem sempre na mesma quantidade.'),
+        perguntas=[W('Monte a diferença entre pontos e milhas.', 'Pontos|vêm do cartão;|milhas|vêm da companhia aérea.', 'Muitas vezes um vira o outro, mas nem sempre na mesma quantidade.'),
                    E('Rafa diz que tem "dinheiro guardado em milhas". Qual é o problema dessa ideia?', 'Não há problema|Milhas podem vencer e perder valor|Milhas rendem juros demais|Milhas são ilegais', 1, 'O programa pode mudar as regras e os preços. Milha não é poupança.'),
                    P('Ligue cada termo ao seu papel na viagem.', 'Ponto do cartão=Pode ser transferido|Milha=Troca por passagem|Regulamento do programa=Diz prazos e regras', 'Leia o regulamento antes de juntar. É ele que manda no fim da história.')]),
     'lb_cartoes_pontuam': dict(
@@ -160,7 +160,7 @@ DESAFIOS = {
         ('lb_usar_cartao', P('Ligue cada hábito ao que ele evita.', 'Pagar a fatura inteira=Juros|Ativar os avisos no celular=Demora em ver uma fraude|Limite adequado à renda=Gasto acima do que cabe', 'Cada hábito fecha uma porta por onde o dinheiro costuma fugir.')),
         ('lf_rotativo', V('Uma compra barata pode sair cara se for paga com juros do cartão por muitos meses.', True, 'O preço da etiqueta é só o começo. O que conta é tudo o que foi pago até quitar.')),
         ('lb_juros_atraso', C('Para não esquecer a data de pagamento, vale ativar o ___.', 'modo avião|despertador do vizinho|modo escuro|pagamento automático', 3, 'Confira só se há saldo na conta no dia do débito.')),
-        ('lf_parcelas', M('O que perguntar antes de parcelar?', 'O nome do vendedor|Qual é o preço à vista|Qual é o total no fim|Se a sacola é grátis', [1, 2], 'A diferença entre as duas respostas é o custo de esperar para pagar.')),
+        ('lf_parcelas', M('Quais perguntas revelam o custo do parcelamento?', 'O nome do vendedor|Qual é o preço à vista|Qual é o total no fim|Se a sacola é grátis', [1, 2], 'A diferença entre as duas respostas é o custo de esperar para pagar.')),
         ('lf_rotativo', E('Conversa inventada: "Paguei o mínimo, então está tudo certo". O que responder?', '"Isso mesmo"|"O resto continua crescendo com juros"|"Agora pode gastar mais"|"O banco perdoa o resto"', 1, 'O mínimo só evita ficar em atraso. A dívida continua lá, e cara.')),
         ('lb_usar_cartao', E('Qual pessoa usa melhor o cartão?', 'A que tem o maior limite|A que tem o cartão mais bonito|A que parcela tudo|A que paga tudo na data e sabe quanto gastou', 3, 'O cartão é igual para todos. O hábito de quem usa é que muda o resultado.'))],
     'uc_intro': [('lc_escolher', E('Vítor gasta pouco, não viaja e odeia ler regras. Qual cartão combina?', 'O de milhas com anuidade alta|O que tem mais propaganda|Todos eles|Um sem anuidade, com cashback simples', 3, 'O melhor cartão some na rotina: não cobra, devolve um pouco e não dá trabalho.')),
@@ -188,7 +188,7 @@ DESAFIOS = {
         ('lc_valor_milha', V('A mesma quantidade de milhas pode economizar muito num voo e quase nada em outro.', True, 'O preço em dinheiro muda de um voo para o outro. Compare sempre antes de trocar.')),
         ('lb_emissao_terceiros', E('Um site promete comprar suas milhas e pede acesso à sua conta. Qual é o maior risco?', 'Ganhar pouco|Demorar um dia|Receber em moedas|Perder as milhas e a conta', 3, 'Além do golpe, a venda costuma ferir as regras e o programa pode bloquear a conta.')),
         ('lc_passagens', W('Monte a frase sobre as taxas.', 'Mesmo com milhas,|a taxa|se paga|em dinheiro.', 'Reserve um valor para isso, principalmente quando viaja a família toda.')),
-        ('lc_valor_milha', O('Coloque a decisão em ordem.', 'Ver o preço em milhas e a taxa|Ver o preço em dinheiro|Calcular a economia|Escolher a melhor forma', 'São dois minutos de conta que evitam gastar um ano de pontos à toa.')),
+        ('lc_valor_milha', O('Coloque em ordem a escolha entre milhas e dinheiro.', 'Ver o preço em milhas e a taxa|Ver o preço em dinheiro|Calcular a economia|Escolher a melhor forma', 'São dois minutos de conta que evitam gastar um ano de pontos à toa.')),
         ('lc_passagens', E('Uma família de quatro resgata as passagens. A taxa é de 70 por pessoa. Quanto separar em dinheiro?', '70|280|140|700', 1, 'São quatro pessoas vezes 70. As milhas não cobrem essa parte.')),
         ('lb_emissao_terceiros', C('O nome no bilhete precisa ser igual ao do ___.', 'cartão de quem emitiu|avião|documento do passageiro|programa de milhas', 2, 'Uma letra trocada pode impedir o embarque. Confira antes de confirmar.')),
         ('lb_emissao_terceiros', M('O que NÃO passar a ninguém?', 'A senha do programa|O número do voo já emitido|O horário do embarque|O código que chegou no seu celular', [0, 3], 'Com a senha e o código, um golpista entra na conta e emite bilhetes.')),

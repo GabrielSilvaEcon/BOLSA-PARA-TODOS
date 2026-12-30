@@ -39,19 +39,19 @@ LICOES = {
         mais=['**Em uma frase:** inflação alta pede juros altos, e juros altos mudam o preço de quase tudo.'],
         perguntas=[W('Monte a corrente dos juros.', 'Juros sobem,|o crédito encarece,|o consumo esfria|e os preços aliviam.', 'A corrente leva meses para agir. Por isso a decisão olha para a frente.'),
                    E('Os juros caíram bastante. O que costuma ficar mais atraente em comparação?', 'Ficar só com pós-fixados|Ações e títulos prefixados comprados antes|Dinheiro em casa|Nada', 1, 'Com juros menores, taxas travadas antes valem mais, e as empresas pagam menos por dívida.'),
-                   T('A inflação de seis anos. Toque onde o banco central teria MAIS motivo para subir juros.', G([2, 3, 5, 8, 6, 4], 'Inflação por ano, em % (exemplo).', [(0, 2, 'dir'), (3, 8, 'acima'), (5, 4, 'esq')]), 3, 'O pico de 8% é o ponto de maior pressão sobre os preços.')]),
+                   T('A inflação de seis anos. Toque onde o banco central teria MAIS motivo para subir juros.', G([2, 3, 5, 8, 6, 4], 'Inflação por ano, em % (exemplo).', [(0, 2, 'dir'), (3, 8, 'acima'), (5, 4, 'esq')]), 1, 'O pico de 8% é o ponto de maior pressão sobre os preços.')]),
     'lcpa_matematica': dict(
         cartao='Dobrar uma folha de papel parece fácil. Tente dez vezes. Juro composto cresce assim.',
         mais=['**Em uma frase:** no simples o juro é sempre igual; no composto ele cresce, porque rende sobre si mesmo.'],
         perguntas=[W('Monte a frase sobre a taxa real.', 'A taxa real|é o ganho|já descontada|a inflação.', 'Render 8% com inflação de 8% é ficar no mesmo lugar.'),
                    E('Uma aplicação rende 1% ao mês, composto. Em um ano, o total fica:', 'Igual a 12%|Abaixo de 12%|Um pouco acima de 12%|Em 120%', 2, '1,01 elevado a 12 dá cerca de 1,1268: 12,68% no ano.'),
-                   T('O valor cresce 10% ao ano. Toque no ano em que o juro ganho foi MAIOR.', G([100, 110, 121, 133, 146, 161], 'Valor de 100 a 10% ao ano, composto (exemplo).', [(0, 100, 'dir'), (1, 110, 'acima'), (5, 161, 'esq')]), 5, 'No último ano o juro foi 15, contra 10 no primeiro. A base ficou maior.')]),
+                   T('O valor cresce 10% ao ano. Toque no ano em que o juro ganho foi MAIOR.', G([100, 110, 121, 133, 146, 161], 'Valor de 100 a 10% ao ano, composto (exemplo).', [(0, 100, 'dir'), (1, 110, 'acima'), (5, 161, 'esq')]), 2, 'No último ano o juro foi 15, contra 10 no primeiro. A base ficou maior.')]),
     'lcpa_risco': dict(
         cartao='Três perigos diferentes usam a mesma palavra: risco. A prova quer que você diga o sobrenome.',
         mais=['**Em uma frase:** pergunte o que deu errado: o preço, o pagamento ou a venda? A resposta é o tipo de risco.'],
-        perguntas=[W('Monte a frase sobre diversificar.', 'A diversificação|reduz o risco|de cada empresa,|não o do mercado.', 'Numa crise geral, quase tudo cai junto, mesmo a carteira bem dividida.'),
+        perguntas=[W('Monte a frase sobre o limite da diversificação.', 'A diversificação|reduz o risco|de cada empresa,|não o do mercado.', 'Numa crise geral, quase tudo cai junto, mesmo a carteira bem dividida.'),
                    E('Dá para vender um imóvel hoje, mas só com 30% de desconto. Qual risco apareceu?', 'Crédito|Liquidez|Fraude|Nenhum', 1, 'O bem tem valor. O problema é transformá-lo em dinheiro depressa.'),
-                   T('O preço de uma ação em seis meses. Toque onde o risco de MERCADO mais doeu.', G([10, 12, 9, 13, 6, 11], 'Preço da ação (exemplo).', [(1, 12, 'acima'), (4, 6, 'acima'), (5, 11, 'esq')]), 4, 'O preço saiu de 13 para 6. Isso é risco de mercado, não de crédito.')]),
+                   T('O preço de uma ação em seis meses. Toque onde o risco de MERCADO mais doeu.', G([10, 12, 9, 13, 6, 11], 'Preço da ação (exemplo).', [(1, 12, 'acima'), (4, 6, 'acima'), (5, 11, 'esq')]), 1, 'O preço saiu de 13 para 6. Isso é risco de mercado, não de crédito.')]),
     'lcpa_produtos': dict(
         cartao='Emprestar dinheiro ou virar sócio? Atrás de cada nome difícil, quase sempre é uma dessas duas coisas.',
         mais=['**Em uma frase:** descubra quem deve, quanto promete e quem garante, e o produto fica fácil de classificar.'],
@@ -87,7 +87,7 @@ LICOES = {
         mais=['**Em uma frase:** a média diz onde fica o centro, e o desvio padrão diz o quanto dá para confiar nela.'],
         perguntas=[W('Monte a frase sobre a correlação.', 'Quanto menor|a correlação,|maior o ganho|em diversificar.', 'Se tudo sobe e desce junto, dividir quase não muda o risco.'),
                    E('Média de 10% e desvio de 5%, numa distribuição normal. Em qual faixa ficam cerca de 95% dos resultados?', '5% a 15%|10% a 20%|0% a 20%|−5% a 25%', 2, 'São dois desvios para cada lado: 10 menos 10 e 10 mais 10.'),
-                   T('Retornos de seis meses. Toque no mês que mais AUMENTA o desvio padrão.', G([2, 3, 1, -9, 2, 3], 'Retorno por mês, em % (exemplo).', [(1, 3, 'acima'), (3, -9, 'acima'), (5, 3, 'esq')]), 3, 'O −9% está muito longe da média. É a distância ao quadrado que pesa.')]),
+                   T('Retornos de seis meses. Toque no mês que mais AUMENTA o desvio padrão.', G([2, 3, 1, -9, 2, 3], 'Retorno por mês, em % (exemplo).', [(1, 3, 'acima'), (3, -9, 'acima'), (5, 3, 'esq')]), 1, 'O −9% está muito longe da média. É a distância ao quadrado que pesa.')]),
     'lcr_sharpe': dict(
         cartao='Os dois renderam 15%. Um dormiu bem o ano todo. O outro roeu as unhas até o cotovelo.',
         mais=['**Em uma frase:** o Sharpe mostra quanto de retorno extra veio para cada pedaço de risco.'],
@@ -153,7 +153,7 @@ LICOES = {
         mais=['**Em uma frase:** o VaR marca a fronteira do dia ruim, e o teste de estresse mostra o que existe depois dela.'],
         perguntas=[W('Monte a frase sobre o limite do VaR.', 'O VaR diz|até onde vai|o dia ruim comum,|não o desastre.', 'Por isso ele nunca deve ser lido como a perda máxima.'),
                    E('VaR de um dia a 95%. Em cerca de quantos dias, num total de 200 pregões, a perda pode passar dele?', '0|2|10|95', 2, 'São 5% de 200. Passar dele de vez em quando é esperado.'),
-                   T('Retornos diários, com VaR de 3%. Toque no dia que só um teste de estresse teria imaginado.', G([1, -1, 2, -2, -12, 3], 'Retorno por dia, em % (exemplo).', [(2, 2, 'acima'), (3, -2, 'dir'), (4, -12, 'dir')]), 4, 'O −12% foi quatro vezes o VaR. O VaR avisa que pode passar, não de quanto.')]),
+                   T('Retornos diários, com VaR de 3%. Toque no dia que só um teste de estresse teria imaginado.', G([1, -1, 2, -2, -12, 3], 'Retorno por dia, em % (exemplo).', [(2, 2, 'acima'), (3, -2, 'dir'), (4, -12, 'dir')]), 2, 'O −12% foi quatro vezes o VaR. O VaR avisa que pode passar, não de quanto.')]),
     'lci_curva': dict(
         cartao='Uma linha simples guarda a aposta do mercado inteiro sobre o futuro. Às vezes ela vira de cabeça para baixo.',
         mais=['**Em uma frase:** a curva mostra o preço do tempo, e a forma dela conta o que o mercado espera.'],
@@ -165,11 +165,11 @@ LICOES = {
         mais=['**Em uma frase:** valor é o dinheiro futuro trazido para hoje, e a taxa usada muda tudo.'],
         perguntas=[W('Monte a frase sobre a taxa de desconto.', 'Taxa maior,|valor menor:|o futuro pesa|menos hoje.', 'Por isso ações de crescimento sofrem tanto quando os juros sobem.'),
                    E('Dividendo esperado de 3, retorno exigido de 11% e crescimento de 5%. Qual é o preço por Gordon?', '50|27,27|60|18,75', 0, '3 dividido por 0,06, que é 11% menos 5%, dá 50.'),
-                   E('No caso anterior, o crescimento cai de 5% para 3%. O que acontece com o preço?', 'Sobe para 60|Fica em 50|Dobra|Cai para 37,50', 3, '3 dividido por 0,08. Dois pontos a menos tiraram um quarto do valor.')]),
+                   E('Com dividendo de 3 e retorno exigido de 11%, o crescimento cai de 5% para 3%. O que acontece com o preço?', 'Sobe para 60|Fica em 50|Dobra|Cai para 37,50', 3, '3 dividido por 0,08. Dois pontos a menos tiraram um quarto do valor.')]),
     'lci_multiplos': dict(
         cartao='Uma ação a 5 pode ser cara. Uma a 500 pode ser barata. O preço sozinho não conta nada.',
         mais=['**Em uma frase:** múltiplo só faz sentido comparado: com o setor, com o passado e com o crescimento.'],
-        perguntas=[W('Monte a frase sobre o P/L baixo.', 'P/L baixo|pode ser barganha|ou aviso|de problema.', 'Descubra por que ninguém quer pagar mais antes de comemorar.'),
+        perguntas=[W('Monte a frase sobre a armadilha do P/L baixo.', 'P/L baixo|pode ser barganha|ou aviso|de problema.', 'Descubra por que ninguém quer pagar mais antes de comemorar.'),
                    E('A empresa vale 800 em bolsa, deve 300 e tem 100 em caixa. Qual é o valor da firma (EV)?', '1.200|1.000|800|400', 1, 'É 800 mais a dívida líquida: 300 menos 100.'),
                    E('O lucro do ano subiu só porque a empresa vendeu um prédio. O que isso faz com o P/L?', 'Deixa ele baixo de um jeito enganoso|Nada|Deixa ele negativo|Deixa ele garantido', 0, 'O ganho do prédio não se repete. Use o lucro recorrente.')]),
     'lci_politica': dict(
@@ -181,9 +181,9 @@ LICOES = {
     'lci_alocacao': dict(
         cartao='A carteira começou meio a meio. Dois anos de alta depois, ela virou outra, sem ninguém mandar.',
         mais=['**Em uma frase:** decida os pesos com calma e volte a eles com disciplina.'],
-        perguntas=[W('Monte a frase sobre rebalancear.', 'Rebalancear|é vender um pouco|do que subiu|e reforçar o que ficou para trás.', 'Parece estranho na hora. É assim que o risco volta ao combinado.'),
+        perguntas=[W('Monte a frase sobre como rebalancear.', 'Rebalancear|é vender um pouco|do que subiu|e reforçar o que ficou para trás.', 'Parece estranho na hora. É assim que o risco volta ao combinado.'),
                    E('A meta é 60% renda fixa e 40% ações. Hoje são 10.000 em cada. O que fazer para voltar à meta?', 'Vender 4.000 de renda fixa|Nada|Passar 2.000 de ações para renda fixa|Vender todas as ações', 2, 'O total é 20.000: a meta é 12.000 em renda fixa e 8.000 em ações.'),
-                   T('O peso das ações na carteira, com meta de 40%. Toque onde o rebalanceamento era mais URGENTE.', G([40, 43, 47, 52, 58, 40], 'Peso das ações, em % (exemplo).', [(0, 40, 'dir'), (4, 58, 'acima'), (5, 40, 'esq')]), 4, 'Em 58% o cliente corria bem mais risco do que combinou. Depois, voltou a 40%.')]),
+                   T('O peso das ações na carteira, com meta de 40%. Toque onde o rebalanceamento era mais URGENTE.', G([40, 43, 47, 52, 58, 40], 'Peso das ações, em % (exemplo).', [(0, 40, 'dir'), (4, 58, 'acima'), (5, 40, 'esq')]), 1, 'Em 58% o cliente corria bem mais risco do que combinou. Depois, voltou a 40%.')]),
 }
 
 DESAFIOS = {
@@ -249,7 +249,7 @@ DESAFIOS = {
         ('lcr_estatistica', E('Manchete inventada: "Fundo teve média de 12% ao ano". O que perguntar primeiro?', 'A cor do gráfico|Quanto ele oscilou em cada ano|Quem é o cantor preferido do gestor|O endereço', 1, 'Médias iguais podem vir de caminhos bem diferentes.'))],
     'ucr_mercados': [('lcr_rf_preco', E('A duration modificada é 6 e os juros caem 0,5 ponto. O preço varia cerca de:', '−3%|+6%|+12%|+3%', 3, '6 vezes 0,5 dá 3. Juros caindo, o preço sobe.')),
         ('lcr_derivativos', P('Ligue cada posição ao pior caso.', 'Comprar uma opção=Perder o prêmio pago|Vender call sem ter a ação=Perda sem limite definido|Comprar a ação=Perder o valor investido', 'O pior caso é o que decide se a posição cabe no cliente.')),
-        ('lcr_mercados_rv', W('Monte a frase sobre liquidez.', 'Liquidez|é vender rápido|sem derrubar|o preço.', 'Um ativo pode ser ótimo e ainda assim difícil de vender.')),
+        ('lcr_mercados_rv', W('Monte a frase sobre o que é liquidez.', 'Liquidez|é vender rápido|sem derrubar|o preço.', 'Um ativo pode ser ótimo e ainda assim difícil de vender.')),
         ('lcr_mercados_rv', E('Uma empresa cria ações novas, e um sócio não participa. O que muda para ele?', 'Nada|A fatia dele na empresa diminui|Ele ganha o dobro|Ele é expulso', 1, 'É a diluição. Por isso muitas vezes há preferência para os sócios atuais.')),
         ('lcr_rf_preco', V('Título de renda fixa nunca muda de preço antes do vencimento.', False, 'Ele é marcado a mercado todo dia. Quem vende antes recebe o preço do momento.')),
         ('lcr_rf_preco', O('Coloque os títulos da menor para a maior sensibilidade aos juros.', 'Pós-fixado|Prefixado de um ano|Prefixado de cinco anos|Prefixado de vinte anos', 'O prazo médio dos pagamentos é o que estica a sensibilidade.')),

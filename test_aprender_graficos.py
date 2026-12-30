@@ -43,10 +43,10 @@ def test_pergunta_de_nome_nao_entrega_o_gabarito_na_figura():
         assert all(ln["cor"] == "neutra" and "rotulo" not in ln for ln in g["linhas"])
 
 
-def test_trilha_nova_e_a_primeira_do_trading():
+def test_trilha_nova_e_a_primeira_da_analise_tecnica():
     import aprender_areas as AA
-    assert AA.unidades_da_area("trading")[0]["id"] == "ub_trade"
-    assert J.UNIDADE_POR_ID["ub_trade"]["licoes"] == T.NOVAS
+    assert AA.unidades_da_area("tecnica")[0]["id"] == "ub_trade"
+    assert J.UNIDADE_POR_ID["ub_trade"]["licoes"] == T.NOVAS + ["l_desafio_ub_trade"]
 
 
 def test_api_entrega_a_figura_na_pergunta_e_na_aula(cli):

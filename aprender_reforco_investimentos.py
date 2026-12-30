@@ -6,7 +6,7 @@ from aprender_formatos import C, E, G, M, O, P, T, V, W  # noqa: F401
 LICOES = {
     'lb_inv_o_que_e': dict(
         cartao='Dinheiro embaixo do colchão não sai do lugar. Investido, ele vai trabalhar, mas pode tropeçar no caminho.',
-        perguntas=[W('Monte a frase sobre retorno e risco.', 'Quem busca|retorno maior|costuma aceitar|mais risco.', 'Não existe prêmio alto de graça. Se alguém oferece isso, desconfie.'),
+        perguntas=[W('Monte a frase sobre buscar mais retorno.', 'Quem busca|retorno maior|costuma aceitar|mais risco.', 'Não existe prêmio alto de graça. Se alguém oferece isso, desconfie.'),
                    E('Um investimento rende bem, mas só devolve o dinheiro depois de anos. O que falta nele?', 'Risco|Retorno|Liquidez|Nome conhecido', 2, 'Liquidez é a facilidade de pegar o dinheiro de volta. Preso por anos, ele não serve para emergências.'),
                    M('O que pesar antes de escolher um investimento?', 'O prazo do objetivo|A cor do aplicativo|O risco que se aceita|A moda do momento', [0, 2], 'Prazo e risco dizem se o investimento combina com o objetivo. O resto distrai.')]),
     'lb_inv_rf_rv': dict(

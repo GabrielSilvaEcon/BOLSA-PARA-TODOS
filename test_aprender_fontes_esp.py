@@ -16,7 +16,7 @@ def test_toda_pergunta_mapeada_existe_e_ganhou_fonte_e_data():
 
 def test_so_especializacoes():
     for pid in AE.MAPA:
-        assert AA.area_da_licao(J.EX_POR_ID[pid]["licao"]) == "especializacoes", pid
+        assert AA.area_da_licao(J.EX_POR_ID[pid]["licao"]) in ("especializacoes", "financas", "economia"), pid   # trilhas que mudaram de área
 
 
 def test_painel_sem_fonte_quebrada():

@@ -116,7 +116,7 @@ LICOES = {
         cartao='O cinto de segurança se coloca antes de ligar o carro, não no meio da batida. O stop também.',
         mais=['**Stop móvel:** acompanha o preço quando ele anda a favor, para proteger parte do ganho. Se o preço volta, a posição é encerrada.',
               '**Em uma frase:** o stop diz onde a sua ideia deixou de valer e o alvo diz onde ela já deu o que tinha de dar.'],
-        perguntas=[W('Monte a regra do stop.', 'Decida onde sair|antes de entrar|e não afaste|o stop depois.', 'Afastar o stop transforma uma perda planejada numa perda sem limite.'),
+        perguntas=[W('Monte a regra de quem usa stop.', 'Decida onde sair|antes de entrar|e não afaste|o stop depois.', 'Afastar o stop transforma uma perda planejada numa perda sem limite.'),
                    T('A compra foi em A. O stop móvel ficou 1,50 abaixo do topo. Toque perto de onde ele encerra a posição.', G([10, 11, 12.5, 12, 13.5, 12.6, 11.8, 11], 'Preço depois da compra (exemplo).', [(0, 10, 'dir'), (4, 13.5, 'acima'), (6, 11.8, 'esq')]), 2, 'O topo foi 13,50, então o stop subiu até 12. O ponto C é o primeiro, entre os marcados, abaixo disso.'),
                    E('A ideia era "o suporte vai segurar". Onde o stop faz mais sentido?', 'Em cima do alvo|Um pouco abaixo do suporte|No preço de entrada|Em lugar nenhum', 1, 'Se o suporte cair, a ideia perdeu o sentido. É ali que se aceita estar errado.')]),
     'lt_risco_retorno': dict(
@@ -154,7 +154,7 @@ DESAFIOS = {
         ('lb_rompimento', M('Marque o que ajuda a ler um gráfico com cuidado.', 'Olhar topos e fundos|Conferir o prazo de cada candle|Ver o volume no rompimento|Confiar num único sinal', [0, 1, 2], 'Juntar informações reduz o engano. Um sinal sozinho falha com frequência.')),
         ('lb_tendencia', O('Coloque a leitura de um gráfico em ordem, do geral ao detalhe.', 'Escolher o prazo|Ver a tendência|Marcar suporte e resistência|Olhar o candle de agora', 'Começar pelo geral evita dar importância demais a um único candle.'))],
     'ut_bolsa': [('lt_bolsa', E('Numa sexta, todo mundo quer comprar a mesma ação e quase ninguém quer vender. O que tende a acontecer?', 'O preço cai|O preço sobe|A ação some|A corretora define o valor', 1, 'Com muita procura e pouca oferta, quem quer comprar aceita pagar mais.')),
-        ('lt_bolsa', P('Ligue cada participante ao seu papel.', 'Investidor=Decide comprar ou vender|Corretora=Leva a ordem à bolsa|Bolsa=Reúne as ofertas', 'A pessoa não negocia direto: a corretora faz a ponte.')),
+        ('lt_bolsa', P('Ligue quem participa da bolsa ao que faz.', 'Investidor=Decide comprar ou vender|Corretora=Leva a ordem à bolsa|Bolsa=Reúne as ofertas', 'A pessoa não negocia direto: a corretora faz a ponte.')),
         ('lt_ordens', C('No book, a melhor compra está em 20,00 e a melhor venda em 20,05. A diferença de 0,05 é ___.', 'o spread|um dividendo|uma ordem stop|um preço-alvo', 0, 'Quanto mais negociado o ativo, menor costuma ser essa diferença.')),
         ('lt_ordens', E('Leo só quer comprar se a ação cair até 18. Ela está em 20. Que ordem usar?', 'A mercado|Stop de venda em 18|Nenhuma existe para isso|Limitada de compra em 18', 3, 'A limitada só compra no preço escolhido ou num melhor. Até lá, fica esperando.')),
         ('lt_ordens', V('Ordem a mercado garante exatamente o preço que aparecia na tela.', False, 'Ela garante a rapidez. O preço pode mudar entre o toque no botão e a execução.')),

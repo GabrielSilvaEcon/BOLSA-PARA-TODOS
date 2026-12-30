@@ -21,4 +21,4 @@ def test_so_perguntas_de_certificacoes():
 
 def test_painel_mostra_fontes_validas():
     c = next(a for a in AB.resumo()["areas"] if a["id"] == "certificacoes")["contagem"]
-    assert c["fonte_quebrada"] == 0 and c["ok"] >= len(AC.MAPA) and c["sem_fonte"] <= 150 - len(AC.MAPA)
+    assert c["fonte_quebrada"] == 0 and c["ok"] >= len(AC.MAPA) and c["sem_fonte"] <= c["total"] * 0.4

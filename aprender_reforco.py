@@ -109,6 +109,11 @@ def _fontes(l: dict, aula: dict | None) -> list[str]:
     return list(dict.fromkeys(f for e in l["exercicios"] for f in (e.get("fonte") or []))) or list((aula or {}).get("fontes") or [])
 
 
+def _origem(fontes: list[str], data: str | None) -> dict:
+    """Fonte e data que a pergunta nova herda da lição. Sem data de conferência não herda nada: no painel ela aparece como "sem fonte"."""
+    return {"fonte": list(fontes), "validado": data} if fontes and data else {}
+
+
 def espalhar(e: dict, vez: int) -> None:
     """Troca a resposta certa de lugar com a opção da posição da vez. A ordem das outras não muda."""
     ops = e.get("opcoes")
@@ -142,7 +147,7 @@ def aplicar(unidades: list[dict], licoes: list[dict], aulas: dict[str, dict], ni
                 _aula(aula, r["mais"])
             if lid == DESAFIO_ANTIGO:                       # já fechava a trilha com 5 perguntas; agora tem as 10 dos outros Desafios
                 l["desafio"] = True
-            l["exercicios"] = list(l["exercicios"]) + [dict(e, **({"fonte": list(fontes)} if fontes else {}), **({"validado": data} if data else {})) for e in r["perguntas"]]
+            l["exercicios"] = list(l["exercicios"]) + [dict(e, **_origem(fontes, data)) for e in r["perguntas"]]
     por_id = {u["id"]: u for u in unidades}
     for m in mods:
         for uid, perguntas in m.DESAFIOS.items():
@@ -153,7 +158,7 @@ def aplicar(unidades: list[dict], licoes: list[dict], aulas: dict[str, dict], ni
                 assert o["unidade"] == uid, (uid, de)
                 fontes = _fontes(o, aulas.get(o.get("aula") or ""))
                 data = max((x["validado"] for x in o["exercicios"] if x.get("validado")), default=None)
-                exs.append(dict(e, **({"fonte": fontes} if fontes else {}), **({"validado": data} if data else {})))
+                exs.append(dict(e, **_origem(fontes, data)))
             lid = f"{'l_desafio_' if not u.get('cert') else {'cpa': 'lcpa_', 'cpro_r': 'lcr_', 'cpro_i': 'lci_'}[u['cert']] + 'desafio_'}{uid}"
             nome = u["titulo"].removeprefix("Comece por aqui: ")
             d = dict(id=lid, unidade=uid, titulo="Desafio: " + nome[0].upper() + nome[1:], icone="🏆", icone_svg="estrela", aula=None, desafio=True,

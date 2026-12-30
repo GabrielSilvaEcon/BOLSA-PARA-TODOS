@@ -37,7 +37,7 @@ LICOES = {
     'lb_rent_garantida': dict(
         cartao='"Dez por cento ao mês, garantido." Se fosse verdade, por que ele precisaria do seu dinheiro?',
         perguntas=[W('Monte a pergunta que derruba o golpe.', 'Se o ganho|é tão certo,|por que ele|divide com você?', 'Quem tivesse isso pegaria um empréstimo barato e ficaria com tudo.'),
-                   T('Um gráfico que só sobe, sem nenhuma queda. Toque onde a história costuma TERMINAR.', G([100, 110, 121, 133, 146, 161, 0], 'Saldo de uma aplicação falsa (exemplo).', [(1, 110, 'acima'), (5, 161, 'esq'), (6, 0, 'esq')]), 6, 'Ganho reto demais é suspeito. Investimento de verdade tem meses ruins.'),
+                   T('Um gráfico que só sobe, sem nenhuma queda. Toque onde a história costuma TERMINAR.', G([100, 110, 121, 133, 146, 161, 0], 'Saldo de uma aplicação falsa (exemplo).', [(1, 110, 'acima'), (5, 161, 'esq'), (6, 0, 'esq')]), 2, 'Ganho reto demais é suspeito. Investimento de verdade tem meses ruins.'),
                    E('Uma renda fixa de banco conhecido diz a taxa no contrato. É o mesmo que "lucro garantido" de um grupo?', 'Sim, tudo igual|Não: a taxa é modesta, há contrato e fiscalização|Sim, os dois são golpe|Não, o grupo é melhor', 1, 'Taxa combinada em contrato existe. O alerta é ganho alto, rápido e sem risco.')]),
     'le_golpes_comuns': dict(
         cartao='Mudam a voz, o logotipo e a desculpa. O roteiro é o mesmo há séculos.',
@@ -96,14 +96,14 @@ LICOES = {
         cartao='Vendeu como nunca. E ficou sem dinheiro para a conta de luz. As duas coisas são verdade.',
         mais=['**Em uma frase:** lucro diz se o negócio vale a pena; caixa diz se ele chega vivo ao fim do mês.'],
         perguntas=[W('Monte a frase sobre o caixa.', 'Venda|só paga conta|quando o dinheiro|chega.', 'Receber cedo e pagar mais tarde, com acordo, dá fôlego ao negócio.'),
-                   T('O caixa previsto para seis semanas. Toque na semana em que é preciso agir ANTES.', G([50, 30, 10, -20, 5, 40], 'Saldo do caixa por semana (exemplo).', [(0, 50, 'dir'), (3, -20, 'acima'), (5, 40, 'esq')]), 3, 'Vendo o buraco com três semanas de folga, dá tempo de negociar prazos.'),
+                   T('O caixa previsto para seis semanas. Toque na semana do BURACO, a que pede ação desde já.', G([50, 30, 10, -20, 5, 40], 'Saldo do caixa por semana (exemplo).', [(0, 50, 'dir'), (3, -20, 'acima'), (5, 40, 'esq')]), 1, 'Vendo o buraco com três semanas de folga, dá tempo de negociar prazos.'),
                    M('O que alivia um aperto de caixa sem criar dívida cara?', 'Negociar o prazo com o fornecedor|Sacar no cartão|Cobrar os clientes atrasados|Parar de anotar', [0, 2], 'Converse antes de vencer. Fornecedor prefere acordo a silêncio.')]),
     'le_renda_variavel': dict(
         cartao='Em março ele comprou uma moto. Em abril não entrou um centavo. A moto não esperou.',
         mais=['**Em uma frase:** viva pela média, guarde o mês bom e deixe ele pagar o mês fraco.'],
         perguntas=[W('Monte a frase sobre os meses bons.', 'O mês bom|não é seu:|ele já está|pagando o fraco.', 'Guardar a sobra transforma uma renda que balança num salário estável.'),
                    E('Rendas de 5 mil, 2 mil, 8 mil e 1 mil em quatro meses. Qual é a média?', '8 mil|4 mil|16 mil|5 mil', 1, 'A soma dá 16 mil. Dividida por 4, são 4 mil por mês.'),
-                   T('Renda de seis meses. Toque no mês em que vale GUARDAR mais.', G([5, 2, 8, 1, 6, 2], 'Renda por mês, em milhares (exemplo).', [(0, 5, 'dir'), (2, 8, 'acima'), (3, 1, 'acima')]), 2, 'O pico de 8 mil é a chance de cobrir o mês seguinte, que trouxe só mil.')]),
+                   T('Renda de seis meses. Toque no mês em que vale GUARDAR mais.', G([5, 2, 8, 1, 6, 2], 'Renda por mês, em milhares (exemplo).', [(0, 5, 'dir'), (2, 8, 'acima'), (3, 1, 'acima')]), 1, 'O pico de 8 mil é a chance de cobrir o mês seguinte, que trouxe só mil.')]),
     'le_protecao_autonomo': dict(
         cartao='O chefe dele é ótimo: é ele mesmo. O problema é que esse chefe esqueceu as férias.',
         mais=['**Em uma frase:** quem trabalha por conta própria precisa criar os próprios benefícios, um pouco por mês.'],
@@ -119,9 +119,9 @@ LICOES = {
     'le_filhos': dict(
         cartao='Ele nasceu ontem. A faculdade parece longe. Pergunte a qualquer avó como o tempo passa.',
         mais=['**Em uma frase:** começar cedo com pouco pesa menos do que começar tarde com muito.'],
-        perguntas=[W('Monte a frase sobre a ordem certa.', 'Primeiro|a reserva da família,|e mais tarde|a poupança da escola.', 'Sem reserva, qualquer susto leva embora o dinheiro dos estudos.'),
+        perguntas=[W('Monte a frase sobre a reserva e a escola.', 'Primeiro|a reserva da família,|e mais tarde|a poupança da escola.', 'Sem reserva, qualquer susto leva embora o dinheiro dos estudos.'),
                    E('A meta é 36 mil em 15 anos, sem contar juros. Quanto guardar por mês?', '100|200|300|2.400', 1, 'São 180 meses. 36 mil dividido por 180 dá 200.'),
-                   T('Mesmo aporte todo mês, com juros. Toque onde o tempo MAIS ajudou.', G([2, 8, 14, 20, 29, 40], 'Total guardado ao longo dos anos, em milhares (exemplo).', [(0, 2, 'dir'), (3, 20, 'acima'), (5, 40, 'esq')]), 5, 'No fim a subida é maior com o mesmo esforço: são juros rendendo sobre juros.')]),
+                   T('Mesmo aporte todo mês, com juros. Toque onde o tempo MAIS ajudou.', G([2, 8, 14, 20, 29, 40], 'Total guardado ao longo dos anos, em milhares (exemplo).', [(0, 2, 'dir'), (3, 20, 'acima'), (5, 40, 'esq')]), 2, 'No fim a subida é maior com o mesmo esforço: são juros rendendo sobre juros.')]),
     'le_mesada': dict(
         cartao='Acabou na terça. Faltam cinco dias para a próxima. Essa é a melhor aula de finanças da vida dela.',
         mais=['**Em uma frase:** mesada é treino, e errar com pouco faz parte da lição.'],
@@ -165,7 +165,7 @@ LICOES = {
         mais=['**Em uma frase:** independência é quando o que você guardou paga o que você gasta.'],
         perguntas=[W('Monte a frase sobre gastar menos.', 'Reduzir os gastos|ajuda duas vezes:|sobra mais|e a meta diminui.', 'Cada gasto fixo cortado encolhe o valor que você precisa juntar.'),
                    E('Quem gasta 24 mil por ano e tem investimentos que rendem 4% ao ano acima da inflação precisa de quanto?', '96 mil|240 mil|600 mil|2,4 milhões', 2, '24 mil dividido por 0,04 dá 600 mil. É uma conta simples, sem garantia.'),
-                   T('Os gastos do ano somam 30 mil. Toque onde os rendimentos do ano já PAGAM tudo.', G([5, 14, 30, 55, 92, 150], 'Rendimento anual, em milhares (exemplo).', [(0, 5, 'dir'), (2, 30, 'acima'), (5, 150, 'esq')]), 2, 'Em 30 mil, renda e gasto se igualam. Antes disso ainda falta, e depois sobra.')]),
+                   T('Os gastos do ano somam 30 mil. Toque onde os rendimentos do ano COMEÇAM a pagar tudo.', G([5, 14, 30, 55, 92, 150], 'Rendimento anual, em milhares (exemplo).', [(0, 5, 'dir'), (2, 30, 'acima'), (5, 150, 'esq')]), 1, 'Em 30 mil, renda e gasto se igualam. Antes disso ainda falta, e depois sobra.')]),
 }
 
 DESAFIOS = {
