@@ -10,8 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/conquistas_batalha.dart';
+import 'package:tickerhunters/corpo_inteiro.dart';
 import 'package:tickerhunters/liga_tela.dart';
 import 'package:tickerhunters/perfil_meu.dart';
+import 'package:tickerhunters/personagem/aro_vip.dart' show ArteVip;
 import 'package:tickerhunters/personagem/cenario.dart';
 import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
@@ -37,7 +39,7 @@ Map<String, dynamic> _novo() => {'nome': 'Jogador', 'usuario': '', 'bio': '', 'd
 const _comCla = <String, dynamic>{'cla': {'id': 'c1', 'nome': 'Touros da Bolsa', 'sigla': 'TDB', 'brasao': 'fundo_duplo', 'nivel': 4, 'membros': 12, 'meu_cargo': 'oficial', 'publico': 1, 'pontos_guerra': 0}, 'convites': []};
 
 class _Api extends Api {
-  _Api(this.d, this.cla) : super(tokenAtual: () => null);
+  _Api(this.d, this.cla, {String? conta}) : super(tokenAtual: () => conta);
   final Map<String, dynamic> d;
   final Map<String, dynamic>? cla; // null: o servidor não respondeu
   @override
@@ -48,6 +50,13 @@ class _Api extends Api {
         '/batalha/conquistas' => {'missoes': [], 'medalhas': [], 'vitrine': [], 'recordes': {}},
         _ => {},
       };
+}
+
+/// O servidor que ainda não respondeu.
+class _Lenta extends Api {
+  _Lenta(String conta) : super(tokenAtual: () => conta);
+  @override
+  Future<Map<String, dynamic>> get(String c) => Completer<Map<String, dynamic>>().future;
 }
 
 Future<void> _passar(WidgetTester t, [int n = 20]) async {
@@ -107,8 +116,8 @@ void main() {
   testWidgets('mostra os dados reais do jogador, de cima a baixo', (t) async {
     await _montar(t, _perfil());
     for (final x in const [
-      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA PEIXE-ESPADA', '1.150 troféus', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
-      '+1,8%', '+12,4%', '-6,1%', 'BTC', '9 de 15', 'No jogo desde 12/08/2026', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
+      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', 'NÍVEL 12', 'PEIXE-ESPADA', '1.150 troféus', '62% vitórias', 'MINHA COLEÇÃO', 'CONQUISTAS', '31 vitórias', '19 derrotas', '+T\$ 8.420', //
+      '+1,8%', '+12,4%', '-6,1%', 'TOUROS DA BOLSA', 'Gestor',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);
     }
@@ -120,11 +129,7 @@ void main() {
 
   testWidgets('conta nova e servidor antigo: sem liga nem medalhas, sem erro', (t) async {
     await _montar(t, _novo(), cla: {'cla': null, 'convites': []});
-    expect(find.text('Abre no nível 5'), findsOneWidget); // antes do nível mínimo a faixa avisa e não abre
-    await t.tap(find.byKey(const Key('perfil_cla')));
-    await _passar(t, 4);
-    expect(find.byType(ClaInicio), findsNothing);
-    expect(find.textContaining('O Clã abre no nível 5'), findsOneWidget);
+    expect(find.text('Abre no nível 5'), findsOneWidget); // antes do nível mínimo a faixa avisa
     expect(find.byKey(const Key('perfil_liga')), findsNothing);
     expect(find.text('Jogue sua primeira batalha para ver seus números.'), findsOneWidget);
     await _foto(t, 'perfil_novo', 924 / 393);
@@ -132,18 +137,18 @@ void main() {
     await _foto(t, 'perfil_320', 2);
   });
 
-  testWidgets('faixa do clã: sem clã convida a entrar; sem resposta do servidor continua levando ao clã', (t) async {
+  testWidgets('faixa do clã: sem clã diz onde entrar; sem resposta do servidor fica só o nome da área', (t) async {
     await _montar(t, _perfil(), cla: {'cla': null, 'convites': []});
-    expect(find.text('ENTRAR EM UM CLÃ'), findsOneWidget);
+    expect(find.text('SEM CLÃ'), findsOneWidget);
     await _foto(t, 'perfil_semcla', 2);
     await _montar(t, _perfil(), cla: null);
-    expect(find.text('Ver meu clã'), findsOneWidget);
+    expect([find.text('CLÃ').evaluate().length, find.text('SEM CLÃ').evaluate().length], [1, 0]);
     final longo = {'cla': {...(_comCla['cla'] as Map), 'nome': 'Os Maiores Traders do Br', 'meu_cargo': 'veterano'}};
     await _montar(t, _perfil(), cla: longo, largo: 320);
-    expect(find.text('OLHEIRO'), findsOneWidget);
+    expect(find.text('Olheiro'), findsOneWidget);
   });
 
-  testWidgets('os botões abrem a liga, as conquistas e, pela foto, o editor de avatar', (t) async {
+  testWidgets('os botões abrem as conquistas e, pela foto, o editor de avatar', (t) async {
     await _montar(t, _perfil());
     Future<void> abre(String k, Type tela) async {
       await t.tap(find.byKey(Key(k)));
@@ -154,8 +159,11 @@ void main() {
       await _passar(t);
     }
 
-    await abre('perfil_liga', LigaTela);
-    await abre('perfil_cla', ClaInicio);
+    for (final k in const ['perfil_liga', 'perfil_cla']) {
+      await t.tap(find.byKey(Key(k)), warnIfMissed: false); // só informação: não abre nada
+      await _passar(t, 4);
+      expect([find.byType(LigaTela).evaluate(), find.byType(ClaInicio).evaluate()], everyElement(isEmpty));
+    }
     await abre('perfil_conquistas', ConquistasBatalhaTela);
     expect(find.byKey(const Key('perfil_editar')), findsNothing); // nome, usuário e bio ficam nas Configurações
     await abre('perfil_avatar', EditorPersonagem);
@@ -243,6 +251,34 @@ void main() {
     expect(find.byKey(const Key('cenario_fechar')), findsNothing);
     expect(t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id, era);
     expect(api.salvos, isEmpty);
+  });
+
+  testWidgets('o personagem aparece de corpo inteiro; com o Passe Premium, a borda dele fica atrás', (t) async {
+    await _montar(t, _perfil());
+    expect([find.byType(CorpoDanca).evaluate().length, find.byType(ArteVip).evaluate().length], [1, 0]);
+    await _montar(t, _perfil()..['personagem'] = {'pele': 'pele3', 'vip': '2026-12'});
+    expect([find.byType(CorpoDanca).evaluate().length, find.byType(ArteVip).evaluate().length], [1, 1]);
+  });
+
+  testWidgets('cabe em uma tela só, sem rolar', (t) async {
+    await _montar(t, _perfil(), alto: 756, largo: 390);
+    expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
+    await _montar(t, _perfil(), alto: 460, largo: 320); // aparelho baixo: rola, sem estourar
+    expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, greaterThan(0));
+  });
+
+  testWidgets('abrir de novo mostra o último perfil na hora; em outra conta, não', (t) async {
+    t.view.physicalSize = const Size(786, 3440);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    Future<void> abre(Api a) => t.pumpWidget(MaterialApp(home: PerfilTela(key: UniqueKey(), api: a)));
+    await abre(_Api(_perfil(), _comCla, conta: 'a'));
+    await _passar(t);
+    await abre(_Lenta('a'));
+    expect([find.text('@gabriel').evaluate().length, find.byKey(const Key('perfil_cla')).evaluate().length], [1, 1]);
+    await abre(_Lenta('b'));
+    expect(find.text('@gabriel'), findsNothing);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('avatar novo aparece na hora, mesmo com a resposta antiga do servidor chegando depois', (t) async {

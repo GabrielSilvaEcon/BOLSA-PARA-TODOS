@@ -90,7 +90,7 @@ class CenaInicio extends StatelessWidget {
                 if (fx) sala(300, 600, 525, 430, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(pulso, quantas: 16))))),
                 // os emblemas não crescem com a sala, para caberem na largura; o número de troféus fica sempre logo abaixo do projetor
                 em(0, ini + 850 * e - 215 * v, 1125, 345, _toque('liga', 'Progresso da liga', _progresso(v), key: const Key('home_liga_botao'))),
-                sala(212, 410, 700, 575, Alvo(id: 'home_liga', child: _arena(context, e))),
+                sala(264.5, 496, 595, 489, Alvo(id: 'home_liga', child: _arena(context, e))),
                 // topo
                 Positioned(left: 0, right: 0, top: 0, height: topo + 256 * v, child: CenarioTopo(key: const Key('home_cenario'), eu: eu, v: v)),
                 em(0, topo + 40 * v, 1125, alturaTopo, TopoJogador(v: v, eu: eu, cla: (home['cla'] as Map?)?['nome'], saldo: saldo, mensagens: mensagens, aoTocar: aoTocar)),

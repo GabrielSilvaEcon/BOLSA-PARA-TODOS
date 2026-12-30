@@ -260,7 +260,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
         ),
         if (!desenhado) const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.45, 1], colors: [Color(0x000F1F35), Color(0xB30F1F35)])))),
         if (!desenhado) Positioned.fill(child: CustomPaint(painter: _Raios(Offset(563 * u, (388 - y0) * u), u))),
-        Positioned(left: (563 - raio) * u, top: (388 - raio - y0) * u, width: 2 * raio * u, height: 2 * raio * u, child: RostoMedalhao(personagem: personagem, pct: ((p['xp_pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0), u: u * k)),
+        Positioned(left: (563 - raio) * u, top: (388 - raio - y0) * u, width: 2 * raio * u, height: 2 * raio * u, child: RostoSolto(personagem: personagem, u: u * k)),
         if (p['atividade'] == 'hoje')
           Positioned(
             key: const Key('pj_hoje'),

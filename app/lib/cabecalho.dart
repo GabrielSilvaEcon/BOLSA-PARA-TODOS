@@ -178,63 +178,73 @@ class CenarioTopo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = (eu['perfil'] as Map?)?['personagem'];
     return IgnorePointer(
-      child: CustomPaint(
-        painter: _SombraTopo(v),
-        foregroundPainter: _FioTopo(v),
-        child: ClipPath(
-          clipper: _CorteTopo(v),
-          child: Stack(fit: StackFit.expand, children: [
-            const ColoredBox(color: Color(0xFF0B2A62)),
-            if (eu['perfil'] != null) MiniCenario(personagemDe(p)['cenario']!, rosto: const SizedBox.shrink()), // ainda chegando: não pisca o cenário de outra pessoa
-            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x1A061C4D), Color(0x99061C4D), Color(0xB3061C4D)], stops: [.08, .36, .75]))),
-            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66061C4D), Color(0x00061C4D), Color(0x80061C4D)], stops: [0, .4, 1]))),
-          ]),
-        ),
+      child: FaixaCenario(
+        v: v,
+        child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0xFF0B2A62)),
+          if (eu['perfil'] != null) MiniCenario(personagemDe(p)['cenario']!, rosto: const SizedBox.shrink()), // ainda chegando: não pisca o cenário de outra pessoa
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x1A061C4D), Color(0x99061C4D), Color(0xB3061C4D)], stops: [.08, .36, .75]))),
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66061C4D), Color(0x00061C4D), Color(0x80061C4D)], stops: [0, .4, 1]))),
+        ]),
       ),
     );
   }
 }
 
-/// A borda de baixo do topo: reta nos cantos e um pouco mais funda no meio, o espelho do menu.
-Path _bordaTopo(Size s, double v, [double d = 0]) => Path()
-  ..moveTo(0, s.height - (16 + d) * v)
-  ..quadraticBezierTo(s.width / 2, s.height + (6 - d) * v, s.width, s.height - (16 + d) * v);
+/// Um cenário fechado embaixo por um fio dourado levemente curvo (o topo da tela inicial e o do Meu Perfil). `curva` = quanto os cantos sobem.
+class FaixaCenario extends StatelessWidget {
+  const FaixaCenario({super.key, required this.v, required this.child, this.curva = 16});
+  final double v, curva;
+  final Widget child;
 
-Path _cheioTopo(Size s, double v) => _bordaTopo(s, v)
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: _SombraFaixa(v, curva),
+        foregroundPainter: _FioFaixa(v, curva),
+        child: ClipPath(clipper: _CorteFaixa(v, curva), child: child),
+      );
+}
+
+/// A borda de baixo: mais funda no meio, o espelho do menu.
+Path _borda(Size s, double v, double curva, [double d = 0]) => Path()
+  ..moveTo(0, s.height - (curva + d) * v)
+  ..quadraticBezierTo(s.width / 2, s.height + (curva - 10 - d) * v, s.width, s.height - (curva + d) * v);
+
+Path _cheio(Size s, double v, double curva) => _borda(s, v, curva)
   ..lineTo(s.width, 0)
   ..lineTo(0, 0)
   ..close();
 
-class _CorteTopo extends CustomClipper<Path> {
-  const _CorteTopo(this.v);
-  final double v;
+class _CorteFaixa extends CustomClipper<Path> {
+  const _CorteFaixa(this.v, this.curva);
+  final double v, curva;
   @override
-  Path getClip(Size s) => _cheioTopo(s, v);
+  Path getClip(Size s) => _cheio(s, v, curva);
   @override
-  bool shouldReclip(_CorteTopo o) => o.v != v;
+  bool shouldReclip(_CorteFaixa o) => o.v != v || o.curva != curva;
 }
 
-class _SombraTopo extends CustomPainter {
-  const _SombraTopo(this.v);
-  final double v;
+class _SombraFaixa extends CustomPainter {
+  const _SombraFaixa(this.v, this.curva);
+  final double v, curva;
   @override
-  void paint(Canvas c, Size s) => c.drawPath(_cheioTopo(s, v).shift(Offset(0, 10 * v)), Paint()..color = const Color(0xB3030C24)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * v));
+  void paint(Canvas c, Size s) => c.drawPath(_cheio(s, v, curva).shift(Offset(0, 10 * v)), Paint()..color = const Color(0xB3030C24)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * v));
   @override
-  bool shouldRepaint(_SombraTopo o) => o.v != v;
+  bool shouldRepaint(_SombraFaixa o) => o.v != v || o.curva != curva;
 }
 
-class _FioTopo extends CustomPainter {
-  const _FioTopo(this.v);
-  final double v;
+class _FioFaixa extends CustomPainter {
+  const _FioFaixa(this.v, this.curva);
+  final double v, curva;
   @override
   void paint(Canvas c, Size s) {
     Paint fio(Color cor, double l) => Paint()..color = cor..style = PaintingStyle.stroke..strokeWidth = l * v;
-    c.drawPath(_bordaTopo(s, v, 7), fio(const Color(0xFF1E4684), 5));
-    c.drawPath(_bordaTopo(s, v, 2), fio(const Color(0xFFC79A4B), 5));
+    c.drawPath(_borda(s, v, curva, 7), fio(const Color(0xFF1E4684), 5));
+    c.drawPath(_borda(s, v, curva, 2), fio(const Color(0xFFC79A4B), 5));
   }
 
   @override
-  bool shouldRepaint(_FioTopo o) => o.v != v;
+  bool shouldRepaint(_FioFaixa o) => o.v != v || o.curva != curva;
 }
 
 /// Valor em T\$ do cabeçalho. Quando sobe (lucro de partida), conta do valor antigo até o novo, brilha em verde e mostra "+T\$ X" subindo.

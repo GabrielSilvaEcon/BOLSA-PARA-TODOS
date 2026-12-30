@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Semantics, Text;
 
 import 'aviso.dart';
@@ -7,16 +10,19 @@ import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'colecao.dart' show ColecaoTela;
 import 'cla/cla_arte.dart' show BrasaoClan;
-import 'cla/cla_inicio.dart' show ClaInicio;
 import 'cla/cla_tema.dart' show cargosNome;
 import 'conquistas_batalha.dart' show ConquistasBatalhaTela;
 import 'escudo.dart';
 import 'home.dart' show claLiberado, nivelCla;
-import 'liga_tela.dart' show abrirLiga;
+import 'cabecalho.dart' show FaixaCenario;
 import 'conta.dart' show ContaTela;
+import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
+import 'pecas_ouro.dart' show PainelOuro, TopoOuro, VoltarOuro;
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
 import 'perfil_figuras.dart';
+import 'personagem/aro_vip.dart' show ArteVip, temVip;
+import 'personagem/editor_pecas.dart' show FundoPalco;
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'sem_conexao.dart';
@@ -26,7 +32,7 @@ import 'toque.dart';
 Route<void> rotaPerfil(Api api) =>
     MaterialPageRoute(builder: (_) => PerfilTela(api: api));
 
-/// Meu Perfil, montado nas medidas da arte aprovada (largura 924). Dados de `GET /perfil`; nada de XP, troféus ou conquistas é editável aqui.
+/// Meu Perfil, montado nas medidas da arte aprovada (largura 1125). Dados de `GET /perfil`; nada de XP, troféus ou conquistas é editável aqui.
 class PerfilTela extends StatefulWidget {
   const PerfilTela({super.key, required this.api});
   final Api api;
@@ -42,9 +48,26 @@ class _PerfilTelaState extends State<PerfilTela> {
   Map? _cla; // o clã do jogador (de `/clas/meu`)
   bool _claLido = false; // a leitura deu certo: sem `_cla`, é porque não tem clã
 
+  /// O último perfil visto nesta sessão: a tela abre com ele na hora e se atualiza quando o servidor responde. Só vale para a mesma conta.
+  static ({String conta, Map<String, dynamic> d, Map? cla, bool claLido, Object? avatar})? _ultimo;
+
+  void _guardar() {
+    final conta = widget.api.tokenAtual?.call();
+    if (conta != null && conta.isNotEmpty && _d != null) _ultimo = (conta: conta, d: _d!, cla: _cla, claLido: _claLido, avatar: avatarSalvo.value);
+  }
+
+  void _lembrar() {
+    final g = _ultimo, novo = avatarSalvo.value;
+    if (g == null || g.conta != widget.api.tokenAtual?.call()) return;
+    _d = identical(novo, g.avatar) || novo == null ? g.d : {...g.d, 'personagem': novo}; // trocou o avatar em outra tela
+    _cla = g.cla;
+    _claLido = g.claLido;
+  }
+
   @override
   void initState() {
     super.initState();
+    _lembrar();
     avatarSalvo.addListener(_trocouAvatar);
     _carregar();
   }
@@ -58,8 +81,10 @@ class _PerfilTelaState extends State<PerfilTela> {
   Future<void> _lerCla() async {
     try {
       final r = await widget.api.get('/clas/meu');
-      if (mounted) setState(() => (_cla = r['cla'] as Map?, _claLido = r.containsKey('cla')));
-    } catch (_) {} // sem resposta, a faixa continua levando ao clã
+      if (!mounted) return;
+      setState(() => (_cla = r['cla'] as Map?, _claLido = r.containsKey('cla')));
+      _guardar();
+    } catch (_) {} // sem resposta, o cartão do clã fica só com o nome da área
   }
 
   Future<void> _carregar() async {
@@ -68,7 +93,9 @@ class _PerfilTelaState extends State<PerfilTela> {
       final salvo = avatarSalvo.value, r = await widget.api.get('/perfil');
       // um avatar salvo depois deste pedido vale mais do que a resposta dele
       if (!identical(salvo, avatarSalvo.value)) r['personagem'] = avatarSalvo.value;
-      if (mounted) setState(() => (_d = r, _caiu = false));
+      if (!mounted) return;
+      setState(() => (_d = r, _caiu = false));
+      _guardar();
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
@@ -114,71 +141,56 @@ class _PerfilTelaState extends State<PerfilTela> {
     if (mounted) _carregar();
   }
 
-  Future<void> _liga() async {
-    await abrirLiga(context, widget.api, _d?['personagem']);
-    if (mounted) _carregar();
-  }
-
   @override
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF163062),
+      backgroundColor: const Color(0xFF0C2250),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .56, .8, 1], colors: [Color(0xFF163062), Color(0xFF183875), Color(0xFF1B4083), Color(0xFF19346F), Color(0xFF162F62)])),
-        child: SafeArea(
-          bottom: false,
-          child: MediaQuery.withNoTextScaling(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: LayoutBuilder(builder: (_, c) {
-                  final u = c.maxWidth / 924;
-                  return Column(children: [
-                    _topo(u),
-                    Expanded(
-                      child: d == null
-                          ? (_caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroMedio)))
-                          : RefreshIndicator(onRefresh: _carregar, child: ListView(padding: EdgeInsets.only(bottom: 40 * u), children: _blocos(d, u))),
-                    ),
-                  ]);
-                }),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF163062), Color(0xFF12306A), Color(0xFF0B1F4A)])),
+        child: MediaQuery.withNoTextScaling(
+          child: LayoutBuilder(builder: (context, c) {
+            final u = math.min(c.maxWidth, 520.0) / 1125;
+            return Column(children: [
+              TopoOuro(u: u * 1125 / 1449, alt: 190, filhos: [
+                Positioned(left: 64 * u * 1125 / 1449, top: 30 * u * 1125 / 1449, child: VoltarOuro(key: const Key('perfil_voltar'), u: u * 1125 / 1449, tam: 112)),
+                Positioned.fill(child: Center(child: Semantics(header: true, child: TextoOuro('MEU PERFIL', tam: 60 * u, peso: FontWeight.w700)))),
+              ]),
+              Expanded(
+                child: d == null
+                    ? (_caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroMedio)))
+                    : LayoutBuilder(builder: (_, z) => RefreshIndicator(onRefresh: _carregar, child: SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(), child: Center(child: SizedBox(width: 1125 * u, child: _tela(d, u, z.maxHeight)))))),
               ),
-            ),
-          ),
+            ]);
+          }),
         ),
       ),
     );
   }
 
-  Widget _topo(double u) => Padding(
-        padding: EdgeInsets.fromLTRB(50 * u, 22 * u, 50 * u, 6 * u),
-        child: Row(children: [
-          BotaoRedondo(key: const Key('perfil_voltar'), u: u, icone: Icons.chevron_left_rounded, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()),
-          Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: TextoContorno('MEU PERFIL', tam: 63 * u)))),
-          SizedBox(width: 98 * u), // o título fica no meio
-        ]),
-      );
-
-  List<Widget> _blocos(Map d, double u) {
+  /// Tudo em uma tela só: o cenário com o personagem cresce no que sobra da altura; em tela baixa demais, rola um pouco.
+  Widget _tela(Map d, double u, double alto) {
+    const resto = 850.0;
+    final livre = alto / u - resto, cena = livre.clamp(760.0, 1060.0), folga = ((livre - cena) / 5).clamp(0.0, 60.0);
+    Widget vao(double h) => SizedBox(height: (h + folga) * u);
     Widget lado(Widget w) => Padding(padding: EdgeInsets.symmetric(horizontal: 50 * u), child: w);
-    final liga = d['liga'];
-    return [
-      _emblema(d, u),
-      if (liga is Map) ...[lado(_faixaLiga(liga, u)), SizedBox(height: 20 * u)],
-      lado(_faixaCla(d, u)),
-      SizedBox(height: 27 * u),
-      lado(_faixaColecao(d, u)),
-      SizedBox(height: 40 * u),
+    return Column(children: [
+      SizedBox(height: cena * u, child: _cena(d, u, cena)),
+      vao(28),
+      lado(Row(children: [
+        if (d['liga'] is Map) ...[Expanded(child: _cartaoLiga(d['liga'] as Map, u)), SizedBox(width: 32 * u)],
+        Expanded(child: _cartaoCla(d, u)),
+      ])),
+      vao(28),
       lado(_desempenho(d, u)),
-      SizedBox(height: 28 * u),
-      lado(_noTrade((d['desempenho'] as Map?) ?? const {}, u)),
-      SizedBox(height: 27 * u),
-      lado(_conquistas(d, u)),
-      SizedBox(height: 27 * u),
-      lado(_sobre(d, u)),
-    ];
+      vao(32),
+      lado(Row(children: [
+        Expanded(child: _botao('perfil_colecao', Icons.style_rounded, 'MINHA COLEÇÃO', u, () => _abrir(ColecaoTela(api: widget.api)))),
+        SizedBox(width: 32 * u),
+        Expanded(child: _botao('perfil_conquistas', Icons.workspace_premium_rounded, 'CONQUISTAS', u, () => _abrir(ConquistasBatalhaTela(api: widget.api)))),
+      ])),
+      vao(34),
+    ]);
   }
 
   /// Quanto do nível já foi feito (0 a 1).
@@ -187,175 +199,136 @@ class _PerfilTelaState extends State<PerfilTela> {
     return nv['maximo'] == true ? 1.0 : ((nv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
   }
 
-  // ---- medalhão com o rosto, nome e título: posições da arte (y de 250 a 948)
-  Widget _emblema(Map d, double u) {
-    const y0 = 250.0, raio = 172.0, k = raio / 240; // o medalhão foi desenhado com raio 240 e aparece com 172
-    final nv = (d['nivel'] as Map?) ?? const {};
-    final pct = _xp(d);
-    final usuario = '${d['usuario'] ?? ''}';
-    Widget linha(double y, double h, Widget w) => Positioned(left: 50 * u, right: 50 * u, top: (y - y0 - h / 2) * u, height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
-    final p = d['personagem'];
-    return SizedBox(
-      height: (948 - y0) * u,
+  // ---- o personagem de corpo inteiro no cenário dele, com o nome ao lado
+  Widget _cena(Map d, double u, double alt) {
+    final cfg = personagemDe(d['personagem']), nv = (d['nivel'] as Map?) ?? const {}, pct = _xp(d), usuario = '${d['usuario'] ?? ''}';
+    const pose = 1;
+    final p = posesDanca[pose], corpo = math.min(alt * .8, 780.0), k = corpo / p.alt, chao = alt - 70; // k: pontos da tela por ponto da pose
+    final esq = 305 - p.pes.dx * k, topo = chao - p.pes.dy * k;
+    void editar() => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: d['personagem']));
+    Widget linha(double h, Widget w) => SizedBox(height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
+    return FaixaCenario(
+      v: u,
+      curva: 56,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: CenarioPerfil(personagemDe(p)['cenario']!, key: const Key('perfil_banner'), alinhamento: Alignment.topCenter, esmaecer: true, desenho: (calmo) => FundoMedalhao(u, y0, calmo: calmo))),
+        Positioned.fill(child: CenarioPerfil(cfg['cenario']!, key: const Key('perfil_banner'), alinhamento: Alignment.bottomCenter, desenho: (calmo) => FundoPalco(u, calmo: calmo))),
+        // escurece atrás do nome, para ler em qualquer cenário
+        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.5, -.55), radius: .75, colors: [Color(0xC0071A45), Color(0x8C071A45), Color(0x00071A45)], stops: [0, .5, 1])))),
+        if (temVip(cfg))
+          Positioned(left: (esq + p.rosto.dx * k - 290) * u, top: (topo + p.rosto.dy * k - 290) * u, child: IgnorePointer(child: ArteVip(lado: 580 * u))),
+        // a sombra no chão
         Positioned(
-          left: (461 - raio) * u,
-          top: (463 - raio - y0) * u,
-          width: 2 * raio * u,
-          height: 2 * raio * u,
-          child: Toque(
-            key: const Key('perfil_avatar'),
-            onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: p)),
-            child: Semantics(button: true, label: 'Editar avatar', child: RostoMedalhao(personagem: p, pct: pct, u: u * k)),
-          ),
+          left: (305 - 170) * u,
+          top: (chao - 22) * u,
+          width: 340 * u,
+          height: 30 * u,
+          child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.all(Radius.elliptical(170 * u, 15 * u)), color: const Color(0x80030A1C), boxShadow: [BoxShadow(color: const Color(0x99030A1C), blurRadius: 22 * u, spreadRadius: 6 * u)])),
         ),
-        // o lápis do banner: troca o cenário de trás do avatar
-        Positioned(right: 50 * u, top: (272 - y0) * u, child: BotaoRedondo(key: const Key('perfil_cenario'), u: u * 84 / 98, icone: Icons.edit_rounded, rotulo: 'Trocar o cenário do perfil', aoTocar: _cenario)),
-        // o pincel avisa que a foto se edita ao toque (o toque passa para o medalhão)
         Positioned(
-          left: (461 + 122 - 31) * u,
-          top: (463 - 122 - 31 - y0) * u,
-          child: IgnorePointer(
-            child: Container(
-              width: 62 * u,
-              height: 62 * u,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1A408A), border: Border.all(color: ouroMedio, width: 4 * u)),
-              child: Icon(Icons.brush_rounded, size: 34 * u, color: const Color(0xFFF4D471)),
+          left: esq * u,
+          top: topo * u,
+          width: p.larg * k * u,
+          height: p.alt * k * u,
+          child: Toque(key: const Key('perfil_avatar'), behavior: HitTestBehavior.opaque, onTap: editar, child: Semantics(button: true, label: 'Editar avatar', child: CorpoDanca(pose, avatar: 'pg:${jsonEncode(cfg)}'))),
+        ),
+        Positioned(
+          left: 590 * u,
+          right: 50 * u,
+          top: 46 * u,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            linha(58, _Placa(u: u, larg: 210, alt: 56, child: Text('NÍVEL ${nv['nivel'] ?? '—'}', key: const Key('perfil_nivel'), style: rubik(31 * u, p: FontWeight.w600, cor: const Color(0xFFF6DC93))))),
+            SizedBox(height: 14 * u),
+            linha(84, TextoContorno('${d['nome'] ?? 'Jogador'}', tam: 68 * u)),
+            linha(
+                48,
+                usuario.isEmpty
+                    ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(32 * u, cor: const Color(0xFF7CC8FF))))
+                    : Text('@$usuario', style: rubik(34 * u, cor: const Color(0xFF7CC8FF)))),
+            SizedBox(height: 12 * u),
+            if ('${d['titulo'] ?? ''}'.isNotEmpty) ...[linha(55, FaixaTitulo('${d['titulo']}'.toUpperCase(), u: u)), SizedBox(height: 14 * u)],
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 30 * u),
+              child: SizedBox(
+                height: 40 * u,
+                child: Stack(alignment: Alignment.center, children: [
+                  _barra(pct, u, alt: 40),
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP',
+                          style: rubik(28 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0xE6301C00), blurRadius: 6 * u), Shadow(color: const Color(0xB3301C00), offset: Offset(0, 2 * u), blurRadius: 3 * u)]))),
+                ]),
+              ),
             ),
-          ),
+          ]),
         ),
-        Positioned(left: (461 - 92.5 * k) * u, top: (610 - 68.5 * k - y0) * u, child: SeloNivel(u: u * k, nivel: nv['nivel'] ?? '—')),
-        linha(713, 96, TextoContorno('${d['nome'] ?? 'Jogador'}', tam: 81 * u)),
-        linha(
-            782,
-            54,
-            usuario.isEmpty
-                ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(34 * u, cor: const Color(0xFF4DB2F5))))
-                : Text('@$usuario', style: rubik(42 * u, cor: const Color(0xFF4DB2F5)))),
-        if ('${d['titulo'] ?? ''}'.isNotEmpty) linha(849, 55, FaixaTitulo('${d['titulo']}'.toUpperCase(), u: u)),
-        linha(906, 40, Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP', style: rubik(30 * u, cor: perfilCinza))),
+        // o pincel troca o avatar; o lápis, o cenário
+        Positioned(right: 50 * u, top: (alt - 280) * u, child: BotaoRedondo(key: const Key('perfil_pincel'), u: u * 82 / 98, icone: Icons.brush_rounded, rotulo: 'Editar avatar', aoTocar: editar)),
+        Positioned(right: 50 * u, top: (alt - 180) * u, child: BotaoRedondo(key: const Key('perfil_cenario'), u: u * 82 / 98, icone: Icons.edit_rounded, rotulo: 'Trocar o cenário do perfil', aoTocar: _cenario)),
       ]),
     );
   }
 
-  Widget _faixaLiga(Map l, double u) => Pressionavel(
-        key: const Key('perfil_liga'),
-        aoTocar: _liga,
-        child: MolduraOuro(
-          u: u,
-          padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
-          child: SizedBox(
-            height: 182 * u,
-            child: Row(children: [
-              Escudo.de(l, tamanho: 152 * u),
-              SizedBox(width: 27 * u),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  TextoOuro('LIGA ${'${l['nome'] ?? ''}'.toUpperCase()}', tam: 42 * u),
-                  Text('${milhar((l['trofeus'] as num?) ?? 0)} troféus', style: rubik(30 * u, cor: perfilCinza)),
-                  SizedBox(height: 14 * u),
-                  _barra(((l['pct'] as num?) ?? 0).toDouble(), u),
-                ]),
-              ),
-              SizedBox(width: 6 * u),
-              Icon(Icons.chevron_right_rounded, size: 78 * u, color: ouroMedio),
-            ]),
+  // ---- liga e clã: só informação, cada um tem a própria tela no menu e na tela inicial
+  /// O brasão sai para fora, por cima da borda do cartão.
+  Widget _cartao(double u, {Key? key, required Widget brasao, required List<Widget> filhos}) => SizedBox(
+        key: key,
+        height: 286 * u,
+        child: Stack(alignment: Alignment.topCenter, children: [
+          Positioned.fill(
+            top: 60 * u,
+            child: PainelOuro(
+              u: u,
+              borda: 4,
+              raio: 26,
+              fio: true,
+              child: Padding(padding: EdgeInsets.fromLTRB(30 * u, 74 * u, 30 * u, 18 * u), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: filhos)),
+            ),
           ),
-        ),
+          SizedBox(height: 130 * u, child: Center(child: brasao)),
+        ]),
       );
 
-  /// A faixa do clã, par da faixa da liga: com clã abre o clã; sem clã, a busca; antes do nível mínimo, diz quando abre.
-  Widget _faixaColecao(Map d, double u) => Pressionavel(
-        key: const Key('perfil_colecao'),
-        aoTocar: () => _abrir(ColecaoTela(api: widget.api)),
-        child: MolduraOuro(
-          u: u,
-          padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
-          child: SizedBox(
-            height: 150 * u,
-            child: Row(children: [
-              SizedBox(
-                width: 148 * u,
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14 * u),
-                    child: SizedBox(width: 148 * u, height: 89 * u, child: MiniCenario(personagemDe(d['personagem'])['cenario']!, cfg: personagemDe(d['personagem']))),
-                  ),
-                ),
-              ),
-              SizedBox(width: 19 * u),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: TextoOuro('MINHA COLEÇÃO', tam: 42 * u)),
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Avatar, cenários e visual da batalha', maxLines: 1, style: rubik(30 * u, cor: perfilCinza))),
-                ]),
-              ),
-              Icon(Icons.chevron_right_rounded, size: 78 * u, color: ouroMedio),
-            ]),
-          ),
-        ),
-      );
+  Widget _cabe(Widget w) => FittedBox(fit: BoxFit.scaleDown, child: w);
 
-  Widget _faixaCla(Map d, double u) {
-    final c = _cla, nivel = ((d['nivel'] as Map?)?['nivel'] as num?)?.toInt();
-    final livre = c != null || claLiberado(nivel);
-    final cargo = c == null ? null : cargosNome['${c['meu_cargo']}'];
+  Widget _cartaoLiga(Map l, double u) => _cartao(u, key: const Key('perfil_liga'), brasao: Escudo.de(l, tamanho: 134 * u), filhos: [
+        _cabe(Text(tr('${l['nome'] ?? ''}').toUpperCase(), maxLines: 1, style: rubik(36 * u, p: FontWeight.w600))),
+        SizedBox(height: 2 * u),
+        _cabe(Text('${milhar((l['trofeus'] as num?) ?? 0)} troféus', maxLines: 1, style: rubik(29 * u, cor: perfilCinza))),
+        SizedBox(height: 12 * u),
+        _barra(((l['pct'] as num?) ?? 0).toDouble(), u, alt: 18),
+      ]);
+
+  /// Quebra o nome comprido no espaço mais perto do meio, para as duas linhas ficarem parecidas.
+  static String _duasLinhas(String t) {
+    int? meio;
+    for (var i = 0; i < t.length; i++) {
+      if (t[i] == ' ' && (meio == null || (i - t.length / 2).abs() < (meio - t.length / 2).abs())) meio = i;
+    }
+    return meio == null ? t : t.replaceRange(meio, meio + 1, '\n');
+  }
+
+  /// Antes do nível mínimo diz quando abre; enquanto o servidor não responde, só o nome da área.
+  Widget _cartaoCla(Map d, double u) {
+    final c = _cla, livre = c != null || claLiberado(((d['nivel'] as Map?)?['nivel'] as num?)?.toInt());
     final (nome, sub) = c != null
-        ? ('${c['nome'] ?? ''}'.toUpperCase(), 'Nível ${c['nivel'] ?? 1} · ${c['membros'] ?? 1} de 20 membros')
+        ? ('${c['nome'] ?? ''}'.toUpperCase(), cargosNome['${c['meu_cargo']}'] ?? '')
         : !livre
             ? ('CLÃ', 'Abre no nível $nivelCla')
             : _claLido
-                ? ('ENTRAR EM UM CLÃ', 'Jogue as guerras em equipe')
-                : ('CLÃ', 'Ver meu clã');
-    return Pressionavel(
-      key: const Key('perfil_cla'),
-      aoTocar: livre
-          ? () => _abrir(ClaInicio(api: widget.api))
-          : () => avisar(context, 'O Clã abre no nível $nivelCla. Jogue batalhas e faça lições para subir!', tom: TomAviso.trancado),
-      child: MolduraOuro(
-        u: u,
-        padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
-        child: SizedBox(
-          height: 182 * u,
-          child: Row(children: [
-            SizedBox(
-              width: 148 * u,
-              child: Center(child: c != null ? BrasaoClan(brasao: c['brasao'] as String?, tamanho: 99 * u) : Opacity(opacity: .55, child: BrasaoClan(brasao: 'espadas', tamanho: 99 * u))),
-            ),
-            SizedBox(width: 19 * u),
-            Expanded(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (c != null) Text('MEU CLÃ', style: rubik(32 * u, p: FontWeight.w500, cor: perfilTitulo)),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: TextoOuro(nome, tam: 42 * u)),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, maxLines: 1, style: rubik(30 * u, cor: perfilCinza))),
-              ]),
-            ),
-            if (cargo != null) ...[
-              SizedBox(width: 18 * u),
-              Container(
-                height: 39 * u,
-                padding: EdgeInsets.symmetric(horizontal: 13 * u),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8 * u),
-                    border: Border.all(color: const Color(0xFFF4D471), width: 1.5 * u),
-                    gradient: const LinearGradient(colors: [Color(0xFFDBA038), Color(0xFFF4CC61), Color(0xFFDBA038)])),
-                child: Text(cargo.toUpperCase(), style: rubik(25 * u, p: FontWeight.w500, cor: const Color(0xFF57390F))),
-              ),
-            ],
-            Icon(livre ? Icons.chevron_right_rounded : Icons.lock_rounded, size: (livre ? 78 : 44) * u, color: ouroMedio),
-            if (!livre) SizedBox(width: 17 * u),
-          ]),
-        ),
-      ),
-    );
+                ? ('SEM CLÃ', 'Entre em um pelo menu Clã')
+                : ('CLÃ', '');
+    final brasao = BrasaoClan(brasao: c == null ? 'espadas' : c['brasao'] as String?, tamanho: 108 * u);
+    return _cartao(u, key: const Key('perfil_cla'), brasao: c == null ? Opacity(opacity: .6, child: brasao) : brasao, filhos: [
+      Flexible(child: Text(nome.length > 16 ? _duasLinhas(nome) : nome, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: rubik((nome.length > 16 ? 31 : 36) * u, p: FontWeight.w600))),
+      if (sub.isNotEmpty) ...[SizedBox(height: 4 * u), _cabe(Text(sub, maxLines: 1, style: rubik(29 * u, cor: const Color(0xFFE6BE6A))))],
+    ]);
   }
 
-  Widget _barra(double v, double u) => Container(
+  Widget _barra(double v, double u, {required double alt}) => Container(
         width: double.infinity,
-        height: 16 * u,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), color: const Color(0xFF18336C), border: Border.all(color: const Color(0xFFB18432), width: 1.6 * u)),
+        height: alt * u,
+        padding: EdgeInsets.all(2 * u),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(alt / 2 * u), color: const Color(0xFF10275A), border: Border.all(color: const Color(0xFFB18432), width: 2 * u)),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: v.clamp(0.0, 1.0)),
           duration: const Duration(milliseconds: 1200),
@@ -363,166 +336,130 @@ class _PerfilTelaState extends State<PerfilTela> {
           builder: (_, x, __) => FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: x,
-            child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), gradient: const LinearGradient(colors: [Color(0xFFDB9E36), Color(0xFFF8DC73), Color(0xFFE6AF3F)]))),
+            child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(alt / 2 * u), gradient: const LinearGradient(colors: [Color(0xFFDB9E36), Color(0xFFF8DC73), Color(0xFFE6AF3F)]))),
           ),
         ),
       );
 
-  Widget _titulo(String t, double u) => Text(t, style: rubik(33 * u, p: FontWeight.w500, cor: perfilTitulo));
-  Widget _traco(double u) => Container(height: 2 * u, color: const Color(0xFF365590));
-
+  // ---- os números das batalhas
   Widget _desempenho(Map d, double u) {
-    final e = (d['estat'] as Map?) ?? const {};
+    final e = (d['estat'] as Map?) ?? const {}, t = (d['desempenho'] as Map?) ?? const {};
     final taxa = (e['taxa'] as num?)?.toDouble();
     final v = (e['vitorias'] as num?)?.toInt() ?? 0, x = (e['derrotas'] as num?)?.toInt() ?? 0;
-    final ult = ((d['ultimas'] as List?) ?? const []).map((r) => r == true).toList();
-    return PainelPerfil(
-      u: u,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _titulo('DESEMPENHO', u),
-        SizedBox(height: 12 * u),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: taxa ?? 0),
-              duration: const Duration(milliseconds: 1100),
-              curve: Curves.easeOutCubic,
-              builder: (_, t, __) => Text(taxa == null ? '—' : '${t.round()}%', style: rubik(83 * u, p: FontWeight.w700, cor: perfilVerde))),
-          SizedBox(width: 16 * u),
-          Text('vitórias', style: rubik(42 * u, cor: perfilVerde)),
-        ]),
-        SizedBox(height: 10 * u),
-        BarraVitorias(v: v, x: x, u: u),
-        SizedBox(height: 12 * u),
-        v + x == 0
-            ? Text('Jogue sua primeira batalha para ver seus números.', style: rubik(28 * u, cor: perfilCinza))
-            : Row(children: [
-                Text('${milhar(v)} ${v == 1 ? 'vitória' : 'vitórias'}', style: rubik(30 * u, cor: perfilVerde)),
-                const Spacer(),
-                Text('${milhar(x)} ${x == 1 ? 'derrota' : 'derrotas'}', style: rubik(30 * u, cor: perfilVermelho)),
-              ]),
-        if (ult.isNotEmpty) ...[
-          SizedBox(height: 18 * u),
-          _traco(u),
-          SizedBox(height: 18 * u),
-          Row(children: [
-            Text(ult.length < 5 ? 'Últimas partidas' : 'Últimas ${ult.length}', style: rubik(30 * u, cor: perfilCinza)),
-            const Spacer(),
-            for (final ok in ult)
-              Semantics(
-                label: ok ? 'vitória' : 'derrota',
-                child: Container(
-                    width: 31 * u,
-                    height: 31 * u,
-                    margin: EdgeInsets.only(left: 12 * u),
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ok ? const [Color(0xFF55D07D), Color(0xFF2F9E57)] : const [Color(0xFFF26A66), Color(0xFFD0403C)]))),
-              ),
-          ]),
-        ],
-      ]),
-    );
-  }
-
-  Widget _noTrade(Map t, double u) {
     String pct(num v) => '${v > 0 ? '+' : v < 0 ? '-' : ''}${v.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
-    Color cor(num v) => v < 0 ? perfilVermelho : perfilVerde;
-    Widget quadro(String nome, num? v, String Function(num) f, {String? sub, double h = 107}) => Expanded(
+    Widget quadro(String nome, num? v, String Function(num) f) => Expanded(
           child: Container(
-            height: h * u,
+            height: 98 * u,
             padding: EdgeInsets.symmetric(horizontal: 10 * u),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * u), color: const Color(0xFF233E77), border: Border.all(color: const Color(0xFF385893), width: 2.5 * u)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), color: const Color(0xFF1A3569), border: Border.all(color: const Color(0xFF385893), width: 2.5 * u)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(nome, maxLines: 1, style: rubik(29 * u, cor: const Color(0xFFDDB054))),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(v == null ? '—' : f(v), maxLines: 1, style: rubik(42 * u, p: FontWeight.w600, cor: v == null ? Colors.white : cor(v)))),
-              if (sub != null) FittedBox(fit: BoxFit.scaleDown, child: Text(sub, maxLines: 1, style: rubik(28 * u, cor: perfilCinza))),
+              _cabe(Text(nome, maxLines: 1, style: rubik(27 * u, cor: perfilCinza))),
+              _cabe(Text(v == null ? '—' : f(v), maxLines: 1, style: rubik(34 * u, p: FontWeight.w600, cor: v == null ? Colors.white : v < 0 ? perfilVermelho : perfilVerde))),
             ]),
           ),
         );
-    final mel = t['melhor'] as Map?, pio = t['pior'] as Map?;
-    return PainelPerfil(
-      u: u,
-      padding: EdgeInsets.fromLTRB(32 * u, 22 * u, 32 * u, 22 * u),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: EdgeInsets.only(left: 2 * u), child: _titulo('NO TRADE', u)),
-        SizedBox(height: 14 * u),
-        Row(children: [
-          quadro('Lucro total', t['lucro'] as num?, (v) => '${v > 0 ? '+' : v < 0 ? '-' : ''}T\$ ${milhar(v.abs())}'),
-          SizedBox(width: 24 * u),
-          quadro('Retorno médio', t['ret_medio'] as num?, pct),
-        ]),
-        SizedBox(height: 18 * u),
-        Row(children: [
-          quadro('Melhor partida', mel?['ret'] as num?, pct, sub: '${mel?['ativo'] ?? ''}', h: 139),
-          SizedBox(width: 24 * u),
-          quadro('Pior partida', pio?['ret'] as num?, pct, sub: '${pio?['ativo'] ?? ''}', h: 139),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _conquistas(Map d, double u) {
-    final med = ((d['medalhas_batalha'] as List?) ?? const []).whereType<Map>().toList();
-    final (ok, total) = contarConquistas(med);
-
-    void ver() => _abrir(ConquistasBatalhaTela(api: widget.api));
-    return MolduraOuro(
-      u: u,
-      padding: EdgeInsets.fromLTRB(36 * u, 28 * u, 36 * u, 31 * u),
-      child: Column(children: [
-        Row(children: [
-          TextoOuro('CONQUISTAS', tam: 33 * u, peso: FontWeight.w500),
-          const Spacer(),
-          Text('$ok de $total', style: rubik(31 * u, cor: const Color(0xFFD8B164))),
-        ]),
-        if (med.isNotEmpty) ...[
-          SizedBox(height: 15 * u),
-          Toque(
-              onTap: ver,
-              child: Row(children: [
-                for (final m in med) Expanded(child: Center(child: MedalhaBatalha(m, alt: 142 * u))),
-              ])),
-        ],
-        SizedBox(height: 19 * u),
-        Pressionavel(
-          key: const Key('perfil_conquistas'),
-          aoTocar: ver,
-          child: Container(
-            height: 70 * u,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14 * u),
-              border: Border.all(color: const Color(0xFFFBE9AE), width: 2.5 * u),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, .52, 1], colors: [Color(0xFFF9DA7B), Color(0xFFEDBC48), Color(0xFFE6B141), Color(0xFFD39630)]),
-              boxShadow: [BoxShadow(color: const Color(0xFF9D6D21), offset: Offset(0, 4 * u))],
-            ),
-            child: Text('VER TODAS', style: rubik(35 * u, p: FontWeight.w600, cor: const Color(0xFF4A310D))),
+    final vao = SizedBox(width: 18 * u);
+    return Stack(alignment: Alignment.topCenter, children: [
+      Padding(
+        padding: EdgeInsets.only(top: 30 * u),
+        child: PainelOuro(
+          u: u,
+          borda: 4,
+          raio: 26,
+          fio: true,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(32 * u, 42 * u, 32 * u, 28 * u),
+            child: Column(children: [
+              TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: taxa ?? 0),
+                  duration: const Duration(milliseconds: 1100),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, t, __) => Text(taxa == null ? '— vitórias' : '${t.round()}% vitórias', style: rubik(38 * u, p: FontWeight.w600, cor: perfilVerde))),
+              SizedBox(height: 8 * u),
+              BarraVitorias(v: v, x: x, u: u),
+              SizedBox(height: 6 * u),
+              v + x == 0
+                  ? _cabe(Text('Jogue sua primeira batalha para ver seus números.', style: rubik(28 * u, cor: perfilCinza)))
+                  : Row(children: [
+                      Text('${milhar(v)} ${v == 1 ? 'vitória' : 'vitórias'}', style: rubik(28 * u, cor: perfilCinza)),
+                      const Spacer(),
+                      Text('${milhar(x)} ${x == 1 ? 'derrota' : 'derrotas'}', style: rubik(28 * u, cor: perfilCinza)),
+                    ]),
+              SizedBox(height: 14 * u),
+              Row(children: [
+                quadro('Lucro', t['lucro'] as num?, (v) => '${v > 0 ? '+' : v < 0 ? '-' : ''}T\$ ${milhar(v.abs())}'),
+                vao,
+                quadro('Média', t['ret_medio'] as num?, pct),
+                vao,
+                quadro('Melhor', (t['melhor'] as Map?)?['ret'] as num?, pct),
+                vao,
+                quadro('Pior', (t['pior'] as Map?)?['ret'] as num?, pct),
+              ]),
+            ]),
           ),
         ),
-      ]),
-    );
+      ),
+      _Placa(u: u, larg: 340, alt: 62, child: TextoOuro('DESEMPENHO', tam: 34 * u)),
+    ]);
   }
 
-  Widget _sobre(Map d, double u) {
-    final bio = '${d['bio'] ?? ''}'.trim(), desde = '${d['desde'] ?? ''}';
-    return Toque(
-      onTap: bio.isEmpty ? () => _abrir(ContaTela(api: widget.api)) : null,
-      child: PainelPerfil(
-        u: u,
-        padding: EdgeInsets.fromLTRB(34 * u, 24 * u, 34 * u, 24 * u),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _titulo('SOBRE MIM', u),
-            SizedBox(height: 13 * u),
-            Text(bio.isEmpty ? 'Toque para contar um pouco sobre você.' : bio, style: rubik(31 * u, cor: bio.isEmpty ? perfilCinza : Colors.white)),
-            if (desde.length >= 10) ...[
-              SizedBox(height: 12 * u),
-              Text('No jogo desde ${desde.substring(8, 10)}/${desde.substring(5, 7)}/${desde.substring(0, 4)}', style: rubik(28 * u, italico: true, cor: const Color(0xFFD8B164))),
-            ],
-          ]),
+  Widget _botao(String chave, IconData icone, String nome, double u, VoidCallback aoTocar) => Semantics(
+        button: true,
+        label: nome,
+        child: Pressionavel(
+          key: Key(chave),
+          aoTocar: aoTocar,
+          child: Container(
+            height: 92 * u,
+            padding: EdgeInsets.symmetric(horizontal: 22 * u),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18 * u),
+              border: Border.all(color: const Color(0xFFFBE9AE), width: 2.5 * u),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, .52, 1], colors: [Color(0xFFF9DA7B), Color(0xFFEDBC48), Color(0xFFE6B141), Color(0xFFD39630)]),
+              boxShadow: [BoxShadow(color: const Color(0xFF9D6D21), offset: Offset(0, 5 * u))],
+            ),
+            child: _cabe(Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icone, size: 50 * u, color: const Color(0xFF3B270A)),
+              SizedBox(width: 14 * u),
+              Text(nome, maxLines: 1, style: rubik(36 * u, p: FontWeight.w600, cor: const Color(0xFF3B270A))),
+            ])),
+          ),
         ),
-      ),
-    );
+      );
+}
+
+/// Placa azul-noite de pontas chanfradas e borda dourada (o nível e o nome do quadro).
+class _Placa extends StatelessWidget {
+  const _Placa({required this.u, required this.larg, required this.alt, required this.child});
+  final double u, larg, alt;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: _PintorPlaca(u),
+        child: SizedBox(width: larg * u, height: alt * u, child: Padding(padding: EdgeInsets.symmetric(horizontal: alt * .5 * u), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: child)))),
+      );
+}
+
+class _PintorPlaca extends CustomPainter {
+  const _PintorPlaca(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final k = s.height * .42, a = Offset.zero & s;
+    final p = Path()
+      ..moveTo(k, 0)
+      ..lineTo(s.width - k, 0)
+      ..lineTo(s.width, s.height / 2)
+      ..lineTo(s.width - k, s.height)
+      ..lineTo(k, s.height)
+      ..lineTo(0, s.height / 2)
+      ..close();
+    Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
+    c.drawPath(p, deg(const [Color(0xFF1D4386), Color(0xFF12295A)]));
+    c.drawPath(p, deg(const [Color(0xFFF0CF7F), Color(0xFFB58634)])..style = PaintingStyle.stroke..strokeWidth = 4 * u..strokeJoin = StrokeJoin.round);
   }
+
+  @override
+  bool shouldRepaint(_PintorPlaca o) => o.u != u;
 }
