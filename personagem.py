@@ -157,16 +157,18 @@ _TONS = {"jaqueta": ("Jaqueta", 120, (("vermelho", "vermelha"), ("verde", "verde
 UNIFORME = tuple(_TONS)
 for _c, (_nome, _preco, _tons) in _TONS.items():
     CATALOGO[_c] = {"nome": _nome, "pecas": [_p("original", "Original")] + [_p(i, f"{_nome} {n}", preco=_preco) for i, n in _tons]}
+# O corpo que aparece na busca, no resultado e nos golpes. Escolher é grátis: aparência de ninguém depende de pagar.
+CATALOGO["corpo"] = {"nome": "Corpo", "pecas": [_p("masculino", "Masculino"), _p("feminino", "Feminino")]}
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "fundo": FUNDOS}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
 ABAS = [("pele", "Pele"), ("fundo", "Fundo"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
         ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing"), ("cenario", "Cenário"),
-        ("jaqueta", "Jaqueta"), ("calca", "Calça"), ("tenis", "Tênis")]
+        ("corpo", "Corpo"), ("jaqueta", "Jaqueta"), ("calca", "Calça"), ("tenis", "Tênis")]
 
 PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
           "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum",
           "barba": "nenhum", "fundo": "auto", "cenario": "alta",
-          "jaqueta": "original", "calca": "original", "tenis": "original"}
+          "corpo": "masculino", "jaqueta": "original", "calca": "original", "tenis": "original"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 
@@ -270,6 +272,8 @@ def de_bot(nome: str) -> dict:
         out["detalhe"] = "nenhum"
     if rng.random() < 0.3:
         out["barba"] = rng.choice([i for i, p in _ids("barba").items() if p["preco_tc"] <= PRECO_BOT])
+    if out["cabelo"].startswith("long") and out["barba"] == "nenhum" and out["detalhe"] != "mustache":
+        out["corpo"] = "feminino"
     return out
 
 

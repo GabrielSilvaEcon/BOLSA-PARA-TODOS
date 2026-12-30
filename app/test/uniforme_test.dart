@@ -19,6 +19,7 @@ class _Api extends Api {
         'catalogo': {
           'abas': [
             _aba('cabelo', [('short04', 0)]),
+            _aba('corpo', [('masculino', 0), ('feminino', 0)]),
             _aba('jaqueta', [('original', 0), ('rosa', 120)]),
             _aba('calca', [('original', 0)]),
             _aba('tenis', [('original', 0), ('ouro', 0)]),
@@ -57,6 +58,30 @@ void main() {
     }
   });
 
+  test('corpo feminino: mesma chamada, arte e medidas dela; toda arte tem imagem e máscara', () {
+    const ela = {'corpo': 'feminino'};
+    expect(arteCorpo('resultado/danca4', ela), const AssetImage('assets/mulher/danca4.webp'));
+    expect(arteCorpo('resultado/danca4', 'pg:{"corpo":"feminino","jaqueta":"rosa"}'), isNot(arteCorpo('resultado/danca4', const {'jaqueta': 'rosa'})));
+    for (final a in ['resultado/danca1', 'resultado/danca2', 'resultado/danca3', 'resultado/danca4', 'resultado/trono_corpo1', 'resultado/trono_corpo2', 'liga/corpo_ergue', 'golpe/pose1', 'golpe/pose2', 'golpe/pose3', 'golpe/pose4']) {
+      expect(corpoEla(a, ela), isNotNull, reason: a);
+      expect(corpoEla(a, const {'corpo': 'masculino'}), isNull);
+    }
+    for (final n in ['danca1', 'danca2', 'danca3', 'danca4', 'trono_corpo1', 'trono_corpo2', 'corpo_festa', 'corpo_triste', 'corpo_pe', 'corpo_ergue', 'pose1', 'pose2', 'pose3', 'pose4']) {
+      expect(File('assets/mulher/$n.webp').existsSync() && File('assets/uniforme/mulher_$n.webp').existsSync(), isTrue, reason: n);
+    }
+  });
+
+  testWidgets('corpo inteiro feminino: guarda, festa e derrota desenham sem erro, em movimento e parados', (t) async {
+    final s = ValueNotifier<double>(0);
+    addTearDown(s.dispose);
+    await t.pumpWidget(MaterialApp(home: Wrap(children: [for (final m in Movimento.values) for (final p in [true, false]) CorpoInteiro(movimento: m, avatar: 'pg:{"corpo":"feminino"}', tempo: s, escala: .2, parado: p)])));
+    for (var i = 0; i < 30; i++) {
+      s.value += .13;
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('editor: a aba UNIFORME mostra o corpo; a cor paga fica em teste e a da pessoa é salva', (t) async {
     t.view.physicalSize = const Size(390, 845);
     t.view.devicePixelRatio = 1;
@@ -68,6 +93,10 @@ void main() {
     await t.tap(find.byKey(const ValueKey('aba_uniforme')));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const Key('editor_corpo')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('opcao_corpo_feminino')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.ensureVisible(find.byKey(const ValueKey('opcao_jaqueta_rosa')));
+    await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.byKey(const ValueKey('opcao_jaqueta_rosa')));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('TIRAR'), findsOneWidget);
@@ -82,6 +111,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     final p = jsonDecode(jsonEncode(api.posts.last.$2)) as Map;
     expect((p['personagem'] as Map)['tenis'], 'ouro');
+    expect((p['personagem'] as Map)['corpo'], 'feminino');
     expect((p['personagem'] as Map)['jaqueta'], 'original');
     await t.pump(const Duration(seconds: 5));
   });

@@ -10,6 +10,8 @@ import 'package:flutter/widgets.dart';
 
 import 'personagem/personagem.dart' show personagemDe;
 
+part 'corpo_mulher.dart';
+
 /// As cores do uniforme (os mesmos ids do servidor, personagem.py). A cor que o app não conhece, ou "original", é a da arte.
 const coresUniforme = {
   'jaqueta': {'vermelho': 0xC8283A, 'verde': 0x1B8A50, 'roxo': 0x7340B8, 'rosa': 0xE2558F, 'laranja': 0xE87420, 'turquesa': 0x18A3A8, 'preto': 0x33363F, 'branco': 0xEDEEF3},
@@ -17,8 +19,29 @@ const coresUniforme = {
   'tenis': {'vermelho': 0xE2434B, 'azul': 0x4AA3F0, 'verde': 0x4CC47E, 'rosa': 0xF58CB8, 'laranja': 0xFF8A2B, 'ouro': 0xF6CB55, 'preto': 0x4A4E59},
 };
 
-/// As cores que o avatar veste, na ordem jaqueta, calça e tênis; null = a original.
-List<int?> _coresDe(Object? avatar) {
+/// Uma arte do corpo feminino na caixa da arte masculina de mesmo nome (pode passar dela): o lugar da imagem e o centro e o raio do rosto.
+class CorpoEla {
+  const CorpoEla(this.onde, this.rosto, this.raio);
+  final Rect onde;
+  final Offset rosto;
+  final double raio;
+}
+
+/// Uma folha do corpo feminino: o lugar de um quadro na caixa do movimento, o rosto em cada quadro e as alturas da cintura e do tornozelo no quadro.
+class FolhaEla {
+  const FolhaEla(this.onde, this.rostos, this.raio, this.cintura, this.tornozelo);
+  final Rect onde;
+  final List<Offset> rostos;
+  final double raio, cintura, tornozelo;
+}
+
+/// O avatar usa o corpo feminino?
+bool ehEla(Object? avatar) => _configDe(avatar)['corpo'] == 'feminino';
+
+/// As medidas do corpo feminino para [arte], ou null se o avatar usa o masculino.
+CorpoEla? corpoEla(String arte, Object? avatar) => ehEla(avatar) ? _ela[arte] : null;
+
+Map<String, String> _configDe(Object? avatar) {
   Object? m = avatar;
   if (m is String) {
     try {
@@ -27,14 +50,29 @@ List<int?> _coresDe(Object? avatar) {
       m = null;
     }
   }
-  final c = personagemDe(m);
-  return [for (final MapEntry(:key, :value) in coresUniforme.entries) value[c[key]]];
+  return personagemDe(m);
 }
 
-/// A arte do corpo ([arte] = "resultado/danca4") com o uniforme de [avatar] ("pg:{...}" ou a configuração). No uniforme original é a própria arte.
+/// As cores que o avatar veste, na ordem jaqueta, calça e tênis; null = a original.
+List<int?> _coresDe(Map<String, String> c) => [for (final MapEntry(:key, :value) in coresUniforme.entries) value[c[key]]];
+
+/// A arte do corpo ([arte] = "resultado/danca4") com o corpo e o uniforme de [avatar] ("pg:{...}" ou a configuração). No uniforme original é a própria arte.
 ImageProvider arteCorpo(String arte, Object? avatar) {
-  final c = _coresDe(avatar);
+  final cfg = _configDe(avatar), c = _coresDe(cfg);
+  if (cfg['corpo'] == 'feminino') arte = 'mulher/${arte.split('/').last}';
   return c.every((x) => x == null) ? AssetImage('assets/$arte.webp') : _ArteTingida(arte, c[0], c[1], c[2]);
+}
+
+/// A imagem do corpo numa caixa em que a arte masculina ocupa [ele]; [k] = pontos de tela por ponto da arte. Vai dentro de um Stack.
+Widget camadaCorpo(String arte, Object? avatar, Rect ele, double k) {
+  final r = corpoEla(arte, avatar)?.onde ?? ele;
+  return Positioned(
+    left: r.left * k,
+    top: r.top * k,
+    width: r.width * k,
+    height: r.height * k,
+    child: Image(image: arteCorpo(arte, avatar), gaplessPlayback: true, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+  );
 }
 
 /// A arte pintada uma vez só; quem guarda e descarta é o cache de imagens do Flutter.
@@ -51,7 +89,7 @@ class _ArteTingida extends ImageProvider<_ArteTingida> {
   ImageStreamCompleter loadImage(_ArteTingida k, ImageDecoderCallback decode) => OneFrameImageStreamCompleter(_pinta());
 
   Future<ImageInfo> _pinta() async {
-    final l = await Future.wait([_abre('assets/$arte.webp'), _abre('assets/uniforme/${arte.split('/').last}.webp')]);
+    final l = await Future.wait([_abre('assets/$arte.webp'), _abre('assets/uniforme/${arte.startsWith('mulher/') ? 'mulher_' : ''}${arte.split('/').last}.webp')]);
     final arteImg = l[0], mascara = l[1];
     try {
       final b = await Future.wait([for (final i in l) i.toByteData(format: ui.ImageByteFormat.rawStraightRgba)]);
@@ -120,11 +158,12 @@ Uint8List tingir(Tinta t) {
 
 /// Uma peça do uniforme sozinha (cartão do editor e da Loja), recortada do corpo em pé (corpo_pe: o último quadro da folha "triste").
 class PecaUniforme extends StatelessWidget {
-  const PecaUniforme(this.campo, this.id, {super.key});
+  const PecaUniforme(this.campo, this.id, {super.key, this.corpo});
   final String campo, id;
+  final String? corpo;
 
   static const _arte = Size(228, 388);
-  static const _recorte = {'jaqueta': Rect.fromLTRB(0, 0, 228, 246), 'calca': Rect.fromLTRB(24, 164, 214, 336), 'tenis': Rect.fromLTRB(8, 306, 228, 388)};
+  static const _recorte = {'jaqueta': Rect.fromLTRB(0, 0, 228, 246), 'calca': Rect.fromLTRB(24, 164, 214, 336), 'tenis': Rect.fromLTRB(8, 306, 228, 388), 'corpo': Rect.fromLTRB(0, 0, 228, 388)};
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +180,7 @@ class PecaUniforme extends StatelessWidget {
                 top: -r.top * k,
                 width: _arte.width * k,
                 height: _arte.height * k,
-                child: Image(image: arteCorpo('resultado/corpo_pe', {campo: id}), fit: BoxFit.fill, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+                child: Image(image: arteCorpo('resultado/corpo_pe', {'corpo': corpo, campo: id}), fit: BoxFit.fill, filterQuality: FilterQuality.medium, gaplessPlayback: true),
               ),
             ]),
           );

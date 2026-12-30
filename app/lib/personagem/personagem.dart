@@ -42,7 +42,7 @@ const personagemPadrao = <String, String>{
   'pele': 'pele3', 'cabelo': 'short04', 'cor_cabelo': 'castanho_esc', 'olhos': 'variant12', 'sobrancelhas': 'variant03', 'boca': 'variant23',
   'detalhe': 'nenhum', 'oculos': 'nenhum', 'brinco': 'nenhum', 'chapeu': 'nenhum', 'piercing': 'nenhum',
   'barba': 'nenhum', 'fundo': 'auto', 'cenario': 'alta',
-  'jaqueta': 'original', 'calca': 'original', 'tenis': 'original',
+  'corpo': 'masculino', 'jaqueta': 'original', 'calca': 'original', 'tenis': 'original',
 };
 
 Map<String, String> personagemDe(Object? x) {
@@ -211,7 +211,7 @@ class PecaSozinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (coresUniforme.containsKey(campo)) return PecaUniforme(campo, id);
+    if (campo == 'corpo' || coresUniforme.containsKey(campo)) return PecaUniforme(campo, id, corpo: cfg['corpo']);
     if (campo == 'fundo') {
       return FractionallySizedBox(
         widthFactor: .86,

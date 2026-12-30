@@ -55,10 +55,10 @@ class CorpoGolpe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, bc) {
-        final k = bc.maxWidth / p.larg, lado = p.raio * 1.03 / .2896 * k;
+        final k = bc.maxWidth / p.larg, ela = corpoEla('golpe/pose${p.n}', cfg), rosto = ela?.rosto ?? p.rosto, lado = (ela?.raio ?? p.raio) * 1.03 / .2896 * k;
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned(left: p.rosto.dx * k - .477 * lado, top: p.rosto.dy * k - .508 * lado, width: lado, height: lado, child: PersonagemFigura(cfg: cfg, tamanho: lado)),
-          Positioned.fill(child: Image(image: arteCorpo('golpe/pose${p.n}', cfg), fit: BoxFit.fill, filterQuality: FilterQuality.medium, gaplessPlayback: true)),
+          Positioned(left: rosto.dx * k - .477 * lado, top: rosto.dy * k - .508 * lado, width: lado, height: lado, child: PersonagemFigura(cfg: cfg, tamanho: lado)),
+          camadaCorpo('golpe/pose${p.n}', cfg, Rect.fromLTWH(0, 0, p.larg, p.alt), k),
         ]);
       });
 }

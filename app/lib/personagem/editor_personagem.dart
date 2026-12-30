@@ -27,7 +27,7 @@ import '../uniforme.dart' show coresUniforme;
 typedef _Aba = ({String id, String nome, String? cor, List<String> pecas});
 const List<_Aba> _abasTela = [
   (id: 'cabelo', nome: 'CABELO', cor: 'cor_cabelo', pecas: ['cabelo']),
-  (id: 'uniforme', nome: 'UNIFORME', cor: null, pecas: ['jaqueta', 'calca', 'tenis']),
+  (id: 'uniforme', nome: 'CORPO', cor: null, pecas: ['corpo', 'jaqueta', 'calca', 'tenis']),
   (id: 'pele', nome: 'PELE', cor: 'pele', pecas: ['detalhe']),
   (id: 'fundo', nome: 'FUNDO', cor: null, pecas: ['fundo']),
   (id: 'olhos', nome: 'OLHOS', cor: null, pecas: ['olhos']),
@@ -37,10 +37,10 @@ const List<_Aba> _abasTela = [
   (id: 'acessorios', nome: 'ACESSÓRIOS', cor: null, pecas: ['chapeu', 'brinco', 'piercing']),
   (id: 'sobrancelhas', nome: 'SOBRANCELHAS', cor: null, pecas: ['sobrancelhas']),
 ];
-const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING', 'jaqueta': 'JAQUETA', 'calca': 'CALÇA', 'tenis': 'TÊNIS'};
+const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING', 'corpo': 'CORPO', 'jaqueta': 'JAQUETA', 'calca': 'CALÇA', 'tenis': 'TÊNIS'};
 
 /// O que dá para mexer no primeiro avatar.
-const _noKit = {'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
+const _noKit = {'corpo', 'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
 
 class EditorPersonagem extends StatefulWidget {
   const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1, this.kit, this.inicial});
@@ -180,7 +180,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _sortear() {
     final r = Random(), novo = {..._cfg};
     _itens.forEach((campo, itens) {
-      if (campo == 'fundo' || campo == 'cenario' || coresUniforme.containsKey(campo)) return; // sorteia só o rosto
+      if (campo == 'fundo' || campo == 'cenario' || campo == 'corpo' || coresUniforme.containsKey(campo)) return; // sorteia só o rosto
       final livres = [for (final i in itens) if (_livre(i)) '${i['id']}'];
       if (livres.isEmpty || !novo.containsKey(campo)) return;
       novo[campo] = livres.contains('nenhum') && r.nextDouble() < .6 ? 'nenhum' : livres[r.nextInt(livres.length)];

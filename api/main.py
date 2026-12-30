@@ -4391,7 +4391,7 @@ def perfil_personagem_salvar(b: PersonagemCfg, q: Quem = Depends(quem)) -> dict:
         except Exception:
             antes = None
         # o app antigo não conhece o uniforme: o que ele não manda continua como está
-        novo = {**{k: antes[k] for k in PG.UNIFORME if antes and k in antes}, **b.personagem} if isinstance(b.personagem, dict) else b.personagem
+        novo = {**{k: antes[k] for k in (*PG.UNIFORME, "corpo") if antes and k in antes}, **b.personagem} if isinstance(b.personagem, dict) else b.personagem
         cfg = PG.validar(novo, PG.liberadas(_pg_compradas(q), antes))
     except PG.ErroPersonagem as e:
         raise HTTPException(400, str(e))
