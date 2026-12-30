@@ -17,9 +17,6 @@ import 'pecas_ouro.dart' show barlow;
 import 'preparando.dart' show cenarioPreparando;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 
-/// A liga do jogador (a Home atualiza ao carregar). Define o emblema da busca de adversário.
-final ligaArena = ValueNotifier<String>('bronze');
-
 /// Dicas da tela de carregamento (trocam a cada 3 s).
 const dicasCarregando = [
   'Se ninguém aparecer, você enfrenta um BOT, um adversário do próprio jogo.',
@@ -41,10 +38,13 @@ Map<String, dynamic>? confrontoAtual;
 /// O avatar do jogador (a Home atualiza ao carregar): aparece na busca antes de o servidor mandar o confronto.
 Object? meuAvatar;
 
+/// O nome e o clã do jogador, também da Home.
+String? meuNome, meuCla;
+
 bool _portalAberto = false;
 
-/// Toca em BATALHAR: a interface some suavemente e a busca começa na hora. A cápsula mostra só uma sombra enquanto o servidor
-/// procura; quando ele CONFIRMA o adversário, ela se abre e o rosto dele aparece.
+/// Toca em BATALHAR: a interface some suavemente e a busca começa na hora. Em cima fica só uma sombra enquanto o servidor
+/// procura; quando ele CONFIRMA o adversário, o corpo, o rosto e o cenário dele aparecem.
 Future<void> abrirPortal(BuildContext context, {required Api api, required String rota, required Future<Map<String, dynamic>> Function() entrar, required String Function(String id) confronto, required Route<void> Function(String id) abrir}) async {
   if (_portalAberto) return;
   _portalAberto = true;
@@ -90,7 +90,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
   int _falhas = 0;
   bool _saiu = false; // já saiu da fila (partida achada ou cancelada): o dispose não precisa avisar o servidor
   bool _achou = false;
-  String _msg = 'PROCURANDO\nADVERSÁRIO';
+  String _msg = 'PROCURANDO...';
   String? _erro;
   Map<String, dynamic>? _dados; // confronto real (você e o adversário)
   String? _salaId;
@@ -178,7 +178,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
           _consulta?.cancel();
           setState(() => _erro = 'Ninguém apareceu agora. Tente de novo em instantes.');
         default:
-          setState(() => _msg = r['reservado'] == true ? 'ADVERSÁRIO\nENCONTRADO' : 'PROCURANDO\nADVERSÁRIO');
+          setState(() => _msg = r['reservado'] == true ? 'ADVERSÁRIO ENCONTRADO' : 'PROCURANDO...');
       }
       _falhas = 0;
     } catch (e) {
@@ -203,12 +203,13 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
       c = await widget.api.get(widget.confronto(id)).timeout(const Duration(milliseconds: 2500)); // se demorar, a porta abre sem os retratos
     } catch (_) {}
     if (!mounted) return;
-    final temAdv = ((c?['adversarios'] as List?) ?? const []).isNotEmpty;
+    final advs = (c?['adversarios'] as List?)?.whereType<Map>().toList() ?? const <Map>[], temAdv = advs.isNotEmpty;
+    if (temAdv) unawaited(precacheImage(AssetImage('assets/perfil/cenario_${cenarioDoAvatar(advs.first['avatar_img'])}.webp'), context, onError: (_, __) {}));
     confrontoAtual = temAdv ? c : null;
     confrontoPartida = confrontoAtual; // o topo da mesa mostra os avatares dos dois
     setState(() {
       _dados = temAdv ? c : null;
-      _msg = 'ADVERSÁRIO\nENCONTRADO';
+      _msg = 'ADVERSÁRIO ENCONTRADO';
     });
     if (MediaQuery.of(context).disableAnimations) {
       _entrada.value = 1; // animações desligadas no aparelho: segue direto
@@ -233,12 +234,13 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
       backgroundColor: const Color(0xFF162A5E),
       body: Stack(fit: StackFit.expand, children: [
         CenaBusca(
-          liga: ligaArena.value,
-          titulo: _erro != null ? 'BUSCA\nENCERRADA' : _msg,
+          titulo: _erro != null ? 'BUSCA ENCERRADA' : _msg,
           tempo: _erro != null ? '' : '${_seg ~/ 60}:${(_seg % 60).toString().padLeft(2, '0')}',
           relogio: _relogio,
           entrada: _entrada,
           avatarVoce: meuAvatar,
+          nomeVoce: meuNome,
+          claVoce: meuCla,
           voce: _dados?['voce'] as Map?,
           adv: (_dados?['adversarios'] as List?)?.whereType<Map>().firstOrNull,
           parada: _erro != null,
@@ -248,21 +250,12 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             child: IgnorePointer(
               ignoring: _achou,
               child: Stack(children: [
+                if (_erro != null) Positioned(left: 55 * u, right: 55 * u, top: 2160 * u, child: FaixaDica(u: u, texto: _erro!, erro: true)),
+                if (procurando && widget.rota == '/trade/fila') Positioned(left: 55 * u, right: 55 * u, top: 2196 * u, child: TrocaPlano(api: widget.api, u: u)), // só o duelo rápido usa os setups da mesa
                 Positioned(
-                  left: 64 * u,
-                  right: 64 * u,
-                  top: 1965 * u,
-                  // dica trocando a cada 4 s enquanto procura
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    child: FaixaDica(key: ValueKey(procurando ? _seg ~/ 4 : _erro), u: u, texto: _erro ?? dicasCarregando[(_seg ~/ 4) % dicasCarregando.length], erro: _erro != null),
-                  ),
-                ),
-                if (procurando && widget.rota == '/trade/fila') Positioned(left: 64 * u, right: 64 * u, top: 2181 * u, child: TrocaPlano(api: widget.api, u: u)), // só o duelo rápido usa os setups da mesa
-                Positioned(
-                  left: 343 * u,
-                  right: 343 * u,
-                  top: 2355 * u,
+                  left: 335 * u,
+                  right: 335 * u,
+                  top: 2345 * u,
                   child: BotaoResultado(
                     u: u,
                     alt: 130,

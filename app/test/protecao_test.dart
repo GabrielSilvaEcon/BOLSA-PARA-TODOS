@@ -200,7 +200,7 @@ void main() {
     final relogio = ValueNotifier<double>(1);
     final entrada = AnimationController(vsync: const TestVSync(), duration: const Duration(seconds: 1), value: 1);
     Widget cena(Map adv) => Scaffold(
-        body: CenaBusca(liga: 'bronze', titulo: 'ADVERSÁRIO ENCONTRADO', tempo: '', relogio: relogio, entrada: entrada, avatarVoce: null, adv: adv, voce: const {'nome': 'Ana'}, rodape: (_) => const SizedBox()));
+        body: CenaBusca(titulo: 'ADVERSÁRIO ENCONTRADO', tempo: '', relogio: relogio, entrada: entrada, avatarVoce: null, adv: adv, voce: const {'nome': 'Ana'}, rodape: (_) => const SizedBox()));
     await _abre(t, cena({'nome': 'BOT rafa_trader', 'avatar_img': 'pg:{}', 'bot': true, 'bot_nivel': 'Difícil'}));
     expect(find.text('BOT rafa_trader'), findsOneWidget);
     expect(find.text('ADVERSÁRIO DO JOGO'), findsOneWidget);

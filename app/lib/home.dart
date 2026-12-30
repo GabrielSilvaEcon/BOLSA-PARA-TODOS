@@ -181,8 +181,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   Widget _cena() {
-    ligaArena.value = '${_div['id'] ?? 'bronze'}'; // a busca de adversário usa a liga e o avatar daqui
-    meuAvatar = _eu?['avatar_img'];
+    meuAvatar = _eu?['avatar_img']; // a busca de adversário usa o avatar, o nome e o clã daqui
+    final pf = _eu?['perfil'] as Map?;
+    meuNome = [pf?['nome'], pf?['usuario']].whereType<String>().where((n) => n.isNotEmpty).firstOrNull;
+    meuCla = (_home?['cla'] as Map?)?['nome'] as String?;
     final patr = _cart['patrimonio'] ?? patrimonioConhecido;
     return CenaInicio(
       api: widget.api,
