@@ -5,7 +5,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'idioma/pecas.dart';
 
-import 'personagem/aro_vip.dart';
 import 'animacoes.dart' show Salta;
 import 'api.dart';
 import 'efeitos_home.dart' show Efeitos;
@@ -146,28 +145,20 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
 
   /// O rosto dentro do aro da arte; a plaquinha do nome cobre a parte de baixo do círculo.
   Widget _rosto(double u, double cx, double cy, double r, double plaquinha, Object? img, Key key) {
-    final vip = temVip(img), a = vip ? r * 1.62 : r; // a borda do Passe Premium cobre o aro da arte
-    final conteudo = OverflowBox(
-      alignment: Alignment.topCenter,
-      maxWidth: 2 * a * u,
-      maxHeight: 2 * a * u,
-      child: Center(
-        child: Salta(
-          atraso: key == const Key('x1_rival') ? 450 : 100,
-          child: AroVip(de: img, rosto: 1.06, furo: .97, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
-        ),
-      ),
-    );
     return Positioned(
       key: key,
-      left: (cx - a) * u,
-      top: (cy - a) * u,
-      width: 2 * a * u,
-      height: (vip ? 2 * a : plaquinha - cy + a) * u,
-      // a borda larga continua dos dois lados da plaquinha, como se passasse por trás dela
-      child: vip
-          ? SemAroComum(pedacos: [Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTRB((a - 143) * u, (plaquinha - cy + a) * u, (a + 143) * u, 3 * a * u), Radius.circular(20 * u)))], child: conteudo)
-          : ClipRect(child: conteudo),
+      left: (cx - r) * u,
+      top: (cy - r) * u,
+      width: 2 * r * u,
+      height: (plaquinha - cy + r) * u,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxWidth: 2 * r * u,
+          maxHeight: 2 * r * u,
+          child: Salta(atraso: key == const Key('x1_rival') ? 450 : 100, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
+        ),
+      ),
     );
   }
 

@@ -13,7 +13,7 @@ import 'package:tickerhunters/conquistas_batalha.dart';
 import 'package:tickerhunters/corpo_inteiro.dart';
 import 'package:tickerhunters/liga_tela.dart';
 import 'package:tickerhunters/perfil_meu.dart';
-import 'package:tickerhunters/personagem/aro_vip.dart' show ArteVip;
+import 'package:tickerhunters/corpo_inteiro.dart' show posesDanca;
 import 'package:tickerhunters/personagem/cenario.dart';
 import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
@@ -116,10 +116,10 @@ void main() {
   testWidgets('mostra os dados reais do jogador, de cima a baixo', (t) async {
     await _montar(t, _perfil());
     for (final x in const [
-      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', 'NÍVEL 12', 'PEIXE-ESPADA', '1.150 troféus', '62% vitórias', 'MINHA COLEÇÃO', 'CONQUISTAS', '31 vitórias', '19 derrotas', '+T\$ 8.420', //
+      '@gabriel', '1.640 / 1.800 XP', 'NÍVEL 12', 'PEIXE-ESPADA', '1.150 troféus', '62% vitórias', 'MINHA COLEÇÃO', 'CONQUISTAS', '31 vitórias', '19 derrotas', '+T\$ 8.420', //
       '+1,8%', '+12,4%', '-6,1%', 'TOUROS DA BOLSA', 'Gestor',
     ]) {
-      expect(find.text(x), findsOneWidget, reason: x);
+      expect(find.text(x), x == 'TOUROS DA BOLSA' ? findsNWidgets(2) : findsOneWidget, reason: x); // o clã: aos pés do personagem e no cartão
     }
     for (final x in ['Sequência', 'Ranking', 'Lições', 'Patrimônio', 'MEUS RECORDES']) {
       expect(find.text(x), findsNothing, reason: x); // os recordes ficam no Relatório do Trader
@@ -253,11 +253,30 @@ void main() {
     expect(api.salvos, isEmpty);
   });
 
-  testWidgets('o personagem aparece de corpo inteiro; com o Passe Premium, a borda dele fica atrás', (t) async {
-    await _montar(t, _perfil());
-    expect([find.byType(CorpoDanca).evaluate().length, find.byType(ArteVip).evaluate().length], [1, 0]);
-    await _montar(t, _perfil()..['personagem'] = {'pele': 'pele3', 'vip': '2026-12'});
-    expect([find.byType(CorpoDanca).evaluate().length, find.byType(ArteVip).evaluate().length], [1, 1]);
+  testWidgets('o personagem fica no meio do cenário, e o nome não cobre a coroa', (t) async {
+    for (final z in const [Size(393, 830), Size(360, 640)]) {
+      for (final extra in const [{}, {'chapeu': 'liga_baleia'}]) {
+        t.view.physicalSize = z;
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(const SizedBox());
+        await _montar(t, _perfil()..['personagem'] = {'pele': 'pele3', ...extra});
+        final cena = t.getRect(find.byKey(const Key('perfil_banner'))), boneco = t.getRect(find.byKey(const Key('perfil_avatar'))), nome = t.getRect(find.byKey(const Key('perfil_arroba')));
+        final p = posesDanca[1], k = boneco.width / p.larg;
+        expect(boneco.left + p.pes.dx * k, moreOrLessEquals(cena.center.dx, epsilon: 1));
+        final alto = extra.containsKey('chapeu') ? 233 * k : 0;
+        expect(nome.bottom, lessThanOrEqualTo(boneco.top - alto + 1), reason: '$z $extra');
+      }
+    }
+  });
+
+  testWidgets('aos pés do personagem vai o nome do clã, nunca o título; sem clã, nada', (t) async {
+    final faixa = find.byKey(const Key('perfil_cla_nome'));
+    await _montar(t, _perfil(), cla: _comCla);
+    expect(find.descendant(of: faixa, matching: find.text('TOUROS DA BOLSA')), findsOneWidget);
+    expect(find.text('INVESTIDOR EM FORMAÇÃO'), findsNothing);
+    await _montar(t, _perfil(), cla: const {'cla': null, 'convites': []});
+    expect(faixa, findsNothing);
   });
 
   testWidgets('cabe em uma tela só, sem rolar', (t) async {

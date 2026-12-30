@@ -6,7 +6,6 @@ import 'package:flutter/material.dart' hide Semantics, Text;
 import 'idioma/idioma.dart';
 import 'idioma/pecas.dart';
 
-import 'personagem/aro_vip.dart';
 import 'perfil.dart' show imagemAvatar;
 
 import 'animacoes.dart';
@@ -784,18 +783,18 @@ class _RankingTelaState extends State<RankingTela> {
           : _imgIcone('icone_trofeu', t);
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
-    return AroVip(de: img, furo: .97, child: Container(
+    return Container(
       width: tam,
       height: tam,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: const Color(0xFF1D3B7B),
-        boxShadow: temVip(img) ? null : [BoxShadow(color: cor, spreadRadius: aro), if (aro > 2) BoxShadow(color: cor, blurRadius: 14)],
+        boxShadow: [BoxShadow(color: cor, spreadRadius: aro), if (aro > 2) BoxShadow(color: cor, blurRadius: 14)],
       ),
       child: ClipOval(
         child: imagemAvatar(img),
       ),
-    ));
+    );
   }
 }
 

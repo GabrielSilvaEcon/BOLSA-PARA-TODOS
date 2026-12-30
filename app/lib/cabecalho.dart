@@ -10,7 +10,6 @@ import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart';
 import 'moedas_voando.dart';
 import 'pecas_ouro.dart' show barlow, escalaArte;
-import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
 import 'som.dart';
@@ -92,11 +91,8 @@ class TopoJogador extends StatelessWidget {
           SizedBox(width: 5 * v),
           SizedBox.square(
             dimension: 190 * v,
-            // solto na frente do cenário, sem círculo; quem tem o Passe Premium continua com a borda dele em volta
-            child: AroVip(
-              de: cfg,
-              child: OverflowBox(maxWidth: 230 * v, maxHeight: 230 * v, child: PersonagemFigura(cfg: cfg, tamanho: (temVip(cfg) ? 172 : 222) * v, cabe: true)),
-            ),
+            // solto na frente do cenário, sem círculo
+            child: OverflowBox(maxWidth: 230 * v, maxHeight: 230 * v, child: PersonagemFigura(cfg: cfg, tamanho: 222 * v, cabe: true)),
           ),
           SizedBox(width: 24 * v),
           Expanded(

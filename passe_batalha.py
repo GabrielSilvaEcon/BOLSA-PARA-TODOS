@@ -13,6 +13,7 @@ PONTOS = {"vitoria": 10, "empate": 6, "derrota": 4}
 PRECO_PREMIUM = "19,90"                            # em reais, por temporada; a compra ainda não está ligada (falta a cobrança da Google Play)
 IDS_MAX = 300
 ITEM_PREMIUM = "com_trono"                         # quem ativa o Premium ganha na hora e fica com ele para sempre
+JAQUETA = "av_jaqueta_ouro"                        # a outra peça exclusiva: é de quem tem ou já teve o Premium (vale enquanto ITEM_PREMIUM for da pessoa)
 TS_SEM_SETUP = 200                                 # quem já completou todos os setups recebe T$ no lugar
 
 # A grátis é bem menor que a premium (decisão do dono): prêmio só nos níveis pares, setups e T$ se alternando, e nenhum visual.

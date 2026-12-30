@@ -195,7 +195,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     return nv['maximo'] == true ? 1.0 : ((nv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
   }
 
-  // ---- o personagem de corpo inteiro no cenário dele, com o nome ao lado
+  // ---- o personagem de corpo inteiro no cenário dele, com o nome em cima
   Widget _cena(Map d, double u, double alt) {
     final nv = (d['nivel'] as Map?) ?? const {}, pct = _xp(d), usuario = '${d['usuario'] ?? ''}';
     void editar() => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: d['personagem']));
@@ -205,14 +205,12 @@ class _PerfilTelaState extends State<PerfilTela> {
       personagem: d['personagem'],
       nivel: nv['nivel'],
       nome: '${d['nome'] ?? 'Jogador'}',
-      titulo: '${d['titulo'] ?? ''}',
+      cla: '${_cla?['nome'] ?? ''}'.trim(),
       usuario: usuario.isEmpty
           ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(32 * u, cor: const Color(0xFF7CC8FF))))
           : Text('@$usuario', style: rubik(34 * u, cor: const Color(0xFF7CC8FF))),
       aoTocar: editar,
-      abaixo: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 30 * u),
-        child: SizedBox(
+      abaixo: SizedBox(
           height: 40 * u,
           child: Stack(alignment: Alignment.center, children: [
             _barra(pct, u, alt: 40),
@@ -221,7 +219,6 @@ class _PerfilTelaState extends State<PerfilTela> {
                 child: Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP',
                     style: rubik(28 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0xE6301C00), blurRadius: 6 * u), Shadow(color: const Color(0xB3301C00), offset: Offset(0, 2 * u), blurRadius: 3 * u)]))),
           ]),
-        ),
       ),
       // o pincel troca o avatar; o lápis, o cenário
       extras: [

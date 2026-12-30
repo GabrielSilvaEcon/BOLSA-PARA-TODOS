@@ -12,7 +12,6 @@ import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte, RaiosLuz;
 import 'mesa_pecas.dart' show Confere;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'pecas_ouro.dart' show barlow, escalaArte;
-import 'personagem/aro_vip.dart';
 import 'personagem/personagem.dart';
 import 'procurar.dart' show procurarAdversario;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
@@ -112,7 +111,6 @@ Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async 
         builder: (ctx) => LigaTela(
             api: api,
             t: t,
-            vip: temVip(personagemDe(personagem)),
             rosto: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 65, busto: true),
             aoJogar: () {
               Navigator.of(ctx).pop();
@@ -124,11 +122,10 @@ Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async 
 }
 
 class LigaTela extends StatefulWidget {
-  const LigaTela({super.key, required this.api, required this.t, required this.rosto, this.vip = false, this.aoJogar});
+  const LigaTela({super.key, required this.api, required this.t, required this.rosto, this.aoJogar});
   final Api api;
   final Map<String, dynamic> t; // resposta de /trofeus
   final Widget rosto; // o rosto que o jogador escolheu como avatar
-  final bool vip; // tem o Passe Premium: usa a borda dele no lugar do aro
   final VoidCallback? aoJogar;
 
   @override
@@ -597,14 +594,11 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
               top: 6 * u,
               width: 184 * u,
               height: 184 * u,
-              child: AroVip(
-                de: widget.vip ? const {'vip': '1'} : null,
-                child: CustomPaint(
-                  painter: _Medalha(u),
-                  child: Padding(
-                    padding: EdgeInsets.all(12 * u),
-                    child: ClipOval(child: ColoredBox(color: const Color(0xFFECB240), child: Transform.scale(scale: 1.12, child: FittedBox(fit: BoxFit.cover, child: widget.rosto)))),
-                  ),
+              child: CustomPaint(
+                painter: _Medalha(u),
+                child: Padding(
+                  padding: EdgeInsets.all(12 * u),
+                  child: ClipOval(child: ColoredBox(color: const Color(0xFFECB240), child: Transform.scale(scale: 1.12, child: FittedBox(fit: BoxFit.cover, child: widget.rosto)))),
                 ),
               ),
             ),

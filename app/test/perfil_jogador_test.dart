@@ -6,7 +6,6 @@ import 'package:tickerhunters/cla/cla_membros.dart';
 import 'package:tickerhunters/corpo_inteiro.dart';
 import 'package:tickerhunters/mensagens.dart';
 import 'package:tickerhunters/perfil_jogador.dart';
-import 'package:tickerhunters/personagem/aro_vip.dart' show ArteVip;
 
 import 'cla_test.dart' show ApiFalsa, membro;
 
@@ -56,7 +55,7 @@ void main() {
       expect(find.byType(PerfilJogador), findsOneWidget);
       expect(t.getSize(find.byType(PerfilJogador)).width, lessThan(tela.width));
       final lista = find.descendant(of: find.byType(PerfilJogador), matching: find.byType(Scrollable)).first;
-      for (final x in ['Bia', '@bia_h', 'CAÇADORA', 'Gosto de swing trade', 'VOCÊS DOIS', '3 × 2', '1 empate', 'LIGA PEIXE-ESPADA', '1.150 troféus', 'TOUROS DA BOLSA', 'Nível 4 • Gestor', '60%', '6 vitórias', '3 derrotas', 'SETUPS NA MESA', 'Engolfo de alta', 'IFR', 'CONQUISTAS', '6 de 15']) {
+      for (final x in ['Bia', '@bia_h', 'Gosto de swing trade', 'VOCÊS DOIS', '3 × 2', '1 empate', 'LIGA PEIXE-ESPADA', '1.150 troféus', 'TOUROS DA BOLSA', 'Nível 4 • Gestor', '60%', '6 vitórias', '3 derrotas', 'SETUPS NA MESA', 'Engolfo de alta', 'IFR', 'CONQUISTAS', '6 de 15']) {
         for (var i = 0; i < 60 && find.text(x).evaluate().isEmpty; i++) {
           await t.drag(lista, const Offset(0, -80));
           await t.pump();
@@ -70,14 +69,15 @@ void main() {
     });
   }
 
-  testWidgets('o personagem aparece de corpo inteiro; a borda do Passe e a bolinha de hoje só quando valem', (t) async {
+  testWidgets('o personagem aparece de corpo inteiro, com o clã aos pés; a bolinha de hoje só quando vale', (t) async {
     await abrir(t, perfil({'personagem': {'pele': 'pele3'}, 'atividade': null}));
     int n(Finder f) => f.evaluate().length;
-    expect([n(find.byType(CorpoDanca)), n(find.byType(ArteVip)), n(find.byKey(const Key('pj_hoje')))], [1, 0, 0]);
+    expect([n(find.byType(CorpoDanca)), n(find.byKey(const Key('pj_hoje'))), n(find.text('CAÇADORA'))], [1, 0, 0]);
     expect(find.text('NÍVEL 7'), findsOneWidget);
     expect(find.byKey(const Key('perfil_avatar')), findsNothing, reason: 'o personagem dos outros não abre o editor');
-    await abrir(t, perfil({'personagem': {'pele': 'pele3', 'vip': '2026-12'}}));
-    expect([n(find.byType(CorpoDanca)), n(find.byType(ArteVip)), n(find.byKey(const Key('pj_hoje')))], [1, 1, 1]);
+    expect(find.descendant(of: find.byKey(const Key('perfil_cla_nome')), matching: find.text('TOUROS DA BOLSA')), findsOneWidget);
+    await abrir(t, perfil({'cla': null}));
+    expect([n(find.byType(CorpoDanca)), n(find.byKey(const Key('perfil_cla_nome'))), n(find.byKey(const Key('pj_hoje')))], [1, 0, 1]);
     expect(t.takeException(), isNull);
   });
 

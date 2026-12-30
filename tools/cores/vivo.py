@@ -13,7 +13,7 @@ from PIL import Image
 
 FORA = re.compile(r"assets/(?:idiomas/[^/]+/)?(avatares|logos|personagem|emotes|moedas|molduras|golpe|fonts|som|arena|notif)/|assets/(abertura|logo_th|mascote)|/brasao_|/moeda_|/medalha|/cenario_|/fbat_|/escudo_"
                   r"|/corpo_|/danca|/trono_|/video_|/logo_|/urso|_urso|/av_|/item_|/cabeca|"
-                  r"lib/(escudo|visual_batalha|emotes|corpo_inteiro|corpo_quadros|previa_item|config|versao)\.dart|lib/personagem/(personagem|cenario|aro_vip)\.dart|lib/cla/cla_arte\.dart|lib/mesa/golpe_|lib/idioma/")
+                  r"lib/(escudo|visual_batalha|emotes|corpo_inteiro|corpo_quadros|previa_item|config|versao)\.dart|lib/personagem/(personagem|cenario)\.dart|lib/cla/cla_arte\.dart|lib/mesa/golpe_|lib/idioma/")
 MEIA = re.compile(r"lib/(mesa/|grafico)|assets/(mesa_incompleta)/")     # onde se lê o gráfico: o fundo fica mais escuro
 
 

@@ -9,7 +9,7 @@ Para adicionar uma peça nova: incluir aqui + o desenho SVG em app/assets/person
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 VERSAO = 2
 ANGULOS = ("frente",)
@@ -157,6 +157,8 @@ _TONS = {"jaqueta": ("Jaqueta", 120, (("vermelho", "vermelha"), ("verde", "verde
 UNIFORME = tuple(_TONS)
 for _c, (_nome, _preco, _tons) in _TONS.items():
     CATALOGO[_c] = {"nome": _nome, "pecas": [_p("original", "Original")] + [_p(i, f"{_nome} {n}", preco=_preco) for i, n in _tons]}
+# A jaqueta de quem tem ou já teve o Passe Premium (api/main.py, _pecas_do_passe): nunca se vende nem sai de cofre. O preço só define a raridade.
+CATALOGO["jaqueta"]["pecas"].append({**_p("ouro", "Jaqueta dourada", preco=900), "so_em": {"texto": "Pass Premium", "como": "vem com o Pass Premium"}})
 # O corpo que aparece na busca, no resultado e nos golpes. Escolher é grátis: aparência de ninguém depende de pagar.
 CATALOGO["corpo"] = {"nome": "Corpo", "pecas": [_p("masculino", "Masculino"), _p("feminino", "Feminino")]}
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "fundo": FUNDOS}
@@ -192,15 +194,7 @@ def normalizar(cfg) -> dict | None:
         v = str(cfg.get(k) or "")
         if v in _ids(k):
             out[k] = v
-    if cfg.get("vip") == temporada():
-        out["vip"] = cfg["vip"]
     return out
-
-
-def temporada() -> str:
-    """O mês de agora em Brasília, a mesma temporada do Ticker Pass. "vip" no personagem = tem a borda do Passe Premium nesta temporada:
-    só o servidor grava (o editor nunca) e, quando a temporada vira, a marca deixa de valer sozinha."""
-    return datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m")
 
 
 def liberadas(compradas: set[str] | None, atual) -> set[str]:
@@ -224,7 +218,7 @@ def validar(cfg, compradas: set[str] | None = None) -> dict:
         if not p:
             raise ErroPersonagem("Escolha uma das opções disponíveis.")
         if p["preco_tc"] and f"{k}:{v}" not in compradas:
-            raise ErroPersonagem(f"{p['nome']} ainda não é seu: " + (f"{como_ganha_liga(p['so_liga'])}." if p.get("so_liga") else "compre na Loja."))
+            raise ErroPersonagem(f"{p['nome']} ainda não é seu: " + (f"{como_ganha_liga(p['so_liga'])}." if p.get("so_liga") else f"{p['so_em']['como']}." if p.get("so_em") else "compre na Loja."))
         out[k] = v
     return out
 

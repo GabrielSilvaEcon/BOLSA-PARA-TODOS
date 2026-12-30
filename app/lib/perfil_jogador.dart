@@ -249,7 +249,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
           personagem: p['personagem'] ?? _daFoto(p['avatar_img']),
           nivel: p['nivel'],
           nome: '${p['nome']}',
-          titulo: '${p['titulo'] ?? ''}'.trim(),
+          cla: '${(p['cla'] as Map?)?['nome'] ?? ''}'.trim(),
           hoje: p['atividade'] == 'hoje',
           usuario: Text('@${p['usuario']}', style: rubik(34 * u, cor: const Color(0xFF7CC8FF))),
         ),
