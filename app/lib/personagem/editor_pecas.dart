@@ -8,7 +8,6 @@ import '../notif_icones.dart' show semAcento;
 import '../animacoes.dart' show Pressionavel;
 import '../perfil_pecas.dart';
 import 'personagem.dart' show comoGanhaLiga;
-import '../toque.dart';
 
 /// Peças do editor de avatar, nas medidas da arte aprovada (largura 1125): `u` = largura da tela / 1125.
 const _ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF4D169), Color(0xFFDB9F3A)]);
