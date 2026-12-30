@@ -63,7 +63,7 @@ Antes de vender: fale com um contador (nota fiscal e imposto) e com um advogado 
 **Categoria:** Jogos → Simulação. **E-mail:** TickerHunters@gmail.com
 **Política de privacidade:** https://tickerhunters-api.onrender.com/privacidade (nas traduções, acrescente `?idioma=pt-PT`, `?idioma=en` ou `?idioma=es`)
 **Exclusão de conta:** https://tickerhunters-api.onrender.com/excluir-conta
-**Imagens:** `docs/play/icone-512.png` e, em `docs/play/<idioma>/`, `destaque.jpg` (1024×500) e as 8 capturas. Para refazer: começo de `tools/loja/montar.mjs`.
+**Imagens:** `docs/play/icone-512.png` e, em `docs/play/<idioma>/`, `destaque.jpg` (1024×500) e as 8 capturas, numeradas na ordem da página. Para refazer: começo de `tools/loja/montar.mjs`.
 
 ## 9. Formulário "Segurança dos dados"
 Base: o que o código faz hoje. Revise se algo mudar.

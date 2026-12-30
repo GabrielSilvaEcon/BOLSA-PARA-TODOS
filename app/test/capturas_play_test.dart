@@ -18,6 +18,7 @@ import 'package:tickerhunters/idioma/arte_idioma.dart';
 import 'package:tickerhunters/idioma/idioma.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
+import 'package:tickerhunters/portal.dart';
 import 'package:tickerhunters/ranking.dart';
 import 'package:tickerhunters/resultado_partida.dart';
 import 'package:tickerhunters/som.dart';
@@ -37,7 +38,7 @@ Map<String, String> _dicionario(String p) => (jsonDecode(File('assets/idiomas/$p
 final _loja = jsonDecode(File('test/fixtures/loja.json').readAsStringSync()) as Map<String, dynamic>;
 
 /// A partida contra outro jogador: os dois no topo, com o resultado de cada um.
-Map<String, dynamic> _partida(double meu, String adv, String corAdv) {
+Map<String, dynamic> _partida(double meu, double pct, double adv) {
   final d = fixture('mesa_inicio')..remove('tutorial');
   return {
     ...d,
@@ -46,15 +47,15 @@ Map<String, dynamic> _partida(double meu, String adv, String corAdv) {
     'placar': {
       ...d['placar'] as Map,
       'jogadores': [
-        {'rotulo': 'Você', 'voce': true, 'pos': 1, 'txt': '+T\$ ${meu.toStringAsFixed(2).replaceAll('.', ',')}', 'cor': 'up'},
-        {'rotulo': 'Alex', 'voce': false, 'pos': 2, 'txt': adv, 'cor': corAdv},
+        {'rotulo': 'Você', 'voce': true, 'pos': 1, 'txt': '+T\$ ${meu.toStringAsFixed(2).replaceAll('.', ',')}', 'pct': pct, 'cor': 'up'},
+        {'rotulo': 'Alex', 'voce': false, 'pos': 2, 'txt': '', 'pct': adv, 'cor': adv < 0 ? 'down' : 'up'},
       ],
     },
   };
 }
 
 Map<String, dynamic> _comPosicao() {
-  final d = _partida(12.15, '+T\$ 4,30', 'up');
+  final d = _partida(12.15, 2.43, .86);
   return {
     ...d,
     'mesa': {
@@ -68,7 +69,7 @@ Map<String, dynamic> _comPosicao() {
 }
 
 Map<String, dynamic> _comMartelo() {
-  final d = comSetup(_partida(6.40, '−T\$ 2,10', 'down')), ev = (d['setup'] as Map)['evento'] as Map;
+  final d = comSetup(_partida(6.40, 1.28, -.42)), ev = (d['setup'] as Map)['evento'] as Map;
   (ev['setup'] as Map)['resumo'] = 'Padrão de candle: possível reversão de alta quando o preço rejeita um suporte.';
   ((ev['padrao'] as Map)['licao'] as Map)['ideia'] = 'Os vendedores empurraram o preço para baixo, mas os compradores o devolveram até perto da abertura.';
   return d..addAll({'setup': {...d['setup'] as Map, 'evento': {...ev, 'preco': 51.13, 'stop': 50.63, 'alvo': 52.13, 'nivel': 3}}});
@@ -77,7 +78,7 @@ Map<String, dynamic> _comMartelo() {
 final _fim = {
   'resultado': {'pontos': 42.8, 'fin': {'pnl': 42.8, 'pct_aposta': 8.56, 'bonus_cartas': []}},
   'revelado': {'ticker': 'PMPLN', 'nome': 'Pampolim Alimentos', 'de': '', 'ate': '', 'tf_nome': '15 min', 'demo': true},
-  'placar': [{'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': 42.8}, {'rotulo': 'Alex', 'voce': false, 'pos': 2, 'pontos': 18.5}],
+  'placar': [{'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': 42.8, 'pct_total': 8.56}, {'rotulo': 'Alex', 'voce': false, 'pos': 2, 'pontos': 18.5, 'pct_total': 3.7}],
   'xp': {'xp': 40},
   'trofeus': {
     'delta': 30, 't': 1430, 'divisao': 'Peixe-Espada', 'resultado': 'vitoria', 'cofre': 'raro', 'passe': {'pts': 10},
@@ -221,6 +222,14 @@ void main() {
     }
 
     captura('batalha', (t) => mesa(t, 'batalha', _comPosicao));
+    captura('duelo', (t) {
+      final api = ApiFalsa({
+        'POST /trade/fila/sair': (_) => <String, dynamic>{},
+        'POST /trade/fila': (_) => {'estado': 'partida', 'id': 's1'},
+        'GET /confronto': (_) => {'voce': {'nome': 'Hunter', 'cla': 'Market Wolves', 'avatar_img': _rosto({..._meu, 'cenario': 'neon'})}, 'adversarios': [{'nome': 'Alex', 'cla': 'Bull Run', 'avatar_img': _rosto({'cabelo': 'long05', 'pele': 'pele6', 'fundo': 'ouro', 'cenario': 'samurai'})}]},
+      });
+      return foto(t, 'duelo', () => PortalBatalhaTela(api: api, rota: '/trade/fila', entrar: () => api.post('/trade/fila', {}), confronto: (_) => '/confronto', abrir: (_) => MaterialPageRoute<void>(builder: (_) => const SizedBox())));
+    });
     captura('setup', (t) => mesa(t, 'setup', _comMartelo));
     captura('inicio', (t) => foto(t, 'inicio', () => Scaffold(body: Stack(children: [
           Positioned.fill(child: HomeTela(api: _apiHome())),

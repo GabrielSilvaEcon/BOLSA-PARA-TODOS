@@ -16,7 +16,7 @@ TickerHunters: Duelo de Trade
 Duelos de trade em gráficos simulados e dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1605/4000)**
+**Descrição completa (1615/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
@@ -43,7 +43,7 @@ No TickerHunters você disputa partidas rápidas de trade em gráficos simulados
 • Participe da guerra de clãs: 48 horas na mesma moeda fictícia, com dinheiro virtual.
 
 📚 APRENDA JOGANDO
-• Lições curtas de trading, investimentos, criptomoedas e finanças do dia a dia.
+• Lições curtas de trading, economia, investimentos, criptomoedas e finanças do dia a dia.
 • Um Mentor que comenta as suas operações.
 • Treino para praticar no seu ritmo.
 
@@ -73,7 +73,7 @@ TickerHunters: Duelo de Trade
 Duelos de trade em gráficos simulados e dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1597/4000)**
+**Descrição completa (1607/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
@@ -100,7 +100,7 @@ No TickerHunters disputa partidas rápidas de trade em gráficos simulados, de e
 • Participe na guerra de clãs: 48 horas na mesma moeda fictícia, com dinheiro virtual.
 
 📚 APRENDA ENQUANTO JOGA
-• Lições curtas de trading, investimentos, criptomoedas e finanças do dia a dia.
+• Lições curtas de trading, economia, investimentos, criptomoedas e finanças do dia a dia.
 • Um Mentor que comenta as suas operações.
 • Treino para praticar ao seu ritmo.
 
@@ -130,7 +130,7 @@ TickerHunters: Trading Duels
 Trading duels on simulated charts with virtual money. Read, trade and win!
 ```
 
-**Descrição completa (1588/4000)**
+**Descrição completa (1599/4000)**
 
 ```
 Two traders. One chart. The better trader wins.
@@ -157,7 +157,7 @@ In TickerHunters you play quick trading matches on simulated charts of fictional
 • Join the clan war: 48 hours on the same fictional coin, with virtual money.
 
 📚 LEARN AS YOU PLAY
-• Short lessons on trading, investing, crypto and everyday money.
+• Short lessons on trading, economics, investing, crypto and everyday money.
 • A Mentor who comments on your trades.
 • Training mode to practice at your own pace.
 
@@ -187,7 +187,7 @@ TickerHunters: Duelos de Bolsa
 Duelos de trading en gráficos simulados y dinero virtual. ¡Lee, opera y gana!
 ```
 
-**Descrição completa (1687/4000)**
+**Descrição completa (1697/4000)**
 
 ```
 Dos traders. El mismo gráfico. Gana quien opera mejor.
@@ -214,7 +214,7 @@ En TickerHunters juegas partidas rápidas de trading en gráficos simulados, de 
 • Participa en la guerra de clanes: 48 horas en la misma moneda ficticia, con dinero virtual.
 
 📚 APRENDE JUGANDO
-• Lecciones cortas de trading, inversiones, criptomonedas y finanzas del día a día.
+• Lecciones cortas de trading, economía, inversiones, criptomonedas y finanzas del día a día.
 • Un Mentor que comenta tus operaciones.
 • Entrenamiento para practicar a tu ritmo.
 
