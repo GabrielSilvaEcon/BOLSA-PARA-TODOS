@@ -34,14 +34,14 @@ void main() {
     expect(find.byKey(const Key('mentor_aula')), findsNothing); // sem conexão com o servidor: sem os botões
   });
 
-  testWidgets('AULA COMPLETA abre o Aprender em Trading e TREINAR ISSO abre o Treino Gráfico', (t) async {
+  testWidgets('AULA COMPLETA abre o Aprender em Análise técnica e TREINAR ISSO abre o Treino Gráfico', (t) async {
     final api = ApiFalsa({});
     await abre(t, dados, api: api);
     await t.ensureVisible(find.byKey(const Key('mentor_aula')));
     await t.tap(find.byKey(const Key('mentor_aula')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(t.widget<AreaTela>(find.byType(AreaTela)).area, 'trading');
+    expect(t.widget<AreaTela>(find.byType(AreaTela)).area, 'tecnica');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
