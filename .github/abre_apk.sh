@@ -1,6 +1,6 @@
 #!/bin/bash
 # Instala o APK num Android de teste e confere se ele abre, continua aberto e mostra alguma coisa. Uso: abre_apk.sh app-x86_64-release.apk
-# Se o Android de teste cair sozinho, tenta de novo (até 3 vezes). Se quem fechar for o app, reprova na hora.
+# Se o Android de teste cair sozinho, tenta de novo (até 6 vezes). Se quem fechar for o app, reprova na hora.
 set -u
 APK=$1; PKG=com.tickerhunters.tickerhunters; SDK=$ANDROID_HOME; IMG="system-images;android-34;google_apis;x86_64"
 export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME   # sem isto, quem cria e quem liga o aparelho procuram em pastas diferentes
@@ -59,7 +59,7 @@ tenta() {   # 0 = abriu, 1 = o app falhou, 2 = o aparelho caiu
   [ -n "$A" ] && [ "$A" = "$B" ] || { fechou; return 1; }
   echo "O app abriu e continuou aberto (processo $B)"
 }
-for n in 1 2 3; do tenta; X=$?; [ $X = 2 ] || break; echo "tentativa $n sem resposta"; done
+for n in 1 2 3 4 5 6; do tenta; X=$?; [ $X = 2 ] || break; echo "tentativa $n sem resposta"; done
 [ $X = 0 ] || { [ $X = 2 ] && echo "::error::O Android de teste não respondeu: nada foi conferido"; exit 1; }
 
 # não basta continuar aberto: a tela precisa ter imagem. A foto pequena vai também no registro, para conferir sem baixar nada
