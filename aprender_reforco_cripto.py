@@ -17,7 +17,7 @@ LICOES = {
     'lk_blockchain': dict(
         cartao='Imagine o mesmo caderno copiado em milhares de casas. Para mentir, seria preciso invadir quase todas.',
         mais=['**Em uma frase:** a segurança vem das muitas cópias e de quem valida os blocos em troca de recompensa.'],
-        perguntas=[W('Monte a frase sobre as cópias.', 'Quanto mais|computadores guardam|o registro,|mais difícil é fraudar.', 'Uma cópia adulterada não combina com as outras e é rejeitada pela rede.'),
+        perguntas=[W('Monte a frase sobre as cópias.', 'Quanto mais computadores|guardam|o registro,|mais difícil é fraudar.', 'Uma cópia adulterada não combina com as outras e é rejeitada pela rede.'),
                    E('Na prova de participação, o que o validador arrisca se trapacear?', 'As moedas que deixou travadas|A conta de luz|O nome dele|Nada', 0, 'As moedas travadas servem de garantia. Quem engana a rede pode perdê-las.'),
                    O('Coloque em ordem, na prova de trabalho.', 'Computadores disputam uma conta difícil|Um deles acha a resposta|A rede confere e aceita o bloco|O vencedor recebe a recompensa', 'A rede confere antes de pagar. Resposta errada não ganha nada.')]),
     'lb_cr_bitcoin': dict(
@@ -52,7 +52,7 @@ LICOES = {
         cartao='Deixar com a corretora é como usar um guarda-volumes. Guardar sozinho é ser o próprio cofre.',
         mais=['**Ligada ou desligada da internet:** a carteira **quente** fica conectada e é prática para o dia a dia. A **fria** fica desconectada e é mais protegida contra ataques. Muita gente deixa pouco na quente e o resto na fria.',
               '**Em uma frase:** ou você confia numa empresa, ou assume a guarda das chaves e das palavras.'],
-        perguntas=[W('Monte a frase sobre a autocustódia.', 'Mais controle|traz também|mais|responsabilidade.', 'Sem empresa no meio, não há a quem pedir uma segunda via.'),
+        perguntas=[W('Monte a frase sobre a autocustódia.', 'Mais controle|traz|também mais|responsabilidade.', 'Sem empresa no meio, não há a quem pedir uma segunda via.'),
                    P('Ligue cada situação ao tipo de guarda que combina.', 'Uso pequeno todo dia=Carteira quente|Guardar por muitos anos=Carteira fria|Não quer cuidar de chaves=Custódia na corretora', 'Não existe jeito perfeito. Cada um troca praticidade por proteção.'),
                    E('A corretora em que Ivo deixava tudo parou os saques. Qual risco apareceu?', 'O da frase perdida|O de depender da empresa|O do halving|O da internet lenta', 1, 'As chaves estavam com ela. Sem a empresa, ele não consegue mover nada.')]),
     'lb_cr_exchanges': dict(
@@ -62,7 +62,7 @@ LICOES = {
                    E('Antes de depositar bastante, qual teste simples faz sentido?', 'Ver se o site tem animação|Perguntar num grupo anônimo|Depositar tudo e esperar|Pôr um valor pequeno e tentar sacar', 3, 'Sacar mostra se a plataforma devolve o dinheiro. Mesmo assim, o teste não garante o futuro.')]),
     'lb_cr_golpes': dict(
         cartao='O golpista de cripto adora duas coisas: a sua pressa e as suas doze palavras.',
-        perguntas=[W('Monte a regra do suporte.', 'Suporte de verdade|nunca pede|a frase|de recuperação.', 'Quem pede já se entregou: é golpe, mesmo com logotipo e nome certos.'),
+        perguntas=[W('Monte a regra do suporte.', 'Suporte de verdade|nunca pede|a sua frase|de recuperação.', 'Quem pede já se entregou: é golpe, mesmo com logotipo e nome certos.'),
                    E('O site é igual ao da corretora, mas o endereço tem uma letra trocada. O que é?', 'Uma versão nova|Um site falso para roubar a senha|Um erro sem importância|O site para celular', 1, 'Digitar o endereço ou usar um favorito salvo evita cair na cópia.'),
                    O('Chegou uma oferta "imperdível" de cripto. Coloque em ordem o que fazer.', 'Não clicar em nada|Procurar a empresa pelo canal oficial|Ver se há alerta das autoridades|Denunciar se for golpe', 'Os links da própria mensagem levam aonde o golpista quer.')]),
     'lk_golpes': dict(
@@ -124,7 +124,7 @@ DESAFIOS = {
         ('lb_cr_carteiras', E('Onde a frase de recuperação fica MENOS segura?', 'Num papel dentro de um cofre|Gravada em metal|Dividida em lugares seguros|Numa foto na nuvem', 3, 'Se alguém entrar na conta da nuvem, encontra a foto e leva tudo.')),
         ('lb_cr_exchanges', W('Monte a dica sobre senhas.', 'Use uma senha|só para a corretora|e ative|a segunda etapa.', 'Assim, mesmo que uma senha vaze, falta o código que só você recebe.')),
         ('lk_golpes', E('A "plataforma" mostra lucro de 40%, mas pede uma taxa para sacar. O que fazer?', 'Pagar e sacar|Pedir desconto na taxa|Parar de enviar dinheiro e denunciar|Chamar mais gente', 2, 'Cada pagamento novo só aumenta a perda. Guarde as conversas como prova.')),
-        ('lk_carteiras', C('A carteira que fica desconectada da internet é a carteira ___.', 'quente|fria|aberta|falsa', 1, 'Ela dá mais trabalho para usar, e é justamente isso que protege.')),
+        ('lk_carteiras', C('A carteira que fica desconectada da internet é chamada de ___.', 'carteira quente|carteira fria|carteira aberta|carteira falsa', 1, 'Ela dá mais trabalho para usar, e é justamente isso que protege.')),
         ('lb_cr_carteiras', M('Quem fica com a responsabilidade na autocustódia?', 'Quem guarda a frase|O gerente do banco|A própria pessoa dona das moedas|A loja que vendeu o celular', [0, 2], 'Não existe um botão "esqueci minha senha" para as chaves da carteira.')),
         ('lb_cr_carteiras', O('Coloque em ordem a criação de uma carteira própria.', 'Baixar do site oficial|Anotar a frase no papel|Testar com um valor pequeno|Só depois guardar mais', 'O teste mostra se a pessoa sabe enviar, receber e recuperar o acesso.')),
         ('lb_cr_golpes', E('Manchete inventada: "Celebridade doa bitcoins em transmissão ao vivo". Qual é a explicação mais provável?', 'Ela ficou generosa|Vídeo falso para atrair vítimas|É um feriado|A rede fez uma promoção', 1, 'Imagens de famosos são copiadas para dar confiança. Ninguém dobra dinheiro de estranhos.'))],
@@ -134,7 +134,7 @@ DESAFIOS = {
         ('l_cripto', V('De madrugada o preço das criptomoedas fica congelado até a manhã.', False, 'O mercado de cripto não fecha. O preço pode mudar muito enquanto todos dormem.')),
         ('lk_defi', E('Um contrato passou por auditoria. O que isso garante?', 'Que nunca será invadido|Que alguém revisou, mas ainda pode haver falha|Que o rendimento é fixo|Que o governo aprovou', 1, 'A auditoria reduz o risco. Contratos revisados também já foram atacados.')),
         ('lk_riscos', W('Monte a ordem das prioridades.', 'Primeiro|vem a reserva,|e só depois|uma fatia de risco.', 'Sem reserva, um imprevisto obriga a vender justamente na baixa.')),
-        ('lk_analise', C('Se 1 bilhão de moedas podem existir e só 100 milhões circulam, ainda faltam ___.', 'nenhuma|100 milhões|900 milhões|2 bilhões', 2, 'Muita moeda ainda vai chegar, e isso pode pressionar o preço para baixo.')),
+        ('lk_analise', C('Se 1 bilhão de moedas podem existir e só 100 milhões circulam, ainda faltam ___.', 'zero|100 milhões|900 milhões|2 bilhões', 2, 'Muita moeda ainda vai chegar, e isso pode pressionar o preço para baixo.')),
         ('lb_cr_risco', M('Quais atitudes aumentam o risco sem necessidade?', 'Pesquisar antes|Usar o dinheiro do aluguel|Ter um limite de perda|Comprar com empréstimo', [1, 3], 'As duas criam uma obrigação que não espera o preço se recuperar.')),
         ('lk_defi', E('Os criadores de um protocolo novo sumiram com o dinheiro dos usuários. Qual é o nome disso?', 'Rug pull|Halving|Dividendo|Custódia fria', 0, 'Projetos anônimos e muito novos são os mais comuns nesse golpe.')),
         ('lk_analise', O('Coloque em ordem a análise de um projeto.', 'Entender para que ele serve|Conferir quem está por trás|Ver a quantidade de moedas|Decidir se entra e com quanto', 'O tamanho da fatia vem no fim, depois de conhecer os riscos.'))],

@@ -13,6 +13,8 @@ import re
 MODULOS = ("trading", "investimentos", "cripto", "financas", "cartoes", "especializacoes", "certificacoes")
 CARTAO_DESAFIO = "Hora de misturar tudo o que você viu nesta trilha. São 10 perguntas, com casos e manchetes inventados."
 
+DESAFIO_ANTIGO = "le_desafio"
+
 # trilha -> o que muda nela: área, título, descrição e as lições, na ordem. O que não aparece aqui fica como está.
 TRILHAS: dict[str, dict] = {
     # ---- Educação financeira
@@ -138,6 +140,8 @@ def aplicar(unidades: list[dict], licoes: list[dict], aulas: dict[str, dict], ni
             l["cartao"] = r["cartao"]
             if r.get("mais"):
                 _aula(aula, r["mais"])
+            if lid == DESAFIO_ANTIGO:                       # já fechava a trilha com 5 perguntas; agora tem as 10 dos outros Desafios
+                l["desafio"] = True
             l["exercicios"] = list(l["exercicios"]) + [dict(e, **({"fonte": list(fontes)} if fontes else {}), **({"validado": data} if data else {})) for e in r["perguntas"]]
     por_id = {u["id"]: u for u in unidades}
     for m in mods:
