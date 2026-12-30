@@ -11,9 +11,8 @@ void main() {
       for (var sai = 4; sai < MercadoTreino.nPartida; sai++) {
         final m = MercadoTreino(Treino.primeira);
         final antes = [for (final v in m.visiveis) _c(v)];
-        expect(m.confirmarEstrategia(lado), isNull);
-        expect([for (final v in m.visiveis) _c(v)], antes, reason: 'o histórico não muda com a escolha');
         expect(m.acao({'tipo': 'mercado', 'direcao': lado, 'q': 200}), isNull);
+        expect([for (final v in m.visiveis) _c(v)], antes, reason: 'o histórico não muda com a escolha');
         for (var i = 0; i < sai; i++) {
           m.revelarUma();
           expect(m.aberto, greaterThan(0), reason: 'vela $i');
@@ -27,7 +26,7 @@ void main() {
   }
 
   test('partida 1: quem não encerra também vence, no fim do tempo', () {
-    final m = MercadoTreino(Treino.primeira)..confirmarEstrategia('baixa');
+    final m = MercadoTreino(Treino.primeira);
     m.acao({'tipo': 'mercado', 'direcao': 'baixa', 'q': 100});
     while (m.fase != 'fim') {
       m.revelarUma();
@@ -47,9 +46,6 @@ void main() {
     expect(toques, 3);
     final m = MercadoTreino(Treino.estrategia, segPorVela: 1), ev = <String>[];
     m.aoEvento = ev.add;
-    expect(m.confirmarEstrategia('baixa'), contains('suporte'));
-    expect(m.fase, 'analise');
-    expect(m.confirmarEstrategia('alta'), isNull);
     m.rodando = true;
     m.andar(60);
     expect(m.revelados, MercadoTreino.velaSetup); // a partida para na janela do setup, mesmo com o relógio correndo
@@ -72,16 +68,13 @@ void main() {
     }
     expect(m.operacoes.single['motivo'], 'alvo');
     expect(m.total, greaterThan(m.totalRival));
-    expect(ev, containsAllInOrder(['estrategia', 'setup', 'abriu', 'saiu', 'fim']));
+    expect(ev, containsAllInOrder(['setup', 'abriu', 'saiu', 'fim']));
   });
 
   test('o Mentor segura o relógio enquanto fala e acompanha o lado escolhido', () {
     final m = MercadoTreino(Treino.primeira, segPorVela: 1), c = ControleTreino(m, limiteDemora: const Duration(hours: 1));
-    expect(c.alvos, ['esc_direcao']);
-    m.confirmarEstrategia('baixa');
     expect(c.passo.id, 'a_entra');
-    expect(c.texto, contains('VENDER'));
-    expect(c.alvos, ['esc_vender']);
+    expect(c.alvos, ['esc_comprar', 'esc_vender']); // a pessoa escolhe o lado no próprio botão
     m.andar(30);
     expect(m.revelados, 0);
     m.acao({'tipo': 'mercado', 'direcao': 'baixa', 'q': 100});
@@ -111,10 +104,10 @@ void main() {
   });
 
   test('duas tentativas erradas: o Mentor ajuda mais', () {
-    final c = ControleTreino(MercadoTreino(Treino.estrategia), limiteDemora: const Duration(hours: 1));
-    c.proximo();
-    c.proximo();
-    expect(c.passo.id, 'b_traca');
+    final c = ControleTreino(MercadoTreino(Treino.primeira), limiteDemora: const Duration(hours: 1));
+    while (c.passo.id != 'a_stop') {
+      c.proximo();
+    }
     final antes = c.texto;
     c.erro();
     c.erro();
@@ -125,8 +118,7 @@ void main() {
   test('ApiTreino responde no formato do servidor, sem rede', () async {
     final api = ApiTreino(MercadoTreino(Treino.primeira));
     final r = await api.post('/treino');
-    expect((r['id'], r['tela']['modo'], r['tela']['simples']), ('treino', 'analise', true));
-    await api.post('/treino/treino/estrategia', {'direcao': 'alta'});
+    expect((r['id'], r['fase'], r['tela']['modo']), ('treino', 'replay', 'replay'));
     final r2 = await api.post('/treino/treino/acao', {'dados': {'tipo': 'mercado', 'direcao': 'alta', 'q': 10}});
     expect(r2['tela']['mesa']['posicao']['q'], 10);
     expect(() => api.post('/treino/treino/acao', {'dados': {'tipo': 'zzz'}}), throwsA(isA<Exception>()));
@@ -135,7 +127,6 @@ void main() {
   for (final (lado, stop, alvo) in const [('alta', 20.0, 20.76), ('baixa', 21.0, 20.24), ('alta', 20.7, 25.0)]) {
     test('partida 1: stop ou alvo colado no preço não encerra sozinho, a pessoa zera ($lado, $stop, $alvo)', () {
       final m = MercadoTreino(Treino.primeira, segPorVela: 1), c = ControleTreino(m, limiteDemora: const Duration(hours: 1));
-      m.confirmarEstrategia(lado);
       m.acao({'tipo': 'mercado', 'direcao': lado, 'q': 100});
       m.andar(30);
       c.proximo();

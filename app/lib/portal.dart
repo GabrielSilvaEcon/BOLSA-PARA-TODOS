@@ -10,7 +10,6 @@ import 'api.dart';
 import 'central_seguranca.dart' show escolherNumero;
 import 'som.dart';
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
-import 'mesa_trade.dart' show TrocaPlano;
 import 'busca_cena.dart';
 import 'corpo_inteiro.dart' show CorpoInteiro, Movimento;
 import 'efeitos_home.dart' show Efeitos;
@@ -231,7 +230,6 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final procurando = !_achou && _erro == null;
     return Scaffold(
       backgroundColor: const Color(0xFF162A5E),
       body: Stack(fit: StackFit.expand, children: [
@@ -253,7 +251,6 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
               ignoring: _achou,
               child: Stack(children: [
                 if (_erro != null) Positioned(left: 55 * u, right: 55 * u, top: 2160 * u, child: FaixaDica(u: u, texto: _erro!, erro: true)),
-                if (procurando && widget.rota == '/trade/fila') Positioned(left: 55 * u, right: 55 * u, top: 2196 * u, child: TrocaPlano(api: widget.api, u: u)), // só o duelo rápido usa os setups da mesa
                 Positioned(
                   left: 335 * u,
                   right: 335 * u,

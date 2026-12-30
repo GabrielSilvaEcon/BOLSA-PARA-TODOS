@@ -18,7 +18,7 @@ import 'api.dart';
 import 'emotes.dart';
 import 'fechamento.dart';
 import 'escudo.dart';
-import 'estrategia.dart';
+import 'largada.dart';
 import 'navegacao.dart';
 import 'ordem_respostas.dart';
 import 'partida_cancelada.dart';
@@ -30,7 +30,7 @@ import 'estado_partida.dart';
 
 /// Partida solo do Trade Battle. A mesa (gráfico, boleta, placar) é a MESMA do app antigo; aqui o app só faz a ponte com o servidor:
 /// cria a partida (`POST /trade/solo`) ou entra na da sala (`/trade/salas/{id}`), consulta o andamento a cada segundo e manda as jogadas
-/// (`/estrategia` e `/acao`). No fim, abre o relatório da partida (o mesmo do app antigo).
+/// (`/acao` e `/setup`). No fim, abre o relatório da partida (o mesmo do app antigo).
 class PartidaTela extends StatefulWidget {
   const PartidaTela({super.key, required this.api, this.corrida = 'rapida', this.salaId, this.inicio, this.corpoInicio, this.aoFimTreino, this.camada});
   final Api api;
@@ -72,8 +72,8 @@ class _PartidaTelaState extends State<PartidaTela> {
   Map<String, dynamic>? _fimDados;
   bool _resultadoAberto = false;
 
-  /// Fase da estratégia na partida corrida: o app mostra o gráfico próprio com as ferramentas de desenho (a mesa fica por baixo).
-  bool _estrategia = false;
+  /// Antes de o gráfico andar: a mesa já está na tela, travada, com a contagem por cima.
+  bool _largada = false;
 
   /// O relógio e as jogadas pedem ao servidor ao mesmo tempo: descarta a resposta que chega atrasada.
   final _ordem = OrdemRespostas();
@@ -182,8 +182,8 @@ class _PartidaTelaState extends State<PartidaTela> {
       _mesa.desenhar(args);
       _fechamento.currentState?.atualizar(args);
       final est = r['fase'] == 'analise' && args['corrida'] == true; // pela fase da partida: no fim a tela também vem como "analise"
-      if (est != _estrategia) _mesa.toques(!est);
-      if (mounted && (est || est != _estrategia)) setState(() => _estrategia = est);
+      if (est != _largada) _mesa.toques(!est);
+      if (mounted && (est || est != _largada)) setState(() => _largada = est);
     }
     if (r['fim'] != null && !_fim) {
       _fim = true;
@@ -240,7 +240,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       if (mounted) Navigator.of(context).maybePop();
       return;
     }
-    if (ev != 'confirmar' && ev != 'acao' && ev != 'setup') {
+    if (ev != 'acao' && ev != 'setup') {
       await _consultar(); // tempo, próxima etc.: o servidor anda sozinho pelo relógio
       return;
     }
@@ -248,11 +248,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     final id = _ordem.novo();
     try {
       final Map<String, dynamic> r;
-      if (ev == 'confirmar') {
-        final plano = (v['plano'] as Map?) ?? {'direcao': v['direcao'], 'tipo': v['tipo']};
-        r = await widget.api.post('$_base/estrategia', {'direcao': plano['direcao'], 'tipo': plano['tipo']});
-        _seqOk = seq;
-      } else if (ev == 'setup') {
+      if (ev == 'setup') {
         // decisão da janela do setup (entrar/recusar): quem vale é o servidor, com o prazo dele
         r = await widget.api.jogar('$_base/setup', {'acao': (v['dados'] as Map?)?['acao'], 'q': (v['dados'] as Map?)?['q']});
       } else {
@@ -435,20 +431,7 @@ class _PartidaTelaState extends State<PartidaTela> {
           if (widget.salaId != null && _pid != null && !_fim)
             Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base, lugar: _mesa.sobreBoleta))),
           if (widget.aoFimTreino == null) Positioned.fill(child: SafeArea(child: AvisoFechamento(key: _fechamento))),
-          if (_estrategia && _ultima != null && _pid != null)
-            Positioned.fill(
-              child: EstrategiaView(
-                api: widget.api,
-                base: _base,
-                args: _ultima!,
-                // a resposta da estratégia é a mais nova: qualquer consulta que estava no ar (e voltaria com a fase velha, "análise") é descartada
-                aoResponder: (r) {
-                  _ordem.novo();
-                  _aplicar(r);
-                },
-                aoVoltar: () => Navigator.of(context).maybePop(),
-              ),
-            ),
+          if (_largada && _ultima != null) Positioned.fill(child: LargadaPartida(seg: (_ultima!['seg'] as num?)?.toInt() ?? 0)),
           if (_pid == null) const Positioned.fill(child: PreparandoCena()),
           if (widget.camada != null) Positioned.fill(child: widget.camada!),
         ],

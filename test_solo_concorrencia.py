@@ -29,7 +29,7 @@ def _no_meio_da_consulta(monkeypatch, fazer):
 
 def test_confirmar_estrategia_nao_some_se_a_consulta_chega_junto(cli, monkeypatch):
     pid, t = _nova(cli, monkeypatch)
-    t["agora"] += 5
+    t["agora"] += 3
     r_in = {}
     _no_meio_da_consulta(monkeypatch, lambda: r_in.update(r=cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})))
     assert cli.get(f"/trade/solo/{pid}").status_code == 200                 # a consulta que estava no ar
@@ -40,7 +40,7 @@ def test_confirmar_estrategia_nao_some_se_a_consulta_chega_junto(cli, monkeypatc
 
 def test_ordem_nao_some_se_a_consulta_chega_junto(cli, monkeypatch):
     pid, t = _nova(cli, monkeypatch)
-    t["agora"] += 5
+    t["agora"] += 3
     cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})
     t["agora"] += 1
     _no_meio_da_consulta(monkeypatch, lambda: cli.post(f"/trade/solo/{pid}/acao", json={"dados": {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 2}}))
@@ -52,7 +52,7 @@ def test_ordem_nao_some_se_a_consulta_chega_junto(cli, monkeypatch):
 
 def test_consultas_sem_novidade_nao_regravam_o_estado(cli, monkeypatch):
     pid, t = _nova(cli, monkeypatch)
-    t["agora"] += 5
+    t["agora"] += 3
     cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})
     gravacoes = []
     import banco
@@ -65,7 +65,7 @@ def test_consultas_sem_novidade_nao_regravam_o_estado(cli, monkeypatch):
 def test_consulta_que_tem_novidade_perde_a_corrida_refaz_e_a_jogada_continua_valendo(cli, monkeypatch):
     """A consulta também tem algo para gravar (o relógio andou): ela tenta, descobre que a jogada gravou antes, relê e refaz sem apagar a jogada."""
     pid, t = _nova(cli, monkeypatch)
-    t["agora"] += 5
+    t["agora"] += 3
     orig, uma, tentativas = TB.avancar, {"v": True}, {"n": 0}
 
     def av(p, agora, cens=None):

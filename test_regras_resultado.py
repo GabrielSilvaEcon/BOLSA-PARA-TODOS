@@ -5,6 +5,7 @@ import pytest
 import api.main as API
 import banco
 import bots as BOTS
+import trader_battle as TB
 import trader_online_dados as OL
 import trofeus as TF
 from test_social_api import dois  # noqa: F401
@@ -37,7 +38,8 @@ def contra_bot(ana, t):
     pid = ana.post("/trade/fila", json={"corrida": "rapida"}).json()["id"]
     t["a"] += BOTS.BOT_ESPERA_S + 1
     ana.get("/trade/fila")
-    ana.post(f"/trade/salas/{pid}/estrategia", json={"direcao": "alta"})
+    t["a"] += TB.T_ANALISE_S + 1                        # a largada passa sozinha: ninguém confirma nada antes da partida
+    assert ana.get(f"/trade/salas/{pid}").json()["fase"] == "replay"
     return pid
 
 

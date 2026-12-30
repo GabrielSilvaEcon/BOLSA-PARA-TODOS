@@ -337,41 +337,22 @@ def test_colecao_mostra_compra_usa_e_tira(cli):
     assert cli.post("/colecao/usar", json={"id": "nao_existe"}).status_code == 400
 
 
-def test_estrategia_guarda_os_desenhos(cli):
-    pid = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
-    marcas = {"niveis": [{"preco": 25.4, "rotulo": "Suporte", "papel": "suporte"}, {"preco": 27.0, "papel": "inventado"}],
-              "tendencias": [{"i1": 10, "p1": 25.0, "i2": 40, "p2": 26.0}],
-              "zonas": [{"i1": 50, "i2": 30, "p1": 26.2, "p2": 25.8, "reacao": "alta"}, {"i1": 1, "i2": 2, "p1": 1, "p2": 2, "reacao": "?"}],
-              "notas": [{"i": 5, "preco": 25.5, "texto": "fundo duplo"}]}
-    r = cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta", "marcas": marcas})
-    assert r.status_code == 200, r.text
-    m = r.json()["tela"]["inicial"]["marcas"]
-    assert m["niveis"][0]["papel"] == "suporte" and "papel" not in m["niveis"][1]          # papel desconhecido é descartado
-    assert m["zonas"] == [{"i1": 30, "i2": 50, "p1": 25.8, "p2": 26.2, "reacao": "alta"}]   # zona inválida é descartada
-    assert m["tendencias"] and m["notas"][0]["texto"] == "fundo duplo"
-
-
-def test_desenhos_sao_avaliados_no_fim(cli, monkeypatch):
+def test_confirmar_do_app_antigo_nao_vale_bonus_nem_da_erro(cli, monkeypatch):
+    """A leitura antes da partida saiu do jogo. O app antigo ainda manda direção e desenhos: são ignorados, antes ou depois da largada."""
     t = {"agora": 1_000_000.0}
     monkeypatch.setattr(API, "_agora", lambda: t["agora"])
     r = cli.post("/trade/solo", json={"corrida": "rapida"}).json()
-    pid, velas = r["id"], r["tela"]["candles"]
-    ref = velas[-1]["c"]
-    amplitude = sum(c["h"] - c["l"] for c in velas[-14:]) / len(velas[-14:])   # ~ATR: o alvo precisa ficar a mais de 2 ATR para contar como previsão
-    marcas = {"niveis": [{"preco": round(ref + 5 * amplitude, 2), "papel": "alvo"}, {"preco": round(ref * 0.5, 2), "papel": "suporte"}]}
-    cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta", "marcas": marcas})
+    pid, ref = r["id"], r["tela"]["candles"][-1]["c"]
+    corpo = {"direcao": "alta", "marcas": {"niveis": [{"preco": round(ref * 1.02, 2), "papel": "alvo"}, {"preco": round(ref * 0.98, 2), "papel": "suporte"}]}}
+    assert cli.post(f"/trade/solo/{pid}/estrategia", json=corpo).json()["fase"] == "replay"
     t["agora"] += 5
+    assert cli.post(f"/trade/solo/{pid}/estrategia", json=corpo).status_code == 200          # de novo, com o gráfico andando: sem erro
     cli.post(f"/trade/solo/{pid}/acao", json={"dados": {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 50}})
     t["agora"] += TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE + 5
-    fim = cli.get(f"/trade/solo/{pid}").json()
-    lt = fim["fim"]["resultado"]["leitura"]
-    assert [x["papel"] for x in lt["itens"]] == ["alvo", "suporte"]
-    assert lt["itens"][1]["ok"] is None                                    # suporte muito longe: o preço não chegou, não conta
-    assert lt["avaliados"] == 1 and 0.0 <= lt["nota"] <= 100.0                  # nota "acima do acaso": 50 é o neutro
-    rv = fim["fim"]["revelado"]
+    fim = cli.get(f"/trade/solo/{pid}").json()["fim"]
+    assert not (fim["resultado"].get("leitura") or {}).get("itens") and not ((fim["resultado"].get("fin") or {}).get("bonus") or {}).get("pct")
+    rv = fim["revelado"]
     assert rv["demo"] is True and rv["datas"] == [] and rv["de"] == rv["ate"] == ""     # gráfico criado pelo jogo: não há data para mostrar
-    html = cli.get(f"/trade/solo/{pid}/relatorio").json()["html"]
-    assert "Seus desenhos" in html
 
 
 def _cartas_teste():

@@ -772,7 +772,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final rep = d['modo'] == 'replay';
     final fim = rep && seg <= 30;
     final cor = fim ? _verm : const Color(0xFFFFC329);
-    final rot = d['modo'] == 'analise' ? 'ANÁLISE' : (fim ? 'FINAL' : 'AO VIVO');
+    final rot = d['modo'] == 'analise' ? 'LARGADA' : (fim ? 'FINAL' : 'AO VIVO');
     return Container(
       key: const Key('mesa_relogio'),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),

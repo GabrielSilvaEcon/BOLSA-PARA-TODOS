@@ -28,7 +28,8 @@ from datetime import datetime
 
 RODADAS = 10
 MIN_CENARIOS_REAIS = 3                     # abaixo disso a central avisa "modo demonstração" (não depende do número de rodadas)
-T_ANALISE_S = 30
+T_ANALISE_S = 10                           # largada da batalha: o tempo de os dois verem o confronto e entrarem na mesa juntos (na tela, a contagem "COMEÇA EM")
+T_LARGADA_SOLO_S = 5                       # sozinho não há quem esperar: só a contagem curta
 T_REPLAY_S = 30                            # duração do replay: tempo suficiente para acompanhar a operação e encerrá-la quando quiser
 ESPERA_ENTRADA = 0.25                      # fração do replay em que a ordem limite espera o preço tocar a entrada; depois disso entra a mercado
                                            # (0 = sempre a mercado no 1º candle). Assim a operação SEMPRE acontece, tocando ou não o preço de entrada.
@@ -58,7 +59,7 @@ ROTULO_CORRIDA = {"rapida": "Rápida", "intermediaria": "Intermediária", "longa
 CORRIDA_VIVO = {"tf": "30s", "sub": "1s", "k": 30, "n_analise": 120, "n_replay": 60}
 CORRIDAS_VIVO = {"vivo": CORRIDA_VIVO}
 SEG_PASSO_VIVO = 1.0
-T_ESTRATEGIA_VIVO_S = 30.0
+T_ESTRATEGIA_VIVO_S = 10.0                 # largada do modo ao vivo
 
 
 def spec_corrida(nome):
@@ -315,7 +316,7 @@ def config_corrida(formato: str, n_passos: int | None = None, t_analise_s: float
                 "qtd": True, "taxa": TQ.TAXA_B3, "pct_capital": TQ.PCT_CAPITAL, "vivo": True, "passo": TQ.PASSO_CRIPTO, "t_analise_s": float(t_analise_s or T_ESTRATEGIA_VIVO_S),
                 "t_ancora": float(t_ancora or 0.0)}
     return {"v": 4, "motor": MOTOR_MESA, "formato": formato, "rodadas": 1, "n_replay": int(n_passos or sp["n_replay"]), "n_velas": sp["n_replay"],
-            "t_replay_s": float(sp["n_replay"] * SEG_POR_CANDLE), "qtd": True, "taxa": TQ.TAXA_B3, "pct_capital": TQ.PCT_CAPITAL}
+            "t_replay_s": float(sp["n_replay"] * SEG_POR_CANDLE), "qtd": True, "taxa": TQ.TAXA_B3, "pct_capital": TQ.PCT_CAPITAL, "t_analise_s": float(t_analise_s or T_ANALISE_S)}
 
 
 PCT_LOTE = 0.10                # partida corrida: 1 lote = 10% do capital (de 1 a 10 lotes, como os contratos do mini índice)
@@ -381,7 +382,7 @@ def nova_partida(cenario: dict, tf: str, jogadores: list[str], agora: float, pid
     if corrida is not None:
         if cenario.get("corrida") != corrida or (spec_corrida(corrida) or {}).get("tf") != tf:
             raise ErroTrader("o cenário não é desta duração de partida")
-        cfg = config_corrida(corrida, len(cenario["grupo"]), t_analise_s, t_ancora)
+        cfg = config_corrida(corrida, len(cenario["grupo"]), t_analise_s or (T_ANALISE_S if multi else T_LARGADA_SOLO_S), t_ancora)
         p["cfg"] = cfg
         p["cenarios"] = [cenario["id"]]
         p["acoes"], p["seq_acao"], p["pausas"] = [], 0, []
@@ -1022,12 +1023,10 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
     est, real, pt = r["estrategia"], r["real"], r["partes"]
     nome = {"alta": "alta", "baixa": "baixa", "lateral": "lateralização"}
     linhas = []
-    if est.get("sem_registro"):
-        linhas.append(("Sua leitura", "Você não registrou a leitura do gráfico no tempo."))
-    else:
-        if est.get("confianca") is None:                    # partida corrida: a estratégia é a boleta do início
+    if not est.get("sem_registro"):                         # a leitura antes da partida saiu do jogo: só as partidas antigas têm esta linha
+        if est.get("confianca") is None:
             leitura = {"alta": "o preço ia subir", "baixa": "o preço ia cair"}.get(est.get("direcao"))
-            linhas.append(("Sua estratégia", f"Você disse que {leitura}." if leitura else "Você preferiu aguardar para ler o mercado."))
+            linhas += [("Sua estratégia", f"Você disse que {leitura}.")] if leitura else []
         else:
             linhas.append(("Sua leitura", f"Você registrou: {nome.get(est.get('direcao'), '')} ({ROTULO_ESTRATEGIA.get(est.get('tipo'), '').lower()}), confiança {est.get('confianca')}/5."))
     linhas.append(("O mercado", f"O preço foi de {real['ref']:.2f} para {real['fim']:.2f} ({real['mov_pct']:+.1f}%): {nome[real['direcao']]}."))
@@ -1042,7 +1041,8 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
     if not ops:
         if r.get("qualidade_nota") is not None:          # partida corrida: a leitura ainda vale para o ranking de Qualidade
             linhas.append(("Operações", "Você não operou: sem lucro, sem prejuízo e 0 ponto na partida."))
-            linhas.append(("Qualidade", f"Sua leitura vale nota {r['qualidade_nota']:.0f}/100 no ranking de Qualidade."))
+            if est.get("direcao"):
+                linhas.append(("Qualidade", f"Sua leitura vale nota {r['qualidade_nota']:.0f}/100 no ranking de Qualidade."))
             return linhas
         linhas.append(("Operações", "Você não operou nesta rodada: sem lucro, sem prejuízo e 0 ponto."))
         return linhas
@@ -1062,7 +1062,8 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
     if "peso_res" in pt:                                    # partida corrida: 70% resultado + 30% qualidade
         linhas.append(("Resultado", f"Lucro de {pt['x'] * 100:+.2f}% do capital (movimento típico do ativo: {pt['unidade'] * 100:.2f}%) → {pt['res']:+.1f} de 100."))
         conf = f" · confiança {q['confianca']:+.2f}" if est.get("confianca") else ""
-        linhas.append(("Qualidade", f"Direção {q['direcao']:+.0f} · entrada {q['entrada']:+.2f} · risco {q['risco']:+.2f}{conf} → nota {r['qualidade_nota']:.0f}/100."))
+        direcao = f"Direção {q['direcao']:+.0f} · " if est.get("direcao") else ""
+        linhas.append(("Qualidade", f"{direcao}{'e' if direcao else 'E'}ntrada {q['entrada']:+.2f} · risco {q['risco']:+.2f}{conf} → nota {r['qualidade_nota']:.0f}/100."))
         bn, fin = r.get("bonus") or {}, r.get("fin") or {}
         nome = {"suporte": "Suporte", "resistencia": "Resistência", "rompimento": "Rompimento"}
         for x in bn.get("linhas") or []:
@@ -1084,7 +1085,7 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
                 return ("+" if v >= 0 else "−") + "T$ " + f"{abs(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
             efeito = ("aumenta o lucro" if fin.get("bonus_pct", 0) > 0 else "reduz o lucro") if fin["pnl_bruto"] > 0 else ("alivia o prejuízo" if bn.get("alivio_pct") else "prejuízo mantido")
             linhas.append(("Placar", f"Resultado {tf(fin['pnl_bruto'])} com bônus de {fin.get('bonus_pct', 0):.1f}%{teto} ({efeito}) = {tf(fin['pnl'])}."
-                           if fin.get("bonus_pct") else f"Resultado {tf(fin['pnl'])} (sem linha confirmada nem direção certa: sem bônus)."))
+                           if fin.get("bonus_pct") else f"Resultado {tf(fin['pnl'])}."))
         return linhas
     linhas.append(("Resultado", f"Soma das operações: {pt['x'] * 100:+.2f}% (unidade da rodada: {pt['unidade'] * 100:.2f}%) → {pt['base']:+.1f} pontos."))
     linhas.append(("Qualidade", f"Direção {q['direcao']:+.0f} · entrada {q['entrada']:+.2f} · risco {q['risco']:+.2f} · confiança {q['confianca']:+.2f} = {q['total']:+.2f} (ajuste de até ±25%)."))
@@ -1110,8 +1111,8 @@ XP_CANSACO_FIM = 0.25
 
 
 def jogou(p: dict, jog: str) -> bool:
-    """Registrou a leitura em pelo menos uma rodada (quem só deixou o tempo passar não conta como jogador)."""
-    return any(k.split(":", 1)[1] == jog and not e.get("sem_registro") for k, e in p["estrategias"].items())
+    """Operou (ou, nas partidas antigas, registrou a leitura) em pelo menos uma rodada: quem só deixou o tempo passar não conta como jogador. O bot sempre conta."""
+    return jog in (p.get("bots") or {}) or any(a.get("jogador") == jog for a in p.get("acoes") or []) or any(k.split(":", 1)[1] == jog and not e.get("sem_registro") for k, e in p["estrategias"].items())
 
 
 def xp_da_partida(p: dict, jog: str) -> dict:
@@ -1842,7 +1843,8 @@ def avaliar_corrida(cen_r: dict, est: dict, trades: list[dict], fin: dict | None
     pt = base["partes"]
     q = pt["q"]
     if trades:                                              # sem confiança (saiu da boleta): direção, entrada e risco
-        qual = q["total"] if est.get("confianca") else (q["direcao"] + q["entrada"] + q["risco"]) / 3.0
+        qual = (q["total"] if est.get("confianca") else (q["direcao"] + q["entrada"] + q["risco"]) / 3.0 if est.get("direcao")
+                else (q["entrada"] + q["risco"]) / 2.0)      # sem leitura antes da partida: vale só como a pessoa operou
     else:                                                   # sem operação: só a leitura conta
         qual = (q["direcao"] + q["confianca"]) / 2.0 if est.get("confianca") else q["direcao"] / 2.0
     leitura = None

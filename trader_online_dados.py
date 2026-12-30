@@ -46,16 +46,6 @@ class ForaDaSala(ErroSala):
     """Quem pediu não está nesta partida."""
 
 
-def marcas_do_bot(cen: dict, rnd: random.Random) -> dict:
-    """O bot também desenha como uma pessoa: suporte na mínima e resistência na máxima recentes da análise, com um pouco de imprecisão."""
-    an = cen["candles"][max(0, cen["n_analise"] - 40):cen["n_analise"]]
-    if not an:
-        return {}
-    lo, hi = min(c["l"] for c in an), max(c["h"] for c in an)
-    folga = (hi - lo) * 0.04
-    return {"niveis": [{"preco": round(lo + rnd.uniform(-folga, folga), 2), "papel": "suporte"}, {"preco": round(hi + rnd.uniform(-folga, folga), 2), "papel": "resistencia"}]}
-
-
 def _setups_da_partida(jogadores: list[dict], semente: int) -> tuple[dict, dict]:
     """(setups equipados, nível de cada um) por jogador. O bot também leva 3 setups e ativa como uma pessoa."""
     equip, niveis = {}, {}
@@ -568,14 +558,11 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
             n["p"]["vivo_n"] = int(cen["_vivo_n"])
             equip, niveis = _setups_da_partida(d["sala"]["jogadores"], semente)
             n["p"]["setups"] = SV.iniciar(jogs, equip, niveis)   # os setups também valem ao vivo (sem pausa: o mercado não para)
-            ref = cen["candles"][cen["n_analise"] - 1]["c"]
             for j in d["sala"]["jogadores"]:
                 if not BOTS.eh_bot(j["email"]):
                     continue
                 nivel = BOTS.NIVEL[j["nivel"]]
                 n["p"].setdefault("bots", {})[j["email"]] = {"nivel": nivel["id"], "nome": j["nick"], "trofeus": int(j["trofeus"]), "plano": []}
-                TB.salvar_estrategia(n["p"], j["email"], BV.estrategia_inicial(cen, nivel, int(j.get("semente") or semente)),
-                                     marcas_do_bot(cen, random.Random(int(j.get("semente") or semente) + 7)), ref, agora)   # o bot também desenha (aparece na Análise)
             return n
         if corrida in TB.CORRIDAS:                                      # partida corrida: cenário da duração e capital de 5% do caixa de cada um
             cen = TD.escolher_corrida(corrida, semente)
@@ -588,19 +575,13 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
             n["p"] = TB.nova_partida(cen, cen["tf"], jogs, agora, pid=pid, multi=True, apostas=apostas, corrida=corrida)
             equip, niveis = _setups_da_partida(d["sala"]["jogadores"], semente)
             n["p"]["setups"] = SV.iniciar(jogs, equip, niveis)   # o setup de cada um fica congelado: trocar na central não muda esta partida
-            ref = cen["candles"][cen["n_analise"] - 1]["c"]
             ini_r = TB.inicio_rodada(cen, 1, TB._nrp(n["p"]))
             for j in d["sala"]["jogadores"]:
                 if not BOTS.eh_bot(j["email"]):
                     continue
-                nivel = BOTS.NIVEL[j["nivel"]]                            # o bot tem plano de operações e nível de dificuldade; confirma a estratégia na hora
+                nivel = BOTS.NIVEL[j["nivel"]]                            # o bot tem plano de operações e nível de dificuldade
                 plano = BJ.plano_do_bot(cen, ini_r, TB._nrp(n["p"]), nivel, int(j.get("semente") or semente))
                 n["p"].setdefault("bots", {})[j["email"]] = {"nivel": nivel["id"], "nome": j["nick"], "trofeus": int(j["trofeus"]), "plano": plano["plano"]}
-                rnd = random.Random(int(j.get("semente") or semente) + 7)
-                certo = plano["direcao"]                                  # estratégia como a de uma pessoa: tipo variado e, às vezes, o lado errado
-                lado = certo if rnd.random() < nivel["acerto"] else ("baixa" if certo == "alta" else "alta")
-                TB.salvar_estrategia(n["p"], j["email"], {"direcao": lado, "tipo": rnd.choice(("continuacao", "continuacao", "reversao", "rompimento")), "confianca": rnd.randint(2, 4)},
-                                     marcas_do_bot(cen, rnd), ref, agora)
             return n
         cen = TD.escolher(tf, semente, rodadas=TB.FORMATOS[formato]) if formato in TB.FORMATOS else TD.escolher(tf, semente)
         n = copy.deepcopy(d)
@@ -765,6 +746,17 @@ def salvar(pid: str, email: str, est: dict, marcas: dict | None, agora: float | 
         ini = TB.inicio_rodada(cen, p["rodada"], TB._nrp(p))
         ref = cen["candles"][ini - 1]["c"]                              # preço de referência calculado aqui, não vindo do navegador
         TB.salvar_estrategia(p, email, est, marcas, ref, agora)
+    return _acao(pid, email, agora, fn)
+
+
+def confirmar(pid: str, email: str, est: dict, agora: float | None = None) -> dict:
+    """O "confirmar" do app antigo: a leitura antes da partida saiu do jogo, então depois da largada (ou repetido) ele só devolve a partida, sem erro."""
+    agora = time.time() if agora is None else agora
+
+    def fn(p, cen):
+        TB.avancar(p, agora)
+        if p["fase"] == "analise" and email in p["jogadores"] and TB._chave(p["rodada"], email) not in p["estrategias"]:
+            TB.salvar_estrategia(p, email, est, None, cen["candles"][TB.inicio_rodada(cen, p["rodada"], TB._nrp(p)) - 1]["c"], agora)
     return _acao(pid, email, agora, fn)
 
 

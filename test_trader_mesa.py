@@ -1590,6 +1590,7 @@ def test_xp_sala_com_fantasma_vale_como_solo_e_fantasma_nao_ganha():
     p["fase"] = "fim"
     for k in [k for k in p["estrategias"] if not k.endswith("ana@x.com")]:
         p["estrategias"][k] = {**p["estrategias"][k], "sem_registro": True}               # só a ana registrou leitura
+    p["acoes"] = [x for x in p["acoes"] if x["jogador"] == "ana@x.com"]                    # e só ela operou
     x = TB.xp_da_partida(p, "ana@x.com")
     assert (x["pos"], x["n"], x["xp_pos"]) == (None, 1, TB.XP_SOLO) and x["xp"] == TB.XP_SOLO + x["xp_pts"] and not x["venceu"]
     assert TB.xp_da_partida(p, "bia@x.com")["xp"] == 0

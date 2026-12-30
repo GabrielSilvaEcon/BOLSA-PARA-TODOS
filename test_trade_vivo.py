@@ -67,11 +67,11 @@ def test_partida_ao_vivo_inteira(cli, mercado):  # noqa: F811
     assert f["fase"] == "fim" and f["fim"]["resultado"] is not None
 
 
-def test_sem_confirmar_a_partida_comeca_sozinha_apos_30_s(cli, mercado):  # noqa: F811
+def test_a_partida_comeca_sozinha_depois_da_largada(cli, mercado):  # noqa: F811
     pid = cli.post("/trade/vivo", json={"moeda": B}).json()["id"]
-    mercado["t"] = T0 + 29.0
+    mercado["t"] = T0 + TB.T_ESTRATEGIA_VIVO_S - 1
     assert ver(cli, pid)["fase"] == "analise"
-    mercado["t"] = T0 + 31.0
+    mercado["t"] = T0 + TB.T_ESTRATEGIA_VIVO_S + 1
     assert ver(cli, pid)["fase"] == "replay"
 
 
@@ -93,7 +93,7 @@ def test_batalhar_ao_vivo_acha_bot_e_a_partida_corre_ate_o_fim(cli, mercado):  #
     v = cli.get(f"/trade/salas/{sid}").json()
     t = v["tela"]
     assert v["fase"] == "analise" and t["corrida"] is True and "÷" in str(t["ticker"]) + "÷" and len(t["candles"]) >= 120
-    assert cli.post(f"/trade/salas/{sid}/estrategia", json={"direcao": "alta"}).status_code == 200     # o bot já confirmou: com a minha, começa na hora
+    mercado["t"] += TB.T_ESTRATEGIA_VIVO_S + 1                          # a largada passa sozinha: ninguém confirma nada
     assert cli.get(f"/trade/salas/{sid}").json()["fase"] == "replay"
     # a partida corre 30 min: o bot opera sozinho, sem ver o futuro
     for dt in range(15, 1800, 15):                              # como no jogo: o app consulta o tempo todo e o bot decide a cada 15 s
@@ -108,7 +108,7 @@ def test_batalhar_ao_vivo_acha_bot_e_a_partida_corre_ate_o_fim(cli, mercado):  #
     dados = _j.loads(banco._selecionar("tb_partidas", {"id": sid}, ["dados"], limite=1)[0]["dados"]) if isinstance(banco._selecionar("tb_partidas", {"id": sid}, ["dados"], limite=1)[0]["dados"], str) else banco._selecionar("tb_partidas", {"id": sid}, ["dados"], limite=1)[0]["dados"]
     acoes_bot = [a for a in dados["p"]["acoes"] if str(a["jogador"]).startswith("bot:")]
     print("ACOES_BOT", len(acoes_bot), [placar])
-    assert (fim["fim"].get("adversario") or {}).get("leitura", {}).get("itens")     # os desenhos do bot aparecem na Análise
+    assert not (fim["fim"].get("adversario") or {}).get("leitura", {}).get("itens")   # ninguém desenha antes da partida, nem o bot
     assert len(acoes_bot) >= 1                                                      # o bot operou sozinho, só com o que já tinha aparecido
 
 

@@ -60,6 +60,7 @@ void main() {
     await _avanca(t, 1000);
     expect(find.text('PROCURANDO...'), findsOneWidget);
     expect(find.byKey(const Key('busca_lupa')), findsOneWidget);
+    expect(find.textContaining('PLANO'), findsNothing); // o plano se escolhe em Minha Mesa
     expect(find.byKey(const Key('busca_adv')), findsNothing);
     expect(find.text('Rafa'), findsNothing, reason: 'nenhum adversário antes da confirmação');
     await _avanca(t, 4000); // 2ª consulta acha a partida

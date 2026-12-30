@@ -13,8 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/aprender.dart';
 import 'package:tickerhunters/barra.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
-import 'package:tickerhunters/estrategia.dart';
-import 'package:tickerhunters/grafico/grafico.dart' show GraficoNativo;
 import 'package:tickerhunters/home.dart';
 import 'package:tickerhunters/idioma/arte_idioma.dart';
 import 'package:tickerhunters/idioma/idioma.dart';
@@ -228,23 +226,6 @@ void main() {
           Positioned.fill(child: HomeTela(api: _apiHome())),
           Align(alignment: Alignment.bottomCenter, child: BarraPrincipal(aba: 0, naHome: true, aoTocar: (_) {}, aoBatalhar: () {})),
         ]))));
-    captura('estrategia', (t) {
-      final d = fixture('mesa_inicio'), c = (d['candles'] as List).cast<Map<String, dynamic>>();
-      return foto(t, 'estrategia', () => Scaffold(body: EstrategiaView(api: ApiFalsa({}), base: '/trade/p1', args: {'ticker': 'Ativo oculto', 'tf_nome': '15 minutos', 'candles': c.sublist(c.length - 70), 'seg': 24}, aoResponder: (_) {}, aoVoltar: () {})), () async {
-        Future<void> marca(String f, double y) async {
-          await t.tap(find.byKey(Key('ferr_$f')));
-          await t.pump(const Duration(milliseconds: 400));
-          final g = t.getRect(find.byType(GraficoNativo));
-          await t.tapAt(Offset(g.left + g.width * .4, g.top + g.height * y));
-          await t.pump(const Duration(milliseconds: 800));
-        }
-
-        await marca('suporte', .87);
-        await marca('resistencia', .13);
-        await t.tap(find.text('SUBIR'));
-        await t.pump(const Duration(milliseconds: 600));
-      });
-    });
     captura('vitoria', (t) {
       const tela = {'mesa': {'operacoes': [{'direcao': 'alta', 'q': 9, 'val': 31.2}, {'direcao': 'baixa', 'q': 9, 'val': 16.8}, {'direcao': 'alta', 'q': 9, 'val': -5.2}]}};
       final velas = {'candles': fixture('mesa_inicio')['candles'], 'revelados': 20, ...tela};
