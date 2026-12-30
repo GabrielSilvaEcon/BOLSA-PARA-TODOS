@@ -7,7 +7,7 @@ import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Conta, Pressionavel, Salta;
 import 'api.dart';
-import 'cabecalho.dart' show PontoAviso, TopoJogador, alturaInicio, alturaTopo, inteiroHud, medidaTopo;
+import 'cabecalho.dart' show CenarioTopo, PontoAviso, TopoJogador, alturaInicio, alturaTopo, inteiroHud, medidaTopo;
 import 'cofres.dart' show ContaCofres;
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart' show Bolhas, Brilhos, Efeitos;
@@ -92,6 +92,7 @@ class CenaInicio extends StatelessWidget {
                 em(0, ini + 850 * e - 215 * v, 1125, 345, _toque('liga', 'Progresso da liga', _progresso(v), key: const Key('home_liga_botao'))),
                 sala(212, 410, 700, 575, Alvo(id: 'home_liga', child: _arena(context, e))),
                 // topo
+                Positioned(left: 0, right: 0, top: 0, height: topo + 285 * v, child: CenarioTopo(key: const Key('home_cenario'), eu: eu)),
                 em(0, topo + 40 * v, 1125, alturaTopo, TopoJogador(v: v, eu: eu, cla: (home['cla'] as Map?)?['nome'], saldo: saldo, mensagens: mensagens, aoTocar: aoTocar)),
                 em(263, ini + 10 * v, 599, 108, _passe(context, v)),
                 // botões e quadros

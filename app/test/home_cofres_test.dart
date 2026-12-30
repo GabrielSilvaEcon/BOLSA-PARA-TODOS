@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/barra.dart';
+import 'package:tickerhunters/cabecalho.dart' show CenarioTopo;
+import 'package:tickerhunters/personagem/cenario.dart' show MiniCenario;
 import 'package:tickerhunters/cofres.dart';
 import 'package:tickerhunters/conta.dart';
 import 'package:tickerhunters/home.dart';
@@ -258,5 +260,15 @@ void main() {
     expect(api.posts, isEmpty);
     expect(find.textContaining('ganhar 2 cofres hoje'), findsOneWidget);
     await _limpar(t);
+  });
+
+  testWidgets('topo: o cenário do perfil da pessoa, e nada enquanto o perfil não chega', (t) async {
+    Future<void> com(Map eu) => t.pumpWidget(MaterialApp(home: SizedBox(width: 390, height: 100, child: CenarioTopo(eu: eu))));
+    await com({});
+    expect(find.byType(MiniCenario), findsNothing);
+    await com({'perfil': {'personagem': {'cenario': 'brasil'}}});
+    expect(t.widget<MiniCenario>(find.byType(MiniCenario)).id, 'brasil');
+    await com({'perfil': {'personagem': null}});
+    expect(t.widget<MiniCenario>(find.byType(MiniCenario)).id, 'alta');
   });
 }
