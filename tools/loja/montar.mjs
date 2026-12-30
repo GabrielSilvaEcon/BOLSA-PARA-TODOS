@@ -1,6 +1,6 @@
 // Monta a página da Google Play nos 4 idiomas: põe a legenda e a moldura do celular nas fotos, faz a imagem de destaque e o textos.md.
 //   1. cd app && flutter test --enable-impeller test/capturas_play_test.dart --dart-define=CAPTURAS=/pasta
-//   2. node tools/loja/montar.mjs /pasta      → docs/play/<idioma>/1-batalha.jpg … 7-aprender.jpg, destaque.jpg e docs/play/textos.md
+//   2. node tools/loja/montar.mjs /pasta      → docs/play/<idioma>/1-batalha.jpg … 8-aprender.jpg, destaque.jpg e docs/play/textos.md
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,6 +56,7 @@ for (const [id, t] of Object.entries(textos)) {
     if (v.length > LIMITE[k]) throw new Error(`${id}: ${k} tem ${v.length} letras; o limite é ${LIMITE[k]}.`);
   }
   fs.mkdirSync(pasta, { recursive: true });
+  for (const f of fs.readdirSync(pasta)) if (/^\d-.*\.jpg$/.test(f)) fs.rmSync(path.join(pasta, f)); // a ordem pode ter mudado
   const pg = await navegador.newPage({ viewport: { width: 1080, height: 1920 } });
   for (const [i, [nome, legenda]] of Object.entries(t.fotos).entries()) {
     await tira(pg, foto(path.join(fotos, `${id}_${nome}.png`), legenda), path.join(pasta, `${i + 1}-${nome}.jpg`));
