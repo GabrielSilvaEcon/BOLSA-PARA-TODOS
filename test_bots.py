@@ -323,3 +323,16 @@ def test_avatar_do_bot_varia_entre_nomes_e_e_sempre_o_mesmo_para_o_mesmo_nome():
     assert len(escolhidos) >= 12                                                           # o ranking não fica com a mesma foto
     assert BOTS.avatar_de("lu.invest", ids) == BOTS.avatar_de("lu.invest", ids)
     assert len(BOTS.NOMES) == len(set(BOTS.NOMES)) >= 60
+
+
+def test_metade_dos_bots_e_mulher_e_o_rosto_combina_com_o_nome():
+    import bots
+    import personagem as PG
+    assert bots.MULHERES <= set(bots.NOMES) and len(bots.MULHERES) * 2 == len(bots.NOMES)
+    for n in bots.NOMES:
+        p, mulher = PG.de_bot(n), n in bots.MULHERES
+        assert p["corpo"] == ("feminino" if mulher else "masculino"), n
+        assert p["cabelo"].startswith("long" if mulher else "short"), n
+        assert not mulher or (p["barba"] == "nenhum" and p["detalhe"] != "mustache"), n
+        assert mulher or p["boca"] not in PG.BOCAS_BATOM, n
+    assert len({str(PG.de_bot(n)) for n in bots.NOMES}) == len(bots.NOMES)      # ninguém com a mesma cara

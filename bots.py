@@ -18,6 +18,12 @@ NOMES = tuple("BOT " + n for n in (
          "thiagoLopes", "jessi_trend", "andre.fiis", "paty.invest", "guilherme_t", "luana.swing", "rodrigoK", "carla.acoes", "felipe_etf", "monica.trade",
          "samuelB", "dani.candle", "igor_mercado", "helo.invest", "victor.scalp", "aline_bull", "renanS87", "pri.dividendos", "cesar_trader", "manu.gain"))
 
+# Metade dos bots é mulher: o rosto e o corpo combinam com o nome (personagem.de_bot).
+MULHERES = frozenset("BOT " + n for n in (
+           "lu.invest", "CarolBull", "juliana.fx", "bia_candle", "nanda.bolsa", "FeLima", "camila_trend", "TaisM", "mari.day", "analu.trade",
+           "sofia_rm", "yasmin.t", "fer.nunes", "lari.dividendos", "Gabi_Moura", "ale_mendes", "tati.cripto", "nathy_fx", "isa.bolsa", "bruna.opcoes",
+           "jessi_trend", "paty.invest", "luana.swing", "carla.acoes", "monica.trade", "dani.candle", "helo.invest", "aline_bull", "pri.dividendos", "manu.gain"))
+
 # Níveis de dificuldade. `acerto`: chance de o bot escolher o lado certo de cada operação (ele enxerga o que o gráfico fez; o jogador não);
 # `stop_atr`/`alvo_r`: distância do stop (em ATR) e alvo (múltiplo do risco); `capital`: fração do capital usada; `trofeus`: quanto acima dos troféus do jogador
 # ele conta no ranking. O nível sai dos troféus do jogador (de 0 em diante): quem está melhor enfrenta bot mais forte.
