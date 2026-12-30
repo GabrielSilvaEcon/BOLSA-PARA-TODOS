@@ -93,6 +93,8 @@ void main() {
     k.currentState!.alternar();
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
+    final linha = [for (final e in emotesPartida.keys.take(6)) t.getRect(find.byKey(Key('emote_$e')))];
+    expect(linha.where((r) => r.top == linha.first.top), hasLength(5)); // cinco por linha
     await t.tap(find.byKey(const Key('emote_cai_sobe')));
     k.currentState!.receber([{'seq': 1, 'e': 'kkkkk', 'voce': false}]);
     await t.pump();
