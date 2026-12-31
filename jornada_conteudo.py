@@ -115,13 +115,15 @@ import aprender_fundamentalista as _AFU  # noqa: E402
 import aprender_economia as _AECO  # noqa: E402
 import aprender_trading_mais as _ATM  # noqa: E402
 import aprender_risco_mente as _ARM  # noqa: E402
+import aprender_financiamento as _AFN  # noqa: E402
 
-MODULOS_NOVOS = (_AEC, _AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AFU, _AECO, _ATM, _ARM, _AB)
+MODULOS_NOVOS = (_AEC, _AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AFU, _AECO, _ATM, _ARM, _AFN, _AB)
 _E.FONTES.update(_AB.FONTES_NOVAS)
 _E.FONTES.update(_AFU.FONTES_NOVAS)
 _E.FONTES.update(_AECO.FONTES_NOVAS)
 _E.FONTES.update(_ATM.FONTES_NOVAS)
 _E.FONTES.update(_ARM.FONTES_NOVAS)
+_E.FONTES.update(_AFN.FONTES_NOVAS)
 for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)
     LICOES.extend(_m.LICOES)
