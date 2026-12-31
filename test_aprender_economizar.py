@@ -8,7 +8,7 @@ from test_jornada import _certo
 def test_area_e_cinco_licoes_com_as_cinco_perguntas_pedidas_no_comeco():
     assert AA.AREAS[0]["id"] == "economizar"
     us = AA.unidades_da_area("economizar")
-    assert [u["id"] for u in us] == ["ue_economizar"] and len(us[0]["licoes"]) == 5
+    assert [u["id"] for u in us] == ["ue_economizar", "uv_contas", "uv_direitos"] and len(us[0]["licoes"]) == 5
     for lid in us[0]["licoes"]:
         exs = J.LICAO_POR_ID[lid]["exercicios"][:5]                 # as do formato novo vêm depois
         assert [e["tipo"] for e in exs] == ["escolha"] * 4 + ["multipla"]

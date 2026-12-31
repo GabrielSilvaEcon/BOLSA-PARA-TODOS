@@ -50,7 +50,7 @@ def test_fase2_educacao_financeira_e_cartoes():
     import edu_conteudo as E
     import educacao as ED
     fin = AA.mapa_area({}, "financas")
-    assert [u["id"] for u in fin] == ["ub_fin", "u_inicio", "uf_dividas", "ub_emp", "ue_financiamento", "uf_patrimonio"]   # "Comece por aqui" (iniciante) vem primeiro
+    assert [u["id"] for u in fin] == ["ub_fin", "uv_banco", "uv_salario", "u_inicio", "uv_mente", "uf_dividas", "ub_emp", "ue_financiamento", "uv_planos", "uf_patrimonio"]   # "Comece por aqui" (iniciante) vem primeiro
     assert [u["id"] for u in AA.mapa_area({}, "cartoes")] == ["ub_cred", "uf_cartao", "uc_intro", "ub_milhas", "uc_uso"]
     novas = [l for l in J.LICOES if l["id"].startswith(("lf_", "lc_"))]
     assert len(novas) == 24
@@ -95,9 +95,9 @@ def test_fase3_trading_investimentos_e_nivelamento(cli):
 def test_fase4_cripto_e_especializacoes():
     assert [u["id"] for u in AA.mapa_area({}, "cripto")] == ["ub_cripto", "uk_seg", "uk_avanc"]
     esp = [u["id"] for u in AA.mapa_area({}, "especializacoes")]
-    assert esp == ["ub_seg", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"]
+    assert esp == ["ub_seg", "uv_seguros", "uv_ir", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"]
     r = {a["id"]: a for a in AA.resumo_areas({}, [])}
-    assert r["cripto"]["total"] == 20 and r["especializacoes"]["total"] == 35 and not r["cripto"]["em_breve"]
+    assert r["cripto"]["total"] == 20 and r["especializacoes"]["total"] == 47 and not r["cripto"]["em_breve"]
     assert AA.tem_nivelamento("cripto") and AA.tem_nivelamento("especializacoes")
 
 

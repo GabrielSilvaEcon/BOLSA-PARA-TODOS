@@ -13,9 +13,9 @@ import jornada_conteudo as J
 # (id, título, descrição, cor, ícone, arte de fundo do card)
 AREAS = [
     dict(id="economizar", titulo="Economizar", icone="🐷", cor="#3DDC84", arte="moedas",
-         descricao="Pequenas economias no dia a dia: compras, mercado, casa e o hábito de poupar."),
+         descricao="Compras, mercado, contas da casa, assinaturas e os seus direitos como consumidor."),
     dict(id="financas", titulo="Educação financeira", icone="💰", cor="#2DD4A0", arte="moedas",
-         descricao="Orçamento, dívidas, empréstimos, reserva e patrimônio."),
+         descricao="Orçamento, banco, salário, dívidas, empréstimos, reserva e grandes planos."),
     dict(id="cartoes", titulo="Cartões e milhas", icone="💳", cor="#FF8A3D", arte="loja",
          descricao="Cartões, pontos, milhas, cashback e benefícios."),
     dict(id="investimentos", titulo="Investimentos", icone="📊", cor="#4DA3FF", arte="seta",
@@ -35,7 +35,7 @@ AREAS = [
     dict(id="certificacoes", titulo="Certificações", icone="🎓", cor="#B07CFF", arte="arena",
          descricao="Preparação para CPA, C-Pro R, C-Pro I e outras."),
     dict(id="especializacoes", titulo="Especializações", icone="🧭", cor="#38D0E0", arte="touro",
-         descricao="Proteção contra golpes, MEI, autônomos, família e aposentadoria."),
+         descricao="Proteção contra golpes, seguros, Imposto de Renda, MEI, família e aposentadoria."),
 ]
 AREA_POR_ID = {a["id"]: a for a in AREAS}
 
@@ -78,7 +78,8 @@ def nivel(lid: str) -> str:
 
 # Ordem das trilhas dentro da área, quando a ordem do conteúdo não é a melhor (trilhas novas perto do assunto que aprofundam).
 ORDEM_TRILHAS = {
-    "financas": ["ub_fin", "u_inicio", "uf_dividas", "ub_emp", "ue_financiamento", "uf_patrimonio"],
+    "economizar": ["ue_economizar", "uv_contas", "uv_direitos"],
+    "financas": ["ub_fin", "uv_banco", "uv_salario", "u_inicio", "uv_mente", "uf_dividas", "ub_emp", "ue_financiamento", "uv_planos", "uf_patrimonio"],
     "cartoes": ["ub_cred", "uf_cartao", "uc_intro", "ub_milhas", "uc_uso"],
     "investimentos": ["ub_inv", "u_rf", "u_onde", "u_carteira", "u_analise"],
     "trading": ["ut_bolsa", "ut_modal", "ut_ferramentas", "ut_tributos"],
@@ -87,7 +88,7 @@ ORDEM_TRILHAS = {
     "psicologia": ["ut_emocoes", "up_mente"],
     "economia": ["ux_pensar", "ux_micro", "ux_macro", "ue_economia"],
     "cripto": ["ub_cripto", "uk_seg", "uk_avanc"],
-    "especializacoes": ["ub_seg", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"],
+    "especializacoes": ["ub_seg", "uv_seguros", "uv_ir", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"],
 }
 
 
