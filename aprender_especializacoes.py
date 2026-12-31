@@ -159,7 +159,7 @@ AULAS = [
          intermediario="Na conta, use o **retorno real** (acima da inflação), não o nominal, e seja conservador. Muitas pessoas planejam uma retirada anual "
                        "pequena do patrimônio para ele durar décadas. Reduzir o custo de vida diminui o valor necessário e aumenta o que você consegue guardar."),
     # -------- Golpes
-    dict(_A, id="ae_golpes_comuns", titulo="Golpes mais comuns", min=4,
+    dict(_A, id="ae_golpes_comuns", titulo="Evite os golpes mais comuns", min=4,
          iniciante="Os golpes financeiros mudam, mas os truques se repetem:\n\n"
                    "**Falso funcionário do banco:** liga dizendo que a sua conta foi invadida e pede para você transferir o dinheiro.\n"
                    "**Falso parente no WhatsApp:** \"troquei de número\", e logo pede um Pix.\n"
@@ -380,7 +380,7 @@ LICOES = [
             opcoes=["rendimentos", "boletos", "empréstimos", "limites"], correta=0),
     ]),
     # -------- Golpes
-    dict(id="le_golpes_comuns", unidade="ue_golpes", titulo="Golpes mais comuns", icone="🎣", aula="ae_golpes_comuns", exercicios=[
+    dict(id="le_golpes_comuns", unidade="ue_golpes", titulo="Evite os golpes mais comuns", icone="🎣", aula="ae_golpes_comuns", exercicios=[
         _ex("escolha", "Alguém liga dizendo ser do seu banco e pede para você transferir o dinheiro para uma \"conta segura\". O que fazer?",
             "Banco não pede transferência por telefone. Desligue e ligue para o número oficial.",
             opcoes=["Transferir logo", "Desligar e ligar para o número oficial do banco", "Passar a senha", "Mandar o código por SMS"], correta=1),

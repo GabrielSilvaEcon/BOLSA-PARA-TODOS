@@ -126,7 +126,7 @@ AULAS = [
                    "**Exemplo do dia a dia:** Clara usa uma stablecoin ligada ao dólar para enviar dinheiro a um parente fora do país. Ela escolhe "
                    "uma stablecoin conhecida e confere quem é o emissor, porque o principal risco está nele.\n\n"
                    "**Em uma frase:** stablecoin tenta ter valor estável, mas a estabilidade depende do emissor e do mecanismo."),
-    dict(_A, id="ab_c_golpes", titulo="Golpes com criptomoedas", min=4, fontes=["cvm_cripto_forex", "cvm_alerta_cripto"],
+    dict(_A, id="ab_c_golpes", titulo="Evite golpes com criptomoedas", min=4, fontes=["cvm_cripto_forex", "cvm_alerta_cripto"],
          iniciante="Como o mercado de cripto é novo e difícil de entender, ele atrai muitos golpistas. A CVM alerta para ofertas que prometem "
                    "**rentabilidade extraordinária**.\n\n"
                    "**Golpes comuns:**\n"
@@ -251,7 +251,7 @@ LICOES = [
                   ("Por regras de computador", "Um sistema ajusta a oferta para manter o valor")],
            explicacao="São jeitos diferentes, e cada um tem riscos próprios. Conhecer o mecanismo ajuda a avaliar a confiança."),
     ]),
-    dict(id="lb_cr_golpes", unidade="ub_cripto", titulo="Golpes com criptomoedas", icone="🛡️", aula="ab_c_golpes", exercicios=[
+    dict(id="lb_cr_golpes", unidade="ub_cripto", titulo="Evite golpes com criptomoedas", icone="🛡️", aula="ab_c_golpes", exercicios=[
         _q(["cvm_cripto_forex"], tipo="escolha", pergunta="Qual destes é um sinal de golpe com criptomoedas?",
            opcoes=["Promessa de lucro garantido", "Aviso claro sobre os riscos", "Empresa com contato oficial confirmado", "Regras escritas e claras"], correta=0,
            explicacao="Nenhum investimento em cripto garante lucro. A promessa de ganho certo é o sinal mais comum."),

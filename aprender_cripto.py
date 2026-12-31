@@ -158,7 +158,7 @@ LICOES = [
         dict(tipo="vf", pergunta="Na autocustódia, perder as chaves pode significar perder as moedas para sempre.", correta=True,
              explicacao="Sem as chaves nem a frase de recuperação, ninguém consegue recuperar o acesso."),
     ]),
-    dict(id="lk_golpes", unidade="uk_seg", titulo="Golpes em cripto", icone="🚨", aula="ak_golpes", exercicios=[
+    dict(id="lk_golpes", unidade="uk_seg", titulo="Evite golpes em cripto", icone="🚨", aula="ak_golpes", exercicios=[
         dict(tipo="escolha", pergunta="Um perfil famoso promete devolver o dobro de quem enviar cripto. O que é isso?",
              opcoes=["Uma promoção legítima", "Um golpe", "Um investimento seguro", "Um airdrop oficial"], correta=1,
              explicacao="\"Dobre sua cripto\" é um golpe clássico: o dinheiro enviado nunca volta."),

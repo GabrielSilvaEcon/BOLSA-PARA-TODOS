@@ -79,7 +79,7 @@ AULAS = [
                    "**O que fazer:** pesquisar quem está oferecendo, desconfiar de promessas e nunca ter pressa.\n\n"
                    "**Em uma frase:** promessa de ganho alto e garantido é sinal de golpe, porque investimento real sempre tem risco."),
     # ------------------------------------------------------------------ reescritas
-    dict(_A, id="ab_r_golpes_comuns", titulo="Golpes mais comuns", min=3, fontes=["febraban_pix", "febraban_eng", "cvm_alertas"],
+    dict(_A, id="ab_r_golpes_comuns", titulo="Evite os golpes mais comuns", min=3, fontes=["febraban_pix", "febraban_eng", "cvm_alertas"],
          iniciante="Os golpes financeiros mudam de roupa, mas quase todos seguem o mesmo roteiro: alguém **finge ser quem não é**, cria **pressa** e pede **dinheiro ou dados**.\n\n"
                    "**Os mais comuns:**\n"
                    "- **Falso parente:** mensagem de um número novo pedindo dinheiro.\n"
