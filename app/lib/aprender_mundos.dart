@@ -47,7 +47,8 @@ const gruposAprender = {
   'TRADE': (['trading', 'tecnica', 'risco', 'psicologia'], 'Bolsa, análise técnica, risco e psicologia', 'trading', -0.6, _ouro),
   'INVESTIR': (['investimentos', 'economia', 'cripto'], 'Investimentos, economia e criptomoedas', 'investimentos', -0.45, Color(0xFF4D8FE8)),
   'CUIDANDO\nDO DINHEIRO': (['financas', 'economizar', 'cartoes'], 'Finanças, economizar e cartões', 'financas', -0.1, Color(0xFF2BB5A8)),
-  'CARREIRA': (['certificacoes', 'especializacoes'], 'Certificações e especializações', 'certificacoes', -0.25, Color(0xFF8A5CD6)),
+  'CARREIRA': (['certificacoes'], 'Certificações do mercado financeiro', 'certificacoes', -0.25, Color(0xFF8A5CD6)),
+  'ESPECIALIZAÇÕES': (['especializacoes'], 'Empreender, aposentar e evitar golpes', 'especializacoes', -0.62, Color(0xFF35B3C6)),
 };
 
 /// Os mundos que o servidor mandou, separados por assunto (em outros idiomas, alguns ficam de fora).
@@ -98,8 +99,12 @@ class _AprenderTelaState extends State<AprenderTela> with _Busca {
   @override
   Api get _api => widget.api;
 
-  Future<void> _abrir(String g) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MundosTela(api: widget.api, assunto: g, dados: _d)));
+  /// Assunto com um mundo só vai direto à trilha dele: não há o que escolher.
+  Future<void> _abrir(String g, List<Map> l) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => l.length > 1
+            ? MundosTela(api: widget.api, assunto: g, dados: _d)
+            : AreaTela(api: widget.api, area: '${l.first['id']}', titulo: '${l.first['titulo']}', resumo: _d?['resumo'] as Map?)));
     _carregar();
   }
 
@@ -117,7 +122,7 @@ class _AprenderTelaState extends State<AprenderTela> with _Busca {
                 ? _espera()
                 : LayoutBuilder(builder: (_, a) {
                     // os cartões dividem a altura da tela; em tela baixa ficam no menor tamanho e a lista rola
-                    final alt = ((a.maxHeight - 236 * u) / grupos.length - 32 * u).clamp(300 * u, 440 * u);
+                    final alt = ((a.maxHeight - 176 * u) / grupos.length - 24 * u).clamp(300 * u, 440 * u);
                     return SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(32 * u, 48 * u, 32 * u, 20 * u),
                       child: Column(children: [
@@ -127,7 +132,7 @@ class _AprenderTelaState extends State<AprenderTela> with _Busca {
                         ),
                         SizedBox(height: 36 * u),
                         for (final MapEntry(key: g, value: l) in grupos.entries)
-                          Padding(padding: EdgeInsets.only(bottom: 32 * u), child: SizedBox(height: alt, child: _Assunto(nome: g, areas: l, u: u, aoTocar: () => _abrir(g)))),
+                          Padding(padding: EdgeInsets.only(bottom: 24 * u), child: SizedBox(height: alt, child: _Assunto(nome: g, areas: l, u: u, aoTocar: () => _abrir(g, l)))),
                       ]),
                     );
                   }),
@@ -162,7 +167,7 @@ class _Assunto extends StatelessWidget {
           decoration: BoxDecoration(borderRadius: raio, color: const Color(0xFF12204D), boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.28), blurRadius: 26 * u)]),
           foregroundDecoration: BoxDecoration(borderRadius: raio, border: Border.all(color: Color.lerp(cor, Colors.white, 0.1)!, width: 6 * u)),
           child: LayoutBuilder(builder: (_, c) {
-            final z = c.maxHeight / 400; // tudo dentro do cartão acompanha a altura dele
+            final z = min(c.maxHeight / 306, 1.14 * u); // tudo dentro do cartão acompanha a altura dele
             return Stack(children: [
               Positioned(
                 right: 0,
@@ -183,15 +188,15 @@ class _Assunto extends StatelessWidget {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(nome, textScaler: TextScaler.noScaling, style: textoAprender((nome.contains('\n') ? 58 : 76) * z, Colors.white).copyWith(height: 1.05, shadows: const [Shadow(color: Color(0xCC000814), blurRadius: 6, offset: Offset(0, 1))])),
+                    child: Text(nome, textScaler: TextScaler.noScaling, style: textoAprender((nome.contains('\n') ? 50 : 66) * z, Colors.white).copyWith(height: 1.05, shadows: const [Shadow(color: Color(0xCC000814), blurRadius: 6, offset: Offset(0, 1))])),
                   ),
-                  SizedBox(height: 12 * z),
+                  SizedBox(height: 8 * z),
                   Text(frase,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textScaler: TextScaler.noScaling,
-                      style: textoAprender(36 * z, Color.lerp(cor, Colors.white, 0.45)!, FontWeight.w400).copyWith(shadows: const [Shadow(color: Color(0xCC000814), blurRadius: 6)])),
-                  SizedBox(height: 26 * z),
+                      style: textoAprender(34 * z, Color.lerp(cor, Colors.white, 0.45)!, FontWeight.w400).copyWith(shadows: const [Shadow(color: Color(0xCC000814), blurRadius: 6)])),
+                  SizedBox(height: 16 * z),
                   Row(children: [
                     Expanded(
                       child: ClipRRect(
