@@ -35,7 +35,7 @@ UNIDADES = [
          descricao="Débito, crédito e fatura sem complicação.", licoes=["lb_debito_credito"]),
     dict(id="ub_milhas", area="cartoes", titulo="Comece por aqui: pontos e milhas", icone="✈️", icone_svg="grafico", cor="#4DA3FF",
          descricao="O que são pontos, o que são milhas e como se ligam.", licoes=["lb_pontos_milhas"]),
-    dict(id="ub_seg", area="especializacoes", titulo="Comece por aqui: golpes no Pix", icone="🛡️", icone_svg="escudo", cor="#FF5A7A",
+    dict(id="ub_seg", area="especializacoes", titulo="Comece por aqui: proteja o seu Pix", icone="🛡️", icone_svg="escudo", cor="#FF5A7A",
          descricao="Como o golpe do Pix funciona e o que fazer.", licoes=["lb_golpe_pix"]),
     dict(id="ub_inv", area="investimentos", titulo="Comece por aqui: investimentos", icone="🌱", icone_svg="grafico", cor="#4DA3FF",
          descricao="Renda fixa, Tesouro, CDB, ações e FIIs sem conta e sem complicação.", licoes=[]),
@@ -90,7 +90,7 @@ AULAS = [
                    "**Exemplo do dia a dia:** Bia paga as compras do mês no cartão e acumula pontos no programa do banco. Mais tarde, ela transfere os "
                    "pontos para o programa de uma companhia aérea, onde viram milhas, e usa as milhas para emitir uma passagem.\n\n"
                    "**Em uma frase:** pontos vêm do cartão, milhas são da companhia aérea, e uma coisa pode virar a outra seguindo as regras de cada programa."),
-    dict(_A, id="ab_golpe_pix", titulo="Golpes no Pix", min=4, assunto="fundamentos", fontes=["bcb_med", "gov_pix"],
+    dict(_A, id="ab_golpe_pix", titulo="Evite golpes no Pix", min=4, assunto="fundamentos", fontes=["bcb_med", "gov_pix"],
          iniciante="O Pix é rápido, e é exatamente isso que o golpista usa: ele cria **pressa** para você não pensar.\n\n"
                    "**Os golpes mais comuns:** mensagem de um \"parente\" que mudou de número e pede um Pix urgente; ligação da \"central do banco\" "
                    "mandando você transferir para \"proteger a conta\"; e vendedor falso que some depois de receber.\n\n"
@@ -156,7 +156,7 @@ LICOES = [
              itens=["Compra no cartão", "Os pontos entram no programa do banco", "Transferência para o programa da companhia aérea", "Resgate da passagem com milhas"],
              explicacao="Primeiro você acumula pontos, depois transfere para o programa da companhia e só então usa as milhas na passagem."),
     ]),
-    dict(id="lb_golpe_pix", unidade="ub_seg", titulo="Golpes no Pix", icone="🛡️", aula="ab_golpe_pix", exercicios=[
+    dict(id="lb_golpe_pix", unidade="ub_seg", titulo="Evite golpes no Pix", icone="🛡️", aula="ab_golpe_pix", exercicios=[
         dict(_V, fonte=["gov_pix"], tipo="escolha", pergunta="O que os golpistas mais usam para fazer a pessoa errar?",
              opcoes=["Pressa e urgência", "Juros baixos", "Atualização do aplicativo", "Sorteios do banco"], correta=0,
              explicacao="A pressa impede de pensar e de confirmar. Se alguém exige um Pix urgente, esse já é o sinal de alerta."),

@@ -131,7 +131,7 @@ AULAS = [
                    "**Exemplo do dia a dia:** Marta tem uma parte do dinheiro na reserva de emergência, uma parte em renda fixa e uma parte pequena "
                    "em ações de empresas de setores diferentes. Se um setor vai mal, ela não perde tudo.\n\n"
                    "**Em uma frase:** diversificar é não depender de um só investimento, e isso reduz o risco sem eliminá-lo."),
-    dict(_A, id="ab_i_golpes", titulo="Golpes de investimento", min=4, fontes=["cvm_golpe"],
+    dict(_A, id="ab_i_golpes", titulo="Evite golpes de investimento", min=4, fontes=["cvm_golpe"],
          iniciante="Onde há dinheiro, há golpista. Os golpes de investimento prometem muito e entregam nada, e a CVM, que é o órgão que fiscaliza o "
                    "mercado de valores, alerta que muita gente cai neles.\n\n"
                    "**Sinais de alerta:**\n"
@@ -260,7 +260,7 @@ LICOES = [
                   ("Crise que afeta o mercado todo", "Mesmo diversificada, a carteira pode cair")],
            explicacao="Espalhar ajuda, mas existem riscos que atingem tudo ao mesmo tempo."),
     ]),
-    dict(id="lb_inv_golpes", unidade="ub_inv", titulo="Golpes de investimento", icone="🛡️", aula="ab_i_golpes", exercicios=[
+    dict(id="lb_inv_golpes", unidade="ub_inv", titulo="Evite golpes de investimento", icone="🛡️", aula="ab_i_golpes", exercicios=[
         _q(["cvm_golpe"], tipo="escolha", pergunta="Qual destes é um sinal clássico de golpe de investimento?",
            opcoes=["Promessa de retorno alto e garantido", "Explicação clara dos riscos", "Empresa autorizada pela CVM", "Prazo e regras por escrito"], correta=0,
            explicacao="Investimento sério não garante lucro alto. Promessa de ganho certo e sem risco é o alerta mais comum."),

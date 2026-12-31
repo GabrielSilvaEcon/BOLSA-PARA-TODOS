@@ -39,7 +39,7 @@ const mundosAprender = {
   'economizar': ('ECONOMIZAR', 'Pequenas economias no dia a dia', Color(0xFF35B45F)),
   'cartoes': ('CARTÕES E MILHAS', 'Pontos, milhas e cashback', Color(0xFFE8843C)),
   'certificacoes': ('CERTIFICAÇÕES', 'CPA, C-Pro R e C-Pro I', Color(0xFF8A5CD6)),
-  'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentadoria e golpes', Color(0xFF35B3C6)),
+  'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentar e evitar golpes', Color(0xFF35B3C6)),
 };
 
 /// As abas do alto: cada assunto e os seus mundos (o nome comprido vai em duas linhas, numa aba mais larga). Um mundo novo que ainda não esteja aqui aparece na última aba.

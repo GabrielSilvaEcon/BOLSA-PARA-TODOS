@@ -22,7 +22,8 @@ TRILHAS: dict[str, dict] = {
                    licoes="lb_para_onde lb_necessidades_desejos lb_habitos lf_salario lf_gastar_menos lf_despesas lf_orcamento"),
     "ub_emp": dict(area="financas", titulo="Empréstimos e crédito", descricao="Tipos de empréstimo, quanto custam, score e como comparar propostas.",
                    licoes="le_entender lb_emprestimo le_custo lb_consignado le_comparar lb_portabilidade lb_score lb_cadastro_positivo le_proteger le_decidir"),
-    "ue_financiamento": dict(area="financas"),
+    "ue_financiamento": dict(area="financas", descricao="Qual escolher, carro, casa própria, SAC ou Price, alugar e consórcio.",
+                             licoes="le_qual_escolher le_carro le_casa_propria le_sac_price le_alugar le_consorcio le_consorcio_pratica"),
     # ---- Cartões e milhas
     "ub_cred": dict(titulo="Cartão de crédito do zero", descricao="O que é crédito, débito ou crédito, limite, fatura e as datas do cartão.",
                     licoes="lb_o_que_credito lb_debito_credito lc_funciona lb_limite lf_fatura lf_datas"),
