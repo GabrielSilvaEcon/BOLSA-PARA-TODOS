@@ -117,6 +117,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
   @override
   void initState() {
     super.initState();
+    _p = widget.api.lembrar('/social/perfil/${widget.h}');
     _carregar();
   }
 

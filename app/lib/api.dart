@@ -35,6 +35,7 @@ class Api {
     if (!identical(_zona, Zone.current)) {
       _zona = Zone.current;
       _cliente = novoCliente();
+      _lembradas.clear();
     }
     return _cliente!;
   }
@@ -104,6 +105,69 @@ class Api {
     }
   }
 
+  // ------------------------------------------------------------------ a última resposta de cada tela
+  /// O que cada tela mostrou por último nesta sessão: ela abre com isso na hora e troca pela resposta nova quando chega. Só na memória do aparelho e só da conta aberta.
+  /// Fica de fora o que não pode aparecer velho nem por um instante: partida, fila, guerra, carteira, compra e administração.
+  static final _lembradas = <String, String>{};
+  static String? _donoLembradas;
+  static const _maxLembradas = 40;
+  static const _telasLembradas = {
+    '/aprender', '/batalha/conquistas', '/clas/meu', '/colecao', '/conta', '/conta/atividades', '/loja', '/mensagens', '/passe', '/perfil', '/perfil/personagem', //
+    '/setups', '/social', '/trade/batalhas', '/trade/relatorio', '/trofeus',
+  };
+  static const _gruposLembrados = ['/aprender/area/', '/mensagens/conversa/', '/ranking/', '/social/perfil/'];
+
+  static bool _lembravel(String caminho) => _telasLembradas.contains(caminho.split('?').first) || _gruposLembrados.any(caminho.startsWith);
+
+  /// A resposta anterior de [caminho], ou nulo se ainda não houve. É sempre uma cópia. A tela que usa isto pede a nova em seguida, com [get].
+  Map<String, dynamic>? lembrar(String caminho) {
+    if (_donoLembradas == null || tokenAtual?.call() != _donoLembradas || !identical(_zona, Zone.current)) return null;
+    final t = _lembradas[caminho];
+    if (t == null) return null;
+    final r = jsonDecode(t) as Map<String, dynamic>;
+    return caminho.startsWith('/aprender') ? marcarLicao(r) as Map<String, dynamic> : r;
+  }
+
+  static int _acoes = 0;
+
+  /// [acao] = o valor de [_acoes] quando o pedido saiu: se a pessoa agiu nesse meio-tempo, a resposta pode ser de antes da ação e não é guardada.
+  void _guardar(String caminho, String? dono, int acao, http.Response r) {
+    if (acao != _acoes || dono == null || dono.isEmpty || r.statusCode != 200 || !_lembravel(caminho) || tokenAtual?.call() != dono) return;
+    if (_donoLembradas != dono) _lembradas.clear(); // outra conta (ou a sessão foi renovada): nada da anterior aparece
+    _donoLembradas = dono;
+    _lembradas.remove(caminho);
+    if (_lembradas.length >= _maxLembradas) _lembradas.remove(_lembradas.keys.first);
+    _lembradas[caminho] = utf8.decode(r.bodyBytes);
+  }
+
+  /// Uma ação muda o que as telas dela mostram: essas voltam a esperar a resposta nova (ninguém vê o item que acabou de comprar ainda à venda).
+  static void _esquecer(String caminho) {
+    _acoes++;
+    if (_lembradas.isEmpty) return;
+    const premios = ['/batalha', '/colecao', '/loja', '/passe', '/perfil', '/setups', '/trofeus'];
+    final area = '/${caminho.split('?').first.split('/').elementAtOrNull(1) ?? ''}';
+    final fora = [
+      area,
+      if (premios.contains(area) || area == '/comeco') ...premios,
+      if (area == '/perfil' || area == '/conta') ...['/social', '/perfil'],
+      if (area == '/social') '/mensagens',
+      if (area == '/alertas') '/mensagens',
+    ];
+    _lembradas.removeWhere((k, _) => fora.any(k.startsWith));
+  }
+
+  /// Busca, uma de cada vez, as telas que a pessoa ainda não abriu, para a primeira visita também ser rápida. Para na primeira falha.
+  Future<void> aquecer(List<String> caminhos) async {
+    for (final c in caminhos) {
+      if (lembrar(c) != null) continue;
+      try {
+        await consultar(c);
+      } catch (_) {
+        return;
+      }
+    }
+  }
+
   static final _adiantadas = <String, ({DateTime vale, bool entregue, String? corpo})>{};
   static int _leva = 0;
 
@@ -113,11 +177,14 @@ class Api {
     if (limpar) _adiantadas.clear();
   }
 
-  Future<Map<String, dynamic>> _buscar(String caminho) => _estudo(caminho, _com_tentativas(() => _http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos)));
+  Future<Map<String, dynamic>> _buscar(String caminho) {
+    final dono = tokenAtual?.call(), acao = _acoes;
+    return _estudo(caminho, _com_tentativas(() => _http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos), aoChegar: (r) => _guardar(caminho, dono, acao, r)));
+  }
 
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) => _estudo(
         caminho,
-        _com_tentativas(() => _http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(caminho.startsWith('/aprender') ? limparLicao(corpo ?? {}) : corpo ?? {})), jogada: true),
+        _com_tentativas(() => _http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(caminho.startsWith('/aprender') ? limparLicao(corpo ?? {}) : corpo ?? {})), jogada: true).whenComplete(() => _esquecer(caminho)),
       );
 
   /// O que vem do Aprender é traduzido pelo dicionário das lições.
@@ -125,11 +192,11 @@ class Api {
 
   Future<Map<String, dynamic>> put(String caminho, [Map<String, dynamic>? corpo]) => _com_tentativas(
         () => _http.put(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
-      );
+      ).whenComplete(() => _esquecer(caminho));
 
-  Future<Map<String, dynamic>> delete(String caminho) => _com_tentativas(() => _http.delete(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
+  Future<Map<String, dynamic>> delete(String caminho) => _com_tentativas(() => _http.delete(Uri.parse('$apiBase$caminho'), headers: _cabecalhos)).whenComplete(() => _esquecer(caminho));
 
-  Future<Map<String, dynamic>> _com_tentativas(Future<http.Response> Function() chamada, {bool jogada = false}) async {
+  Future<Map<String, dynamic>> _com_tentativas(Future<http.Response> Function() chamada, {bool jogada = false, void Function(http.Response)? aoChegar}) async {
     final curta = _curta;
     final esperas = curta ? [if (jogada) const Duration(milliseconds: 500)] : const [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8)];
     for (var i = 0; ; i++) {
@@ -139,7 +206,9 @@ class Api {
           await Future.delayed(esperas[i]);
           continue;
         }
-        return _ler(r);
+        final dados = _ler(r);
+        aoChegar?.call(r);
+        return dados;
       } catch (e) {
         if (e is ApiErro || i >= esperas.length) rethrow;
         await Future.delayed(esperas[i]);

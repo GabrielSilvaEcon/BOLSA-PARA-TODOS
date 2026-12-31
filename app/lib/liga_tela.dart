@@ -105,12 +105,13 @@ class _Mapa {
 /// Abre a tela da liga (lê os troféus antes). `personagem` = o avatar escolhido pelo jogador.
 Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async {
   try {
-    final t = await api.get('/trofeus');
+    final antes = api.lembrar('/trofeus'), t = antes ?? await api.get('/trofeus');
     if (!context.mounted) return;
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
         builder: (ctx) => LigaTela(
             api: api,
             t: t,
+            atualizar: antes != null,
             rosto: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 65, busto: true),
             aoJogar: () {
               Navigator.of(ctx).pop();
@@ -122,9 +123,10 @@ Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async 
 }
 
 class LigaTela extends StatefulWidget {
-  const LigaTela({super.key, required this.api, required this.t, required this.rosto, this.aoJogar});
+  const LigaTela({super.key, required this.api, required this.t, required this.rosto, this.aoJogar, this.atualizar = false});
   final Api api;
   final Map<String, dynamic> t; // resposta de /trofeus
+  final bool atualizar; // [t] é o que se sabia de antes: a tela abre com ele e busca o de agora
   final Widget rosto; // o rosto que o jogador escolheu como avatar
   final VoidCallback? aoJogar;
 
@@ -136,10 +138,22 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
   /// O relógio do mar: ondas, bolhas, a luz correndo no trilho e o brilho dos prêmios prontos.
   late final _mar = AnimationController(vsync: this, duration: const Duration(seconds: 9));
   ScrollController? _rol;
-  late Map? _caminho = widget.t['caminho'] as Map?;
+  late Map<String, dynamic> _t = widget.t;
+  late Map? _caminho = _t['caminho'] as Map?;
   int? _ocupado; // marco sendo resgatado
+  bool _resgatou = false; // o que a tela sabe já é mais novo do que a leitura da abertura
 
-  Map get _jogo => ((widget.t['jogos'] as Map?)?['trade'] as Map?) ?? const {};
+  @override
+  void initState() {
+    super.initState();
+    if (widget.atualizar) {
+      widget.api.get('/trofeus').then((r) {
+        if (mounted && !_resgatou) setState(() => (_t = r, _caminho = r['caminho'] as Map?));
+      }).catchError((_) {}); // sem resposta, fica o que já estava na tela
+    }
+  }
+
+  Map get _jogo => ((_t['jogos'] as Map?)?['trade'] as Map?) ?? const {};
   int get _trofeus => ((_jogo['t'] as num?) ?? 0).toInt();
   Map get _divisao => (_jogo['divisao'] as Map?) ?? const {};
 
@@ -172,6 +186,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
 
   Future<void> _resgatar(_No n) async {
     if (_ocupado != null) return;
+    _resgatou = true;
     setState(() => _ocupado = n.m);
     Map<String, dynamic>? r;
     try {
@@ -313,7 +328,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
 
   // ---- barra de cima
   Widget _topo(double u, double x0, double desce) {
-    final resta = (widget.t['temporada'] as Map?)?['restante_s'] as num?;
+    final resta = (_t['temporada'] as Map?)?['restante_s'] as num?;
     final nome = 'LIGA ${'${_divisao['nome'] ?? 'Sardinha'}'.toUpperCase()}';
     Widget capsula(double x, double w, List<Widget> f) => Positioned(
           left: x0 + x * u,

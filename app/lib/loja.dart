@@ -74,6 +74,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     saldoMudou.addListener(_outroSaldo);
+    final antes = widget.api.lembrar('/loja');
+    if (antes != null) _receber(antes);
     _carregar();
   }
 
@@ -134,23 +136,25 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     if (mounted && r.isNotEmpty) setState(() => _precos = r);
   }
 
+  void _receber(Map<String, dynamic> r) {
+    final marcado = _escolhido?['id'];
+    _d = r;
+    _caiu = false;
+    for (final c in ['combo', for (final s in _secoes) s.$1]) {
+      for (final it in _novos(r, c)) {
+        _pos.putIfAbsent('${it['id']}', () => _pos.length);
+      }
+    }
+    final i = _itens(_cat).indexWhere((it) => it['id'] == marcado);
+    _sel = i >= 0 ? i : _sel.clamp(0, max(0, _itens(_cat).length - 1));
+  }
+
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/loja');
       carregarVisualBatalha(widget.api);
       if (!mounted) return;
-      final marcado = _escolhido?['id'];
-      setState(() {
-        _d = r;
-        _caiu = false;
-        for (final c in ['combo', for (final s in _secoes) s.$1]) {
-          for (final it in _novos(r, c)) {
-            _pos.putIfAbsent('${it['id']}', () => _pos.length);
-          }
-        }
-        final i = _itens(_cat).indexWhere((it) => it['id'] == marcado);
-        _sel = i >= 0 ? i : _sel.clamp(0, max(0, _itens(_cat).length - 1));
-      });
+      setState(() => _receber(r));
       _verPrecos();
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));

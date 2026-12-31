@@ -4,7 +4,9 @@ Aqui ficam as contas: achar trechos em que o preço andou entre um teto e um pis
 A correção das linhas do jogador é feita no app com estes números. Não vale prêmio: é treino."""
 from __future__ import annotations
 
+import collections
 import random
+import threading
 
 import mercado_jogo as MJ
 
@@ -128,6 +130,27 @@ def sortear(todos: list[dict], n: int = 5, rng=random) -> list[dict]:
                 out.append(grupos[g].pop())
     rng.shuffle(out)
     return out
+
+
+_PRONTOS: collections.deque = collections.deque(maxlen=4)      # rodadas já desenhadas, à espera de quem abrir o treino
+_REPONDO = threading.Lock()
+
+
+def prontos() -> list[dict]:
+    """Uma rodada nova na hora: desenhar os gráficos leva um tempo, então ficam algumas prontas. Cada rodada sai uma vez só."""
+    try:
+        return _PRONTOS.popleft()
+    except IndexError:
+        return novos()
+
+
+def repor() -> None:
+    if _REPONDO.acquire(blocking=False):
+        try:
+            while len(_PRONTOS) < _PRONTOS.maxlen:
+                _PRONTOS.append(novos())
+        finally:
+            _REPONDO.release()
 
 
 def novos(n: int = 5) -> list[dict]:

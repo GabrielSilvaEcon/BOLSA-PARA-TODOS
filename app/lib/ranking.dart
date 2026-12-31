@@ -48,7 +48,7 @@ class _RankingTelaState extends State<RankingTela> {
   String _periodo = 'geral';
   String _metrica = 'trofeus'; // Trade: troféus (a liga), retorno, melhor ou pior trade
   Map<String, dynamic>? _d, _t;
-  bool _carregando = true;
+  bool _carregando = true, _leuLigas = false;
   bool _falhou = false;
   bool _todos = false; // a classificação mostra o top 10 até a pessoa pedir o resto
 
@@ -90,25 +90,30 @@ class _RankingTelaState extends State<RankingTela> {
     _trocar(jogo: p);
   }
 
+  String get _caminho => '/ranking/$_jogo/tela?filtro=${widget.amigos ? 'amigos' : 'geral'}&periodo=$_periodo&metrica=$_metrica';
+
   Future<void> _carregar() async {
+    final caminho = _caminho, ligas = !_leuLigas;
     setState(() {
+      _d ??= widget.api.lembrar(caminho);
+      _t ??= widget.api.lembrar('/trofeus');
       _carregando = true;
       _falhou = false;
     });
     try {
       final rs = await Future.wait([
-        widget.api.get('/ranking/$_jogo/tela?filtro=${widget.amigos ? 'amigos' : 'geral'}&periodo=$_periodo&metrica=$_metrica'),
-        if (_t == null) widget.api.get('/trofeus'),
+        widget.api.get(caminho),
+        if (ligas) widget.api.get('/trofeus'),
       ]);
-      if (!mounted) return;
+      if (!mounted || caminho != _caminho) return; // trocou de ranking antes de esta resposta chegar
       setState(() {
         _d = rs[0];
-        if (rs.length > 1) _t = rs[1];
+        if (rs.length > 1) (_t = rs[1], _leuLigas = true);
       });
     } catch (_) {
-      if (mounted) setState(() => _falhou = true);
+      if (mounted && caminho == _caminho) setState(() => _falhou = true);
     } finally {
-      if (mounted) setState(() => _carregando = false);
+      if (mounted && caminho == _caminho) setState(() => _carregando = false);
     }
   }
 
@@ -196,7 +201,7 @@ class _RankingTelaState extends State<RankingTela> {
                           Entrada(ordem: 1, child: _metricasTrade()),
                         ],
                         _linhaExplicacao(),
-                        if (!_carregando && eu != null && (eu['pos'] != null || eu['valor'] != null) && total > 0) _minhaPosicao(eu),
+                        if (eu != null && (eu['pos'] != null || eu['valor'] != null) && total > 0) _minhaPosicao(eu),
                         if (_carregando && _d == null)
                           const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: EsqueletoLista(linhas: 6, altura: 58))
                         else if (_falhou && _d == null)

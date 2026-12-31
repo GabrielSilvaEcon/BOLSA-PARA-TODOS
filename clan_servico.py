@@ -19,6 +19,7 @@ import banco
 import clan_base as R
 import filtro_texto as FT
 import seguranca as seg
+from paralelo import paralelo
 
 CHAVE_CFG = "clan_regras"
 CONFIG_PADRAO = {
@@ -261,13 +262,13 @@ def convidar(clan_id: str, autor: str, para_email: str, agora: datetime | None =
 def situacao_convites(clan_id: str, autor: str, emails: list[str], agora: datetime | None = None) -> dict[str, str]:
     """{e-mail: 'livre' | 'convidado' (convite deste clã ainda válido) | 'com_cla'}. Só para quem pode convidar."""
     agora = _agora(agora)
-    _cla_ativo(clan_id)
-    _exigir(clan_id, autor, "convidar")
-    if not emails:
-        return {}
-    com = {m["email"] for m in banco._selecionar("clan_members", {"email": ("in", emails), "ativo": 1}, ["email"], limite=len(emails))}
-    conv = {i["para_email"] for i in banco._selecionar("clan_invites", {"clan_id": clan_id, "para_email": ("in", emails), "estado": "pendente"}, ["para_email", "expira_em"], limite=len(emails))
-            if i["expira_em"] > _iso(agora)}
+    par = paralelo({"cla": lambda: _cla_ativo(clan_id), "eu": lambda: _exigir(clan_id, autor, "convidar"),
+                    "com": lambda: banco._selecionar("clan_members", {"email": ("in", emails), "ativo": 1}, ["email"], limite=len(emails)) if emails else [],
+                    "conv": lambda: banco._selecionar("clan_invites", {"clan_id": clan_id, "para_email": ("in", emails), "estado": "pendente"}, ["para_email", "expira_em"], limite=len(emails)) if emails else []})
+    par["cla"].get()
+    par["eu"].get()
+    com = {m["email"] for m in par["com"].get()}
+    conv = {i["para_email"] for i in par["conv"].get() if i["expira_em"] > _iso(agora)}
     return {e: "com_cla" if e in com else "convidado" if e in conv else "livre" for e in emails}
 
 
@@ -299,8 +300,10 @@ def solicitar(clan_id: str, email: str, mensagem: str = "", agora: datetime | No
 
 
 def solicitacoes(clan_id: str, autor: str) -> list[dict]:
-    _exigir(clan_id, autor, "decidir_solicitacao")
-    return banco._selecionar("clan_join_requests", {"clan_id": clan_id, "estado": "pendente"}, ["id", "email", "mensagem", "criado_em"], ordem="criado_em", limite=100)
+    par = paralelo({"eu": lambda: _exigir(clan_id, autor, "decidir_solicitacao"),
+                    "itens": lambda: banco._selecionar("clan_join_requests", {"clan_id": clan_id, "estado": "pendente"}, ["id", "email", "mensagem", "criado_em"], ordem="criado_em", limite=100)})
+    par["eu"].get()
+    return par["itens"].get()
 
 
 def decidir_solicitacao(clan_id: str, autor: str, solicitacao_id: str, aceitar: bool, agora: datetime | None = None) -> dict:
@@ -429,11 +432,14 @@ def _entradas(clans: list[dict], email: str, agora: datetime, cfg: dict) -> dict
     ids = [c["id"] for c in clans]
     if not ids:
         return {}
-    conv = {i["clan_id"] for i in banco._selecionar("clan_invites", {"para_email": email, "estado": "pendente"}, ["clan_id", "expira_em"], limite=50) if i["expira_em"] > _iso(agora)}
+    par = paralelo({"conv": lambda: banco._selecionar("clan_invites", {"para_email": email, "estado": "pendente"}, ["clan_id", "expira_em"], limite=50),
+                    "ped": lambda: banco._selecionar("clan_join_requests", {"email": email, "clan_id": ("in", ids), "estado": ("in", ["aceito", "pendente"])}, ["clan_id", "estado"], limite=200),
+                    "fora": lambda: _expulso_de(ids, email)})
+    conv = {i["clan_id"] for i in par["conv"].get() if i["expira_em"] > _iso(agora)}
     ped = {}
-    for r in banco._selecionar("clan_join_requests", {"email": email, "clan_id": ("in", ids), "estado": ("in", ["aceito", "pendente"])}, ["clan_id", "estado"], limite=200):
+    for r in par["ped"].get():
         ped[r["clan_id"]] = "aprovado" if r["estado"] == "aceito" or ped.get(r["clan_id"]) == "aprovado" else "pendente"
-    fora, out = _expulso_de(ids, email), {}
+    fora, out = par["fora"].get(), {}
     for c in clans:
         regras = banco._de_js(c["regras"]) if c.get("regras") else {}
         livre = c["publico"] and not regras.get("aprovacao_manual") and c["id"] not in fora
@@ -466,18 +472,19 @@ def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = 
 def detalhe(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     """Clã + (se for membro) a lista de membros com cargo e presença. Sem saldos: nem o líder enxerga o dinheiro de ninguém."""
     agora, cfg = _agora(agora), config()
-    c = cla(clan_id)
+    par = paralelo({"cla": lambda: cla(clan_id), "eu": lambda: membro(clan_id, email),
+                    "membros": lambda: banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "cargo", "entrada_em", "ultimo_acesso"], ordem="entrada_em", limite=50)})
+    c, m = par["cla"].get(), par["eu"].get()
     if not c or c["estado"] != "ativo":
         raise ErroCla("Clã não encontrado.")
-    out = {**_publico(c), "regras": banco._de_js(c["regras"]) if c.get("regras") else {}, "lider": c["lider"] if membro(clan_id, email) else None}
-    m = membro(clan_id, email)
+    out = {**_publico(c), "regras": banco._de_js(c["regras"]) if c.get("regras") else {}, "lider": c["lider"] if m else None}
     out["meu_cargo"] = m["cargo"] if m else None
     out["nivel_fim"], out["max_membros"] = nivel_fim(int(c["pontos_guerra"]), cfg), cfg["max_membros"]
     if not m:
         out["entrada"] = _entradas([c], email, agora, cfg)[c["id"]]
     if m:
         limite = _iso(agora - timedelta(seconds=cfg["online_segundos"]))
-        rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "cargo", "entrada_em", "ultimo_acesso"], ordem="entrada_em", limite=50)
+        rows = par["membros"].get()
         nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", [x["email"] for x in rows])}, ["email", "nome"], limite=50)} if rows else {}
         out["membros_lista"] = [{"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "cargo": r["cargo"], "desde": r["entrada_em"],
                                  "online": bool(r["ultimo_acesso"] and r["ultimo_acesso"] >= limite)} for r in rows]
@@ -492,12 +499,14 @@ def batimento(clan_id: str, email: str, agora: datetime | None = None) -> bool:
 
 
 def historico(clan_id: str, email: str, limite: int = 50, antes: str | None = None) -> list[dict]:
-    if not membro(clan_id, email):
-        raise ErroCla("Só membros veem o histórico.")
     f: dict = {"clan_id": clan_id}
     if antes:
         f["criado_em"] = ("lt", antes)
-    itens = banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=max(1, min(int(limite), 100)))
+    n = max(1, min(int(limite), 100))
+    par = paralelo({"eu": lambda: membro(clan_id, email), "itens": lambda: banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=n)})
+    if not par["eu"].get():
+        raise ErroCla("Só membros veem o histórico.")
+    itens = par["itens"].get()
     nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", sorted({x["email"] for x in itens}))}, ["email", "nome"], limite=100)} if itens else {}
     for x in itens:                                                          # o nome de quem já saiu do clã também aparece
         x["nome"], x["detalhe"] = nomes.get(x["email"]) or "Jogador", banco._de_js(x["detalhe"]) if x.get("detalhe") else {}

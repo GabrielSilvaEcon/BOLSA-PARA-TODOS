@@ -349,7 +349,7 @@ def backend() -> str:
 
 
 # ------------------------------------------------------------------ acesso genérico (privado)
-_OPS = {"eq": "=", "neq": "!=", "gt": ">", "gte": ">=", "lt": "<", "lte": "<=", "contem": "like", "comeca": "like", "in": "in"}   # "in" (lista de valores) só vale em _selecionar
+_OPS = {"eq": "=", "neq": "!=", "gt": ">", "gte": ">=", "lt": "<", "lte": "<=", "contem": "like", "comeca": "like", "in": "in"}   # "in" (lista de valores) só vale em _selecionar e _atualizar_n
 
 
 def _conferir(tabela: str, cols=()):
@@ -648,8 +648,8 @@ def _atualizar_n(tabela: str, filtros: dict, campos: dict) -> int:
         return len(r.json())
     f = _filtros_norm(tabela, filtros)
     sql = (f"update {tabela} set {', '.join(c + ' = ?' for c in campos)} where "
-           + " and ".join(f"{c} {_OPS[op]} ?" for c, op, _ in f))
-    args = [*campos.values(), *[v for _, _, v in f]]
+           + " and ".join(f"{c} in ({','.join('?' * len(v))})" if op == "in" else f"{c} {_OPS[op]} ?" for c, op, v in f))
+    args = [*campos.values(), *[x for _, op, v in f for x in (v if op == "in" else [v])]]
     try:
         with _con() as con:
             return con.execute(sql, args).rowcount
@@ -994,6 +994,12 @@ def sis_dados_de(email: str) -> dict:
     return _de_js(r[0]["dados"]) if r else {}
 
 
+def sis_dados_de_varios(emails) -> dict[str, dict]:
+    """{e-mail: dados} de várias contas em uma consulta (a lista de amigos)."""
+    es = sorted({seg.normalizar_email(e) for e in emails})
+    return {r["email"]: _de_js(r["dados"]) for r in _selecionar("perfis", {"email": ("in", es)}, ["email", "dados"], limite=len(es))} if es else {}
+
+
 def sis_notif_inserir(email: str, n: dict) -> str | None:
     """Grava uma notificação para a conta. Devolve o id novo, ou None se já existia (deduplicação)."""
     linha = _linha_notif(seg.normalizar_email(email), n)
@@ -1025,10 +1031,17 @@ _PRE = contextvars.ContextVar("pre_estados", default=None)
 def pre_carregar_estados(email: str, chaves):
     """Dentro do bloco, as leituras de `sis_estado_ler` dessas chaves saem de UMA consulta feita agora (em vez de uma por chave). Vale só para esta requisição
     (ContextVar) e só para esta pessoa; qualquer gravação de estado dentro do bloco descarta o valor pré-carregado. Falha na pré-carga = leitura normal."""
-    ids = [f"{seg.normalizar_email(email)}|{c}" for c in chaves]
+    with pre_carregar_varios([(email, c) for c in chaves]):
+        yield
+
+
+@contextlib.contextmanager
+def pre_carregar_varios(pares):
+    """Como `pre_carregar_estados`, para documentos de várias contas: pares = [(e-mail, chave)]. É o que evita uma consulta por membro numa lista."""
+    ids = list(dict.fromkeys(f"{seg.normalizar_email(e)}|{c}" for e, c in pares))
     mapa = None
     try:
-        linhas = _selecionar("monitor_estado", {"id": ("in", ids)}, ["id", "dados"])
+        linhas = _selecionar("monitor_estado", {"id": ("in", ids)}, ["id", "dados"]) if ids else []
         mapa = {i: {} for i in ids}
         for r in linhas:
             if r["id"] in mapa:
@@ -1808,7 +1821,7 @@ def social_bloqueado_por(ator: Ator | None) -> set[str]:
 
 
 def _bloqueio_entre(a: str, b: str) -> bool:
-    return bool(_selecionar("config_sistema", {"id": f"blq|{a}|{b}"}, ["id"], limite=1) or _selecionar("config_sistema", {"id": f"blq|{b}|{a}"}, ["id"], limite=1))
+    return bool(_selecionar("config_sistema", {"id": ("in", [f"blq|{a}|{b}", f"blq|{b}|{a}"])}, ["id"], limite=1))
 
 
 def sis_perfis_por_hash(cache_s: float = 0) -> dict[str, tuple[str, dict]]:
@@ -1969,12 +1982,12 @@ def convite_jogo_enviar(ator: Ator | None, h_amigo: str, jogo: str, codigo: str)
                    "Toque para ver o desafio", "jogos-amigos")
 
 
-def convites_recebidos(ator: Ator | None) -> list[dict]:
-    """Convites para jogar ainda válidos, só de amigos e sem bloqueio."""
+def convites_recebidos(ator: Ator | None, rel: dict | None = None) -> list[dict]:
+    """Convites para jogar ainda válidos, só de amigos e sem bloqueio. `rel`: as relações, se quem chama acabou de ler."""
     import amigos as AM
     from datetime import datetime
     eu = _eu_h(ator)
-    rel = social_relacoes(ator)
+    rel = social_relacoes(ator) if rel is None else rel
     agora = datetime.fromisoformat(seg.iso())
     out = []
     for r in _cfg_prefixo(f"cvj|{eu}|"):
@@ -1988,15 +2001,19 @@ def convite_apagar(ator: Ator | None, h_de: str) -> None:
     cfg_apagar(f"cvj|{_eu_h(ator)}|{_hash_ok(h_de)}")
 
 
-def perfil_alvo(ator: Ator | None, usuario_k: str) -> dict | None:
+def perfil_alvo(ator: Ator | None, usuario_k: str, achado: tuple[str, dict] | None = None) -> dict | None:
     """Porta de entrada para ver o perfil de alguém (permissão no servidor): None se não existe, se há bloqueio entre as contas ou se a
     privacidade dele não deixa esta conta ver nem o cartão básico. Devolve {email (só para o servidor), doc, h, rel, dono, completo}.
-    `completo` False = perfil "só amigos" visto por quem não é amigo: a tela mostra só nome e avatar (e o botão de adicionar)."""
+    `completo` False = perfil "só amigos" visto por quem não é amigo: a tela mostra só nome e avatar (e o botão de adicionar).
+    `achado`: (e-mail, perfil) do dono deste nome de usuário, se quem chama já leu."""
     import amigos as AM
     import perfis as PF
     eu = _eu_h(ator)
     try:
-        achado = sis_perfil_por_usuario(usuario_k)
+        if achado:
+            _chave_usuario(usuario_k)                                   # nome de usuário inválido = perfil que não existe
+        else:
+            achado = sis_perfil_por_usuario(usuario_k)
     except ValueError:
         return None
     if not achado:
@@ -2005,9 +2022,11 @@ def perfil_alvo(ator: Ator | None, usuario_k: str) -> dict | None:
     alvo = _h_conta(email)
     if alvo == eu:
         return {"email": email, "doc": doc, "h": alvo, "rel": None, "dono": True, "completo": True}
-    if _bloqueio_entre(eu, alvo):
+    amz, bloqueios = f"amz|{eu}|{alvo}", {f"blq|{eu}|{alvo}", f"blq|{alvo}|{eu}"}
+    docs = {r["id"]: r["dados"] for r in _selecionar("config_sistema", {"id": ("in", [amz, *sorted(bloqueios)])}, ["id", "dados"], limite=3)}
+    if bloqueios & set(docs):
         return None
-    rel = (cfg_ler(f"amz|{eu}|{alvo}") or {}).get("estado")
+    rel = (_de_js(docs.get(amz)) or {}).get("estado") if docs.get(amz) else None
     import protecao as PT
     pv = PT.privacidade(email, PF.sanear(doc)["privacidade"])
     completo = PF.pode_ver(pv, rel == AM.AMIGOS)

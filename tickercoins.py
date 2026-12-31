@@ -473,11 +473,12 @@ def _avatar_novos(tem: set[str]) -> list[dict]:
     return [p for p in LC.ITENS_AVATAR if p["id"] not in tem and (produto(p["id"]) or {}).get("ativo", True)]
 
 
-def itens_avatar_previstos(conta_id: str, pedidos: list[tuple[str, str, bool]], agora: datetime | None = None, fixos: dict[str, str] | None = None) -> dict[str, dict | None]:
+def itens_avatar_previstos(conta_id: str, pedidos: list[tuple[str, str, bool]], agora: datetime | None = None, fixos: dict[str, str] | None = None,
+                             lidas: list[dict] | None = None) -> dict[str, dict | None]:
     """O item de avatar de cada prêmio de uma lista [(ref, raridade, já entregue)], sem repetir entre eles: {ref: item}. Entregue = o que saiu;
     por entregar = o que vai sair. None = não há item novo (vira T$).
-    `fixos` {ref: id}: o que já foi mostrado antes; só muda se a pessoa ganhou o item por outro caminho."""
-    lidas = beneficios_ativos(conta_id, agora) if conta_id else []
+    `fixos` {ref: id}: o que já foi mostrado antes; só muda se a pessoa ganhou o item por outro caminho. `lidas`: os benefícios em vigor, se quem chama já leu."""
+    lidas = (beneficios_ativos(conta_id, agora) if conta_id else []) if lidas is None else lidas
     saiu, novos, out = {c["id"]: c["produto_id"] for c in lidas}, _avatar_novos({c["produto_id"] for c in lidas}), {}
     guardado = {ref: it for ref, _r, entregue in pedidos if not entregue for it in novos if it["id"] == (fixos or {}).get(ref)}
     novos = [p for p in novos if p not in guardado.values()]

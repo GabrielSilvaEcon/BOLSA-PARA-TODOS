@@ -276,14 +276,41 @@ def _suspensa(email: str) -> dict | None:
     return c if c and c["status"] == "suspensa" else None
 
 
+_LOGIN_EM: dict[str, float] = {}        # token -> quando o login completo (que grava "último acesso" e a auditoria) foi feito
+LOGIN_S = 3600
+
+
+def _reconferir(tok: str, antes: dict) -> dict | None:
+    """A conferência de cada minuto de quem já entrou: as mesmas perguntas do login (o Supabase ainda aceita o token? a conta segue ativa? o aparelho foi
+    desconectado?), feitas juntas e sem gravar nada. Qualquer resposta diferente de "tudo igual" devolve None, e o login completo decide."""
+    sid = SEN.sid_do_token(tok)
+    par = paralelo({"u": lambda: _usuario_supabase(tok), "conta": lambda: banco.sis_conta_por_email(antes["email"]), "sessao": lambda: not sid or SEN.sessao(antes["email"], sid)})
+    u, conta = par["u"].get() or {}, par["conta"].get()
+    igual = (contas.seg.normalizar_email(u.get("email") or "") == antes["email"] and (u.get("email_confirmed_at") or u.get("confirmed_at"))
+             and conta and conta["status"] == "ativa" and conta["email_verificado"] and par["sessao"].get())
+    return conta if igual else None
+
+
 def _conta_do_token(tok: str) -> dict | None:
     if tok.count(".") != 2:                                         # token de sessão do app atual (e-mail e senha)
         return contas.validar_sessao(tok)
     c = _CACHE_AUTH.get(tok)
     if c and time.time() - c[0] < CACHE_AUTH_S:
         return c[1]
+    try:
+        with travas.de("token|" + tok, 100, 10.0):                  # o app abre com vários pedidos juntos: um confere, os outros esperam a resposta dele
+            c = _CACHE_AUTH.get(tok)
+            return c[1] if c and time.time() - c[0] < CACHE_AUTH_S else _conferir_token(tok, c)
+    except travas.Ocupada:
+        return _conferir_token(tok, c)
+
+
+def _conferir_token(tok: str, c: tuple[float, dict | None] | None) -> dict | None:
+    conta = _reconferir(tok, c[1]) if c and c[1] and time.time() - _LOGIN_EM.get(tok, 0) < LOGIN_S else None
+    if conta:
+        _CACHE_AUTH[tok] = (time.time(), conta)
+        return conta
     u = _usuario_supabase(tok)
-    conta = None
     if u and u.get("email") and (u.get("email_confirmed_at") or u.get("confirmed_at")):       # só e-mail confirmado entra no jogo
         meta = u.get("user_metadata") or {}
         r = contas.login_google(u["email"], meta.get("full_name") or meta.get("name") or "")  # cria ou reativa a conta do jogo
@@ -294,7 +321,10 @@ def _conta_do_token(tok: str) -> dict | None:
     if len(_CACHE_AUTH) > 5000:                                     # primeiro saem os recusados: uma enxurrada de tokens falsos não derruba quem está jogando
         for k in [k for k, v in list(_CACHE_AUTH.items()) if not v[1] or time.time() - v[0] > 600]:
             _CACHE_AUTH.pop(k, None)
+            _LOGIN_EM.pop(k, None)
     _CACHE_AUTH[tok] = (time.time(), conta)
+    if conta and conta["status"] == "ativa":
+        _LOGIN_EM[tok] = time.time()
     return conta
 
 
@@ -429,7 +459,7 @@ def eu(q: Quem = Depends(quem)) -> dict:
 
 
 # estados da pessoa que as telas iniciais leem (tudo na tabela monitor_estado): carteira (WG), perfil de jogador, placar, ordens/carteira da competição, troféus, equipados da Loja
-_CHAVES_ESTADO_TELAS = ("comp_cart", "comp_ordens", "perfil_jogador", "jogos_placar", "trofeus", "tc_equipado")
+_CHAVES_ESTADO_TELAS = ("comp_cart", "comp_ordens", "perfil_jogador", "jogos_placar", "trofeus", "tc_equipado", "conquistas_batalha")
 
 
 def _eu(q: "Quem") -> dict:
@@ -852,11 +882,12 @@ def _mensagens_nao_lidas(q) -> int | None:
 def mensagens_caixa(q: Quem = Depends(quem)) -> dict:
     """Caixa de Mensagens: conversas com amigos, avisos do meu clã e os alertas do sistema (os mesmos de /alertas)."""
     import mensagens as M
-    cx = _msg(M.caixa, q.email)
+    par = paralelo({"cx": lambda: _msg(M.caixa, q.email), "sistema": lambda: banco.notif_listar(q.ator, limite=50)})
+    cx = par["cx"].get()
     for c in cx["conversas"]:
         c["avatar_img"] = _avatar_img(None, c.pop("personagem", None))
     try:
-        cx["sistema"] = [_alerta_item(n) for n in _sem_repetidos(banco.notif_listar(q.ator, limite=50))]
+        cx["sistema"] = [_alerta_item(n) for n in _sem_repetidos(par["sistema"].get())]
     except Exception:
         cx["sistema"] = []
     return cx
@@ -911,7 +942,8 @@ def _comeco_doc(q: Quem) -> tuple[dict, dict | None]:
 def comeco_ler(q: Quem = Depends(quem)) -> dict:
     """Em que etapa do começo de jogo a conta está (partida 1, cofre, avatar, mesa, partida 2 ou fim) e o que vem no cofre."""
     import comeco as CO
-    return CO.tela(_comeco_doc(q)[0]) | {"tc": int(TC.config()["inicio"])} | _idade(q)
+    with banco.pre_carregar_estados(q.email, ("comeco", "perfil_jogador", "saldo_trade", "idade")):
+        return CO.tela(_comeco_doc(q)[0]) | {"tc": int(TC.config()["inicio"])} | _idade(q)
 
 
 def _idade(q: Quem) -> dict:
@@ -1537,11 +1569,12 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     Se uma temporada acabou, vem também o resumo dela, até a pessoa abrir o cofre na tela de fim de temporada."""
     import calendar
     import trofeus as TF
-    _acertar_pendentes(q)
-    doc = _trof_meu(q)
-    doc.pop("aviso_fim", None)
     import caminho_liga as CL
-    caminho = CL.tela(_caminho_doc(q), CL.da_temporada(doc))
+    _acertar_pendentes(q)
+    with banco.pre_carregar_estados(q.email, (CHAVE_TROFEUS, CHAVE_CAMINHO)):       # depois do acerto, que pode mudar os troféus
+        doc = _trof_meu(q)
+        caminho = CL.tela(_caminho_doc(q), CL.da_temporada(doc))
+    doc.pop("aviso_fim", None)
     agora = _agora_brt()
     ult_dia = calendar.monthrange(agora.year, agora.month)[1]
     return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1,
@@ -1638,8 +1671,8 @@ def trofeus_resgatar(corpo: CaminhoIn, q: Quem = Depends(quem)) -> dict:
 def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metrica: str = "trofeus", q: Quem = Depends(quem)) -> dict:
     """Central de rankings (aba Ranking): Trade Battle e Ticker Battle por TROFÉUS da temporada (com a divisão de cada um) e a Carteira
     pelo retorno (geral, mês, semana ou ajustado ao risco), como no app antigo. filtro=amigos mostra só você e seus amigos. Sem e-mail."""
-    perfis = _rk_perfis()
-    amigos = _rk_amigos(q) if filtro == "amigos" else None
+    par = paralelo({"perfis": _rk_perfis, "amigos": lambda: _rk_amigos(q) if filtro == "amigos" else None})
+    perfis, amigos = par["perfis"].get(), par["amigos"].get()
     ok = (lambda email: email == q.email or banco._h_conta(email) in amigos) if amigos is not None else (lambda email: True)
     if jogo == "carteira":
         return _ranking_carteira(q, periodo, perfis, ok)
@@ -1661,8 +1694,10 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     if jogo == "ticker" and metrica == "vitorias":
         return _ranking_trade_metrica(q, "pts", perfis, ok, temp, jogo="ticker")
     linhas = []
+    par = paralelo({"todos": lambda: _rk_todos(CHAVE_TROFEUS), "trof": lambda: _trof_doc(q.email), "desempenho": lambda: _desempenho_trade(q) if jogo == "trade" else None})
+    meu_doc = par["trof"].get()
     try:
-        for r in _rk_todos(CHAVE_TROFEUS):
+        for r in par["todos"].get():
             d = TF.sanear(r["dados"], temp)[0]
             if (d[jogo]["t"] > 0 or any(str(x).startswith(jogo + ":") for x in d["ids"])) and ok(r["email"]):
                 linhas.append((d[jogo]["t"], r["email"]))
@@ -1672,13 +1707,13 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     saida = [_rk_linha(i, e, perfis, q.email, t, {"divisao": TF.divisao(t)}) for i, (t, e) in enumerate(linhas, 1)]
     meu = next((x for x in saida if x["eu"]), None)
     if not meu:
-        t = _trof_doc(q.email)[jogo]["t"]
+        t = meu_doc[jogo]["t"]
         meu = _rk_linha(None, q.email, perfis, q.email, t, {"divisao": TF.divisao(t)})
-    meu["hoje"] = TF.pontos_dia(_trof_doc(q.email), _agora_brt().date().isoformat())
+    meu["hoje"] = TF.pontos_dia(meu_doc, _agora_brt().date().isoformat())
     out = {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "troféus",
            "hora": _agora_brt().strftime("%H:%M")}
     if jogo == "trade":
-        out["desempenho"] = _desempenho_trade(q)
+        out["desempenho"] = par["desempenho"].get()
     return out
 
 
@@ -2051,10 +2086,11 @@ def _passe_ref(doc: dict, trilha: str, n: int) -> str:
     return f"passe:{doc['temp']}:{trilha}{n}"
 
 
-def _passe_plano(q: "Quem", doc: dict) -> tuple[dict, dict]:
+def _passe_plano(q: "Quem", doc: dict, compras: list[dict] | None = None) -> tuple[dict, dict]:
     """O prêmio exato de cada nível nas duas pistas, escolhido ANTES de a pessoa jogar ou pagar: ({ref: setup}, {ref: item de avatar}).
     Fica guardado: o que a tela mostrou é o que sai. Só muda se a pessoa completou aquele setup ou ganhou aquele item por outro caminho, ou se os
-    troféus dela abriram um setup novo (setups só saem na trilha grátis: o que o Premium mostra não muda). Guardado à parte do passe, para nunca passar por cima dos pontos de uma partida."""
+    troféus dela abriram um setup novo (setups só saem na trilha grátis: o que o Premium mostra não muda). Guardado à parte do passe, para nunca passar por cima dos pontos de uma partida.
+    `compras`: as compras da pessoa, se quem chama acabou de ler."""
     import passe_batalha as PS
     import setups_dados as SD
     cid, guardado = q.conta.get("id"), banco.sis_estado_ler(q.email, CHAVE_PASSE_PLANO) or {}
@@ -2068,19 +2104,20 @@ def _passe_plano(q: "Quem", doc: dict) -> tuple[dict, dict]:
         fixos = {}
     st = SD.SU.planejar_copias(SD.ler(q.email), [(r, int(pr["valor"])) for _t, _n, r, pr, pego in refs if pr["tipo"] == "fragmentos" and not pego],
                                trof, banco._h_conta(q.email), fixos) | entregues
-    av = TC.itens_avatar_previstos(cid, [(r, pr["raridade"], pego) for _t, _n, r, pr, pego in refs if pr["tipo"] == "avatar"], fixos=guardado.get("avatares"))
+    av = TC.itens_avatar_previstos(cid, [(r, pr["raridade"], pego) for _t, _n, r, pr, pego in refs if pr["tipo"] == "avatar"], fixos=guardado.get("avatares"),
+                                  lidas=None if compras is None else TC.vigentes(compras))
     novo = {"temp": doc["temp"], "marco": marco, "setups": st, "avatares": {r: it["id"] for r, it in av.items() if it and it.get("id")}}
     if novo != guardado:
         banco.sis_estado_gravar(q.email, CHAVE_PASSE_PLANO, novo)
     return st, av
 
 
-def _passe_desenho(q: "Quem", doc: dict) -> dict:
+def _passe_desenho(q: "Quem", doc: dict, compras: list[dict] | None = None) -> dict:
     """A tela do passe, com o nome e o desenho exatos de cada prêmio."""
     import passe_batalha as PS
     import setups as SU
     out = PS.tela(doc)
-    setups, itens = _passe_plano(q, doc)                      # sem isto não há tela: nunca vender um prêmio sem dizer qual é
+    setups, itens = _passe_plano(q, doc, compras)             # sem isto não há tela: nunca vender um prêmio sem dizer qual é
     for lin in out["linhas"]:
         for t in ("g", "p"):
             p, ref = lin[t], _passe_ref(doc, t, lin["nivel"])
@@ -2105,9 +2142,11 @@ def _passe_desenho(q: "Quem", doc: dict) -> dict:
 
 @app.get("/passe")
 def passe_tela(q: Quem = Depends(quem)) -> dict:
-    doc = _passe_doc(q)
     import compras_play as CP
-    return {**_passe_desenho(q, doc), "avatar_img": _avatar_img(None, _pg_salvo(q)), "saldo_tc": TC.saldo(q.conta.get("id")), "venda": CP.aberta()}
+    cid = q.conta.get("id")
+    par = paralelo({"compras": lambda: TC.compras(cid), "saldo": lambda: TC.saldo(cid)})
+    with banco.pre_carregar_estados(q.email, (CHAVE_PASSE, CHAVE_PASSE_PLANO, "trofeus", "setups_colecao", "perfil_jogador")):
+        return {**_passe_desenho(q, _passe_doc(q), par["compras"].get()), "avatar_img": _avatar_img(None, _pg_salvo(q)), "saldo_tc": par["saldo"].get(), "venda": CP.aberta()}
 
 
 class PasseResgateIn(BaseModel):
@@ -3295,7 +3334,8 @@ def sala_desistir(pid: str, q: Quem = Depends(quem)) -> dict:
 def setups_listar(q: Quem = Depends(quem)) -> dict:
     """As cartas de setup que a pessoa tem, os equipados (até 3) e quantos faltam. O que ela não desbloqueou não aparece."""
     import setups_dados as SD
-    return _com_saldo_ts(q, SD.listar(q.email))
+    with banco.pre_carregar_estados(q.email, ("setups_colecao", "trofeus", "comp_cart", "comp_ordens")):
+        return _com_saldo_ts(q, SD.listar(q.email))
 
 
 def _com_saldo_ts(q: Quem, d: dict) -> dict:
@@ -4081,10 +4121,10 @@ _ROTULO_ACAO = {   # mesmos textos da tela Minha conta do Streamlit (conta_app._
 def conta_resumo(q: Quem = Depends(quem)) -> dict:
     """Dados da própria conta (nunca hash de senha): nome, e-mail, cadastro, como entra, tipo e se o e-mail está confirmado."""
     import permissoes as perm
-    c = banco.sis_conta_por_id(q.conta["id"]) or q.conta
+    c = banco.sis_conta_por_id(q.conta["id"], com_senha=True) or q.conta       # a senha guardada só serve aqui para dizer se existe uma
     return {"nome": c.get("nome") or "", "email": c.get("email") or q.email, "cadastro": str(c.get("criado_em") or "")[:10],
             "provedor": c.get("provedor") or "", "tipo": perm.ROTULOS.get(c.get("papel"), "Usuário"),
-            "email_verificado": bool(c.get("email_verificado")), "com_senha": bool((banco.sis_conta_por_id(q.conta["id"], com_senha=True) or {}).get("senha_hash"))}
+            "email_verificado": bool(c.get("email_verificado")), "com_senha": bool(c.get("senha_hash"))}
 
 
 @app.get("/conta/situacao")
@@ -4270,13 +4310,15 @@ def _pf_liga(email: str) -> dict | None:
 def _perfil_meu(q: Quem) -> dict:
     import avatares as AV
     import perfis as PF
-    a = q.ator
+    a, cid = q.ator, q.conta.get("id")
+    par = paralelo({"dados": lambda: banco.ler_dados(a, q.email), "linhas": lambda: _rk_todos(J.CH_PLACAR), "moedas": lambda: TC.saldo(cid), "cart": lambda: TCA.situacao(q.email),
+                    "loja": lambda: TC.beneficios_ativos(cid)})
     try:
         doc = PF.sanear(banco.perfil_jogador_ler(a))
     except Exception:
         doc = PF.vazio()
     try:
-        dados_edu = banco.ler_dados(a, q.email) or {}                     # lido UMA vez: serve ao progresso e à ofensiva/lições
+        dados_edu = par["dados"].get() or {}                              # lido UMA vez: serve ao progresso e à ofensiva/lições
     except Exception:
         dados_edu = {}
     prog = _pf_prog(q, dados_edu)
@@ -4286,7 +4328,7 @@ def _perfil_meu(q: Quem) -> dict:
     except Exception:
         placar = J.sanear({})
     try:
-        linhas = _rk_todos(J.CH_PLACAR)
+        linhas = par["linhas"].get()
         rt, rk = J.montar_ranking(J.TRADE, linhas, q.email), J.montar_ranking(J.TICKER, linhas, q.email)
     except Exception:
         rt, rk = None, None
@@ -4296,15 +4338,15 @@ def _perfil_meu(q: Quem) -> dict:
     except Exception:
         ofensiva, licoes = 0, 0
     try:
-        moedas = TC.saldo(q.conta.get("id"))
+        moedas = par["moedas"].get()
     except Exception:
         moedas = None
     try:
-        pat = (TCA.situacao(q.email) or {}).get("patrimonio")
+        pat = (par["cart"].get() or {}).get("patrimonio")
     except Exception:
         pat = None
     try:
-        ativos_loja, eq_loja = TC.beneficios_ativos(q.conta.get("id")), TC.equipado(q.email)      # uma leitura para moldura E tema
+        ativos_loja, eq_loja = par["loja"].get(), TC.equipado(q.email)      # uma leitura para moldura E tema
     except Exception:
         ativos_loja, eq_loja = [], {}
     av = doc["avatar"] if AV.existe(doc["avatar"]) else PF.AVATAR_PADRAO
@@ -4369,11 +4411,12 @@ def perfil_personagem(q: Quem = Depends(quem)) -> dict:
     """Editor de personagem: catálogo (abas, peças, cores), a configuração atual e se criar é obrigatório (conta nova)."""
     import perfis as PF
     import personagem as PG
+    par = paralelo({"perfil": lambda: banco.perfil_jogador_ler(q.ator), "compradas": lambda: _pg_compradas(q)})
     try:
-        doc = PF.sanear(banco.perfil_jogador_ler(q.ator))
+        doc = PF.sanear(par["perfil"].get())
     except Exception:
         doc = PF.vazio()
-    return {"catalogo": PG.catalogo_tela(PG.liberadas(_pg_compradas(q), doc.get("personagem"))), "personagem": doc.get("personagem"),
+    return {"catalogo": PG.catalogo_tela(PG.liberadas(par["compradas"].get(), doc.get("personagem"))), "personagem": doc.get("personagem"),
             "obrigatorio": PG.obrigatorio(str(q.conta.get("criado_em") or ""), doc.get("personagem"))}
 
 
@@ -4492,10 +4535,10 @@ def jornada_conteudo():
 @app.get("/aprender")
 def aprender(q: Quem = Depends(quem)) -> dict:
     """Trilha de estudo: resumo (XP, meta do dia, ofensiva, revisão) e o mapa das unidades com o estado de cada lição (nada fica trancado)."""
-    _, p = _prog_estudo(q)
+    par = paralelo({"prog": lambda: _prog_estudo(q), "sessao": lambda: _apr_sessao(q)})
+    (_, p), s = par["prog"].get(), par["sessao"].get()
     r = JO.resumo(p)
     ne = NV.estado(r["xp"])
-    s = _apr_sessao(q)
     import aprender_areas as AA
     j = JO._jor(p)
     # "mapa" (todas as unidades) continua para os apps antigos; o app novo usa "areas" e abre cada área em /aprender/area/{id}
@@ -4510,13 +4553,14 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -
     a = AA.AREA_POR_ID.get(area)
     if not a or (cert is not None and cert not in AA.CERT_POR_ID):
         raise HTTPException(404, "área não encontrada")
-    _, p = _prog_estudo(q)
+    par = paralelo({"prog": lambda: _prog_estudo(q), "nivel": lambda: banco.sis_estado_ler(q.email, "apr_nivel")})
+    _, p = par["prog"].get()
     j = JO._jor(p)
     out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
            "nivelamento": AA.tem_nivelamento(area) and cert is None,
            "simulado": {"questoes": AA.SIMULADO_QUESTOES, "corte": AA.SIMULADO_CORTE} if AA.tem_simulado(cert) else None}
     try:
-        out["recomendada"] = (banco.sis_estado_ler(q.email, "apr_nivel") or {}).get(area)
+        out["recomendada"] = (par["nivel"].get() or {}).get(area)
     except Exception:
         out["recomendada"] = None
     if area == "certificacoes" and cert is None:
@@ -4876,10 +4920,11 @@ def mercado_linhas_conferir(q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/treino/grafico")
-def treino_grafico_novo(q: Quem = Depends(quem)) -> dict:
+def treino_grafico_novo(tarefas: BackgroundTasks, q: Quem = Depends(quem)) -> dict:
     """Cinco gráficos novos, criados pelo jogo (empresas fictícias), já com a correção (não vale prêmio, então o app corrige na hora)."""
     import treino_grafico as TG
-    return {"graficos": TG.novos(5)}
+    tarefas.add_task(TG.repor)                             # deixa os próximos prontos, depois de responder
+    return {"graficos": TG.prontos()}
 
 
 # ------------------------------------------------------------------ Cenário econômico (botão da tela inicial) e dados da Home
@@ -4929,16 +4974,33 @@ def _agenda(tem_cla: bool, agora=None) -> dict:
 def home(q: Quem = Depends(quem)) -> dict:
     """O que a tela inicial mostra além do /eu: Pregão Orbit (4 indicadores do Mercado hoje), missões do dia e o último veredito
     do cenário econômico (leitura já gravada, sem consultar as fontes)."""
+    with banco.pre_carregar_estados(q.email, _CHAVES_HOME):       # os estados da pessoa saem de UMA consulta
+        return _home(q)
+
+
+_CHAVES_HOME = ("trofeus", "caminho_liga", "saldo_trade", "comp_ordens", "comp_cart", "passe_batalha", "setups_colecao")
+
+
+def _cla_de(email: str) -> dict | None:
+    """O clã da pessoa (também o fechado: é o dela), se ainda existe."""
+    import clan_servico as CS
+    m = CS.meu_cla(email)
+    c = CS.cla(m["clan_id"]) if m else None
+    return c if c and c["estado"] == "ativo" else None
+
+
+def _home(q: Quem) -> dict:
     import home_game as HG
     import jogar
     import macro_servico as MS
+    par = paralelo({"dados": lambda: banco.ler_dados(q.ator, q.email), "macro": MS.ler_exibicao, "rel": lambda: banco.social_relacoes(q.ator), "cla": lambda: _cla_de(q.email)})
     try:
-        prog = ED.normalizar((banco.ler_dados(q.ator, q.email) or {}).get("edu_progresso"))
+        prog = ED.normalizar((par["dados"].get() or {}).get("edu_progresso"))
         miss = HG.resumo_missoes(jogar.resumo(prog)["missoes"])
     except Exception:
         miss = HG.resumo_missoes([])
     try:
-        ex = MS.ler_exibicao()
+        ex = par["macro"].get()
         ger = ((ex or {}).get("snap") or {}).get("geral") or {}
         cen = {"veredito": ger.get("v")} if ger.get("v") else None
     except Exception:
@@ -4961,7 +5023,7 @@ def home(q: Quem = Depends(quem)) -> dict:
         comp, trn = None, None
     try:                                                   # pedidos de amizade esperando resposta (bolinha no botão Amigos)
         import amigos as AM
-        pedidos = sum(1 for r in (banco.social_relacoes(q.ator) or {}).values() if r.get("estado") == AM.RECEBIDA)
+        pedidos = sum(1 for r in (par["rel"].get() or {}).values() if r.get("estado") == AM.RECEBIDA)
     except Exception:
         pedidos = 0
     try:
@@ -4979,11 +5041,9 @@ def home(q: Quem = Depends(quem)) -> dict:
         passe = {**{k: t[k] for k in ("nivel", "no_nivel", "pontos_nivel")}, "prontos": sum(1 for li in t["linhas"] for k in ("g", "p") if li[k]["pode"])}
     except Exception:
         passe = None
-    try:                                                   # o clã no cartão do jogador (aqui aparece também o clã fechado: é o dele)
-        import clan_servico as CS
-        m = CS.meu_cla(q.email)
-        c = CS.cla(m["clan_id"]) if m else None
-        cla = {"nome": c["nome"], "brasao": c.get("brasao")} if c and c["estado"] == "ativo" else None
+    try:                                                   # o clã no cartão do jogador
+        c = par["cla"].get()
+        cla = {"nome": c["nome"], "brasao": c.get("brasao")} if c else None
     except Exception:
         cla = None
     try:                                                   # quantos setups estão ativos na Minha Mesa
@@ -4999,6 +5059,11 @@ def home(q: Quem = Depends(quem)) -> dict:
 def trade_relatorio(q: Quem = Depends(quem)) -> dict:
     """Relatório do Trader: Hoje, Semana e Temporada de uma vez (a tela troca de aba sem esperar). Só leitura.
     Troféus, Carteira e Aprender entram à parte: sem dado, o campo vem None."""
+    with banco.pre_carregar_estados(q.email, ("trade_relatorio", "trofeus", "estudo_semana", "comp_cart")):
+        return _trade_relatorio(q)
+
+
+def _trade_relatorio(q: Quem) -> dict:
     import relatorio_trader as RT
     hoje = _agora_brt().date()
     temp = _temporada()
@@ -5046,6 +5111,11 @@ def home_cotacoes(q: Quem = Depends(quem)) -> dict:
 @app.get("/trade/batalhas")
 def trade_batalhas(q: Quem = Depends(quem)) -> dict:
     """Histórico de batalhas (dentro do Relatório do Trader): os últimos duelos, com o placar e os setups dos dois lados."""
+    with banco.pre_carregar_estados(q.email, ("jogos_placar", "trade_hist", "perfil_jogador", "trofeus", "conquistas_batalha", "tc_equipado")):
+        return _trade_batalhas(q)
+
+
+def _trade_batalhas(q: Quem) -> dict:
     import historico_jogos as HJ
     import setups as SU
     try:
@@ -5166,6 +5236,8 @@ def eventos(q: Quem = Depends(quem)) -> dict:
     cid = q.conta.get("id")
     agora = datetime.now(timezone.utc)
     out = {"campanhas": [], "bau": None, "baus_pendentes": 0, "desafio": None, "recompensas": []}
+    par = paralelo({"bau": lambda: TC.bau_diario(cid), "baus": lambda: TC.baus_status(cid, _baus_elegiveis(q)), "dados": lambda: banco.ler_dados(q.ator, q.email),
+                    "hist": lambda: TC.historico(cid, 40) if cid else []})
     try:
         for c in TC.config().get("campanhas") or []:
             ini, fim = TC._de_iso(c.get("inicio")), TC._de_iso(c.get("fim"))
@@ -5175,20 +5247,19 @@ def eventos(q: Quem = Depends(quem)) -> dict:
     except Exception:
         pass
     try:
-        out["bau"] = TC.bau_diario(cid)
-        out["baus_pendentes"] = sum(1 for el in TC.baus_status(cid, _baus_elegiveis(q)) if not el["aberto"])
+        out["bau"] = par["bau"].get()
+        out["baus_pendentes"] = sum(1 for el in par["baus"].get() if not el["aberto"])
     except Exception:
         pass
     try:
-        prog = ED.normalizar((banco.ler_dados(q.ator, q.email) or {}).get("edu_progresso"))
-        hoje = (agora - timedelta(hours=3)).date()
+        prog = ED.normalizar((par["dados"].get() or {}).get("edu_progresso"))
         import jogar as JG
         d = JG.desafio_semana(prog)
         out["desafio"] = {k: d.get(k) for k in ("titulo", "texto", "atual", "alvo", "ok", "pontos")}
     except Exception:
         pass
     try:
-        for r in TC.historico(cid, 40) if cid else []:
+        for r in par["hist"].get():
             if int(r.get("delta") or 0) > 0:
                 out["recompensas"].append({"descricao": str(r.get("descricao") or "Ticker Coins"), "em": str(r.get("criado_em") or "")[:10],
                                            "tc": int(r["delta"])})
@@ -5265,8 +5336,9 @@ def _social_erro(fn, *a):
         raise HTTPException(403, str(e))
 
 
-def _social_cartao(h: str, email: str, doc: dict, placares: dict, ativos: dict, amigo: bool) -> dict | None:
-    """Linha da lista: nome, @usuario, avatar, nível (se mostra), atividade (só amigos) e o placar dos dois jogos (se mostra)."""
+def _social_cartao(h: str, email: str, doc: dict, placares: dict, ativos: dict, amigo: bool, estudos: dict) -> dict | None:
+    """Linha da lista: nome, @usuario, avatar, nível (se mostra), atividade (só amigos) e o placar dos dois jogos (se mostra).
+    `estudos`: {e-mail: dados de estudo} de todos da lista (lidos juntos)."""
     import amigos as AM
     import perfis as PF
     from datetime import datetime, timezone
@@ -5277,7 +5349,7 @@ def _social_cartao(h: str, email: str, doc: dict, placares: dict, ativos: dict, 
     x = {"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(None, p.get("personagem"))}
     if pv["mostrar_nivel"]:
         try:
-            x["nivel"] = NV.nivel_de(PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))["xp"])
+            x["nivel"] = NV.nivel_de(PF.progresso((estudos.get(email) or {}).get("edu_progresso"))["xp"])
         except Exception:
             x["nivel"] = None
     if amigo:
@@ -5295,29 +5367,33 @@ def social(q: Quem = Depends(quem)) -> dict:
     import amigos as AM
     from datetime import datetime, timedelta, timezone
     a = q.ator
-    rel = _social_erro(banco.social_relacoes, a)
-    mapa = banco.sis_perfis_por_hash()
-    placares = {r["email"]: r["dados"] for r in banco.sis_comp_todos(J.CH_PLACAR, cache_s=15)}
+    par = paralelo({"rel": lambda: _social_erro(banco.social_relacoes, a), "mapa": lambda: banco.sis_perfis_por_hash(30), "placares": lambda: banco.sis_comp_todos(J.CH_PLACAR, cache_s=15),
+                    "ativos": lambda: banco.sis_ativos_desde((datetime.now(timezone.utc) - timedelta(days=7)).isoformat(timespec="seconds")), "trof": lambda: _trof_doc(q.email),
+                    "trof_todos": _trof_todos})
+    rel, mapa = par["rel"].get(), par["mapa"].get()
+    placares = {r["email"]: r["dados"] for r in par["placares"].get()}
     try:
-        ativos = banco.sis_ativos_desde((datetime.now(timezone.utc) - timedelta(days=7)).isoformat(timespec="seconds"))
+        ativos = par["ativos"].get()
     except Exception:
         ativos = {}
     eu_h = banco._h_conta(q.email)
+    par2 = paralelo({"estudos": lambda: _estudos_de([mapa[h][0] for h in {eu_h, *rel} if h in mapa]), "convites": lambda: banco.convites_recebidos(a, rel)})
+    estudos = par2["estudos"].get()
     out = {"eu": None, "amigos": [], "recebidos": [], "enviados": [], "convites": []}
     import trofeus as TF
-    meu_trof = _trof_doc(q.email)
+    meu_trof = par["trof"].get()
     if eu_h in mapa:
-        out["eu"] = _social_cartao(eu_h, q.email, mapa[eu_h][1], placares, ativos, False)
+        out["eu"] = _social_cartao(eu_h, q.email, mapa[eu_h][1], placares, ativos, False, estudos)
     for h, r in rel.items():
         if h not in mapa:
             continue
-        c = _social_cartao(h, mapa[h][0], mapa[h][1], placares, ativos, r["estado"] == AM.AMIGOS)
+        c = _social_cartao(h, mapa[h][0], mapa[h][1], placares, ativos, r["estado"] == AM.AMIGOS, estudos)
         if c:
             {AM.AMIGOS: out["amigos"], AM.RECEBIDA: out["recebidos"], AM.ENVIADA: out["enviados"]}[r["estado"]].append(c)
     amigos_h = {x["h"] for x in out["amigos"]}
     riv = TF.rival(meu_trof, amigos_h)
     try:
-        todos = {e: d for e, d in _trof_todos() if banco._h_conta(e) in amigos_h or e == q.email}
+        todos = {e: d for e, d in par["trof_todos"].get() if banco._h_conta(e) in amigos_h or e == q.email}
         coroa = _coroa_semana(q, amigos_h, todos)
     except Exception:
         coroa = None
@@ -5328,7 +5404,7 @@ def social(q: Quem = Depends(quem)) -> dict:
     if out["eu"]:
         out["eu"]["coroa"] = eu_h == coroa
     try:
-        for cv in banco.convites_recebidos(a):
+        for cv in par2["convites"].get():
             de = next((x for x in out["amigos"] if x["h"] == cv["h"]), None)
             if de:
                 out["convites"].append({"h": cv["h"], "usuario": de["usuario"], "nome": de["nome"], "avatar_img": de["avatar_img"],
@@ -5351,8 +5427,9 @@ def social_buscar(texto: str = "", q: Quem = Depends(quem)) -> dict:
         return {"itens": []}
     a = q.ator
     eu = banco._h_conta(q.email)
-    rel = _social_erro(banco.social_relacoes, a)
-    esconder = set(banco.social_bloqueados(a)) | banco.social_bloqueado_por(a) | {eu}
+    par = paralelo({"rel": lambda: _social_erro(banco.social_relacoes, a), "blq": lambda: banco.social_bloqueados(a), "por": lambda: banco.social_bloqueado_por(a)})
+    rel = par["rel"].get()
+    esconder = set(par["blq"].get()) | par["por"].get() | {eu}
     itens = []
     for h, (email, doc) in banco.sis_perfis_por_hash(30).items():
         p = PF.sanear(doc)
@@ -5433,7 +5510,7 @@ def _perfil_cla(email: str) -> dict | None:
 def _perfil_nos_dois(q: "Quem", h: str) -> dict:
     """O placar das partidas entre quem vê e quem é visto, com o meu rosto (é dado meu: não depende da privacidade do outro)."""
     try:
-        meu = (banco.sis_perfis_por_hash().get(banco._h_conta(q.email)) or (None, {}))[1]
+        meu = (banco.sis_perfis_por_hash(30).get(banco._h_conta(q.email)) or (None, {}))[1]
         import perfis as PF
         return {"h2h": _trof_doc(q.email)["h2h"].get(h), "eu_img": _avatar_img(None, PF.sanear(meu).get("personagem"))}
     except Exception:
@@ -5445,21 +5522,30 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     """Perfil de outro jogador, filtrado pela privacidade dele (perfis.publico; amigos veem mais)."""
     import amigos as AM
     import perfis as PF
-    par = banco.sis_perfis_por_hash().get(str(h))
-    if not par:
+    achado = banco.sis_perfis_por_hash(30).get(str(h))                    # quem muda o perfil ou a privacidade descarta esta cópia na hora
+    if not achado:
         raise HTTPException(404, "Jogador não encontrado.")
-    email, doc = par
-    alvo = _social_erro(banco.perfil_alvo, q.ator, PF.sanear(doc)["usuario"])
+    email, doc = achado
+    alvo = _social_erro(banco.perfil_alvo, q.ator, PF.sanear(doc)["usuario"], achado)
     if not alvo:
         raise HTTPException(404, "Este perfil não está disponível.")
     amigo = alvo["rel"] == AM.AMIGOS
     p = PF.sanear(doc)
     if not alvo["completo"]:
         return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "dono": False, "avatar_img": _avatar_img(None, PF.sanear(doc).get("personagem")), "restrito": True}
-    prog = PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))
+    with banco.pre_carregar_varios([(email, CHAVE_TROFEUS), (email, "setups_colecao"), (email, CHAVE_CB), (q.email, CHAVE_TROFEUS)]):
+        return _social_perfil(q, h, email, doc, p, alvo, amigo)
+
+
+def _social_perfil(q: Quem, h: str, email: str, doc: dict, p: dict, alvo: dict, amigo: bool) -> dict:
+    import amigos as AM
+    import perfis as PF
+    par = paralelo({"dados": lambda: banco.sis_dados_de(email), "placares": lambda: banco.sis_comp_todos(J.CH_PLACAR, cache_s=15),
+                    "conta": lambda: banco.sis_conta_por_email(email), "cla": lambda: _perfil_cla(email)})
+    prog = PF.progresso((par["dados"].get() or {}).get("edu_progresso"))
     rt = rk = None
     try:
-        linhas = banco.sis_comp_todos(J.CH_PLACAR, cache_s=15)
+        linhas = par["placares"].get()
         placar = J.sanear(next((r["dados"] for r in linhas if r["email"] == email), None))
         fora = contas.fora_do_ranking()
         linhas = [r for r in linhas if r["email"] not in fora]
@@ -5467,7 +5553,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     except Exception:
         placar = J.sanear(None)
     try:
-        conta = banco.sis_conta_por_email(email) or {}
+        conta = par["conta"].get() or {}
     except Exception:
         conta = {}
     desde = conta.get("criado_em")
@@ -5492,7 +5578,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
         extra["atividade"] = AM.atividade(conta.get("ultimo_login"), datetime.now(timezone.utc))
     if not alvo["dono"]:
         extra.update(_perfil_nos_dois(q, h))
-    extra["cla"] = _perfil_cla(email)
+    extra["cla"] = par["cla"].get()
     return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "dono": alvo["dono"], "avatar_img": _avatar_img(None, p.get("personagem")), "restrito": False}
 
 
@@ -5908,8 +5994,9 @@ def _cla_avatares(d: dict) -> dict:
 def clas_meu(q: Quem = Depends(quem)) -> dict:
     """Meu clã (se houver) e meus convites pendentes."""
     import clan_servico as CS
-    m = CS.meu_cla(q.email)
-    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": CS.convites_meus(q.email), "eu": q.email}
+    par = paralelo({"eu": lambda: CS.meu_cla(q.email), "convites": lambda: CS.convites_meus(q.email)})
+    m = par["eu"].get()
+    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": par["convites"].get(), "eu": q.email}
 
 
 @app.post("/clas")
@@ -5925,15 +6012,21 @@ def clas_criar(b: ClaCriar, q: Quem = Depends(quem)) -> dict:
 
 @app.get("/clas/{clan_id}")
 @rota_do_cla
-def clas_detalhe(clan_id: str, q: Quem = Depends(quem)) -> dict:
+def clas_detalhe(clan_id: str, tarefas: BackgroundTasks, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     d = _cla_op(CS.detalhe, clan_id, q.email)
     if d.get("meu_cargo"):
-        try:
-            CS.batimento(clan_id, q.email)                  # presença: no máximo 1 escrita por minuto
-        except Exception as e:
-            banco.registrar_erro("api.clas_batimento", e)
+        tarefas.add_task(_cla_presenca, clan_id, q.email)     # depois da resposta: ninguém espera por isto
     return _cla_avatares(d)
+
+
+def _cla_presenca(clan_id: str, email: str) -> None:
+    """Presença no clã: no máximo 1 escrita por minuto."""
+    import clan_servico as CS
+    try:
+        CS.batimento(clan_id, email)
+    except Exception as e:
+        banco.registrar_erro("api.clas_batimento", e)
 
 
 @app.post("/clas/{clan_id}/entrar")
@@ -5952,8 +6045,8 @@ def clas_sair(clan_id: str, q: Quem = Depends(quem)) -> dict:
     return _cla_op(CS.sair, clan_id, q.email)
 
 
-def _cla_jogador(email: str, doc: dict) -> dict | None:
-    """Nome, @usuario, rosto e nível (se a pessoa mostra) para as listas de Recrutar. Nunca o e-mail."""
+def _cla_jogador(email: str, doc: dict, estudos: dict) -> dict | None:
+    """Nome, @usuario, rosto e nível (se a pessoa mostra) para as listas de Recrutar. Nunca o e-mail. `estudos`: os dados de estudo de todos da lista (_estudos_de)."""
     import perfis as PF
     p = PF.sanear(doc)
     if not p["usuario"]:
@@ -5961,10 +6054,18 @@ def _cla_jogador(email: str, doc: dict) -> dict | None:
     x = {"h": banco._h_conta(email), "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(None, p.get("personagem")) or _avatar_bot(p["nome"] or p["usuario"]), "nivel": None}
     if p["privacidade"]["mostrar_nivel"]:
         try:
-            x["nivel"] = NV.nivel_de(PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))["xp"])
+            x["nivel"] = NV.nivel_de(PF.progresso((estudos.get(email) or {}).get("edu_progresso"))["xp"])
         except Exception:
             pass
     return x
+
+
+def _estudos_de(emails) -> dict:
+    """{e-mail: dados de estudo} de uma lista de pessoas, em uma consulta. Sem conseguir ler, a lista sai sem o nível."""
+    try:
+        return banco.sis_dados_de_varios(emails)
+    except Exception:
+        return {}
 
 
 @app.get("/clas/{clan_id}/recrutar")
@@ -5974,11 +6075,12 @@ def clas_recrutar(clan_id: str, texto: str = "", q: Quem = Depends(quem)) -> dic
     import amigos as AM
     import clan_servico as CS
     import perfis as PF
-    _cla_op(CS.situacao_convites, clan_id, q.email, [])                    # a permissão vem antes de qualquer consulta
+    par = paralelo({"pode": lambda: _cla_op(CS.situacao_convites, clan_id, q.email, []), "rel": lambda: _social_erro(banco.social_relacoes, q.ator),
+                    "mapa": lambda: banco.sis_perfis_por_hash(30)})
+    par["pode"].get()                                                      # sem permissão, nada do que foi lido sai daqui
     t = (texto or "").strip()[:30]
     busca = len(t.lstrip("@")) >= 2
-    rel = _social_erro(banco.social_relacoes, q.ator)
-    mapa = banco.sis_perfis_por_hash()
+    rel, mapa = par["rel"].get(), par["mapa"].get()
     if busca:
         eu = banco._h_conta(q.email)
         fora = set(banco.social_bloqueados(q.ator)) | banco.social_bloqueado_por(q.ator) | {eu}
@@ -5994,10 +6096,10 @@ def clas_recrutar(clan_id: str, texto: str = "", q: Quem = Depends(quem)) -> dic
         cand = [{"email": mapa[h][0], "doc": mapa[h][1]} for h, r in rel.items() if r["estado"] == AM.AMIGOS and h in mapa]
     sit = _cla_op(CS.situacao_convites, clan_id, q.email, [c["email"] for c in cand])
     itens = []
+    cand = [c for c in cand if busca or sit[c["email"]] != "com_cla"]
+    estudos = _estudos_de([c["email"] for c in cand])
     for c in cand:
-        if not busca and sit[c["email"]] == "com_cla":
-            continue
-        x = _cla_jogador(c["email"], c["doc"])
+        x = _cla_jogador(c["email"], c["doc"], estudos)
         if x:
             itens.append({**x, "estado": sit[c["email"]]})
     return {"itens": sorted(itens, key=lambda x: x["nome"].lower())}
@@ -6036,11 +6138,12 @@ def clas_solicitar(clan_id: str, b: ClaSolicitar, q: Quem = Depends(quem)) -> di
 def clas_solicitacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     itens = _cla_op(CS.solicitacoes, clan_id, q.email)
-    perfis = banco.sis_perfis_por_hash() if itens else {}
+    perfis = banco.sis_perfis_por_hash(30) if itens else {}
+    estudos = _estudos_de([i["email"] for i in itens])
     out = []
     for i in itens:
         email = i.pop("email")
-        x = _cla_jogador(email, (perfis.get(banco._h_conta(email)) or (None, {}))[1])
+        x = _cla_jogador(email, (perfis.get(banco._h_conta(email)) or (None, {}))[1], estudos)
         nome = "Jogador"                                                    # conta sem perfil
         out.append({**i, **(x or {"h": banco._h_conta(email), "usuario": None, "nome": nome, "nivel": None, "avatar_img": _avatar_bot(nome)})})
     return {"itens": out}

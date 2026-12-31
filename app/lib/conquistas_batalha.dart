@@ -78,6 +78,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/batalha/conquistas');
     _ler();
   }
 

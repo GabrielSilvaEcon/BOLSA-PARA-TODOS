@@ -21,6 +21,7 @@ import filtro_texto as FT
 import moderacao as MO
 import protecao as PT
 import seguranca as seg
+from paralelo import paralelo
 
 CHAVE_CFG = "clan_social"
 CONFIG_PADRAO = {
@@ -300,12 +301,16 @@ def marcar_lido(clan_id: str, email: str, escopo: str, ate: str | None, agora: d
 
 def nao_lidas(clan_id: str, email: str) -> dict:
     """Contadores para os selos do app (chat e privadas) com 3 consultas no máximo, sem varrer mensagens antigas."""
-    _membro(clan_id, email)
     if not PT.pode(email, "cla"):
+        _membro(clan_id, email)
         return {"chat": 0, "privadas": {}}
-    lidos = {r["escopo"]: r["visto_em"] for r in banco._selecionar("clan_reads", {"clan_id": clan_id, "email": email}, ["escopo", "visto_em"], limite=100)}
+    par = paralelo({"eu": lambda: _membro(clan_id, email),
+                    "lidos": lambda: banco._selecionar("clan_reads", {"clan_id": clan_id, "email": email}, ["escopo", "visto_em"], limite=100),
+                    "priv": lambda: banco._selecionar("clan_messages", {"clan_id": clan_id, "para_email": email, "canal": "privada"}, ["de_email", "criado_em"], ordem="criado_em", desc=True, limite=100)})
+    par["eu"].get()
+    lidos = {r["escopo"]: r["visto_em"] for r in par["lidos"].get()}
     chat = banco._selecionar("clan_messages", {"clan_id": clan_id, "canal": "geral", "criado_em": ("gt", lidos.get("chat", "0"))}, ["de_email"], limite=100)
-    priv = banco._selecionar("clan_messages", {"clan_id": clan_id, "para_email": email, "canal": "privada"}, ["de_email", "criado_em"], ordem="criado_em", desc=True, limite=100)
+    priv = par["priv"].get()
     por: dict[str, int] = {}
     for m in priv:
         if m["criado_em"] > lidos.get(f"dm:{m['de_email']}", "0"):
@@ -370,15 +375,16 @@ def remover_publicacao(clan_id: str, autor: str, pub_id: str, agora: datetime | 
 
 def mural(clan_id: str, email: str, antes: str | None = None, limite: int = 20) -> dict:
     """Fixadas primeiro (no máximo 3) e depois as mais recentes, paginadas."""
-    _membro(clan_id, email)
-    _exigir_conversa(email)
     cols = ["id", "autor", "titulo", "texto", "tipo", "fixado", "criado_em"]
-    fixadas = [] if antes else banco._selecionar("clan_announcements", {"clan_id": clan_id, "fixado": 1, "removido": 0}, cols, ordem="criado_em", desc=True, limite=config()["fixados_max"])
     f: dict = {"clan_id": clan_id, "fixado": 0, "removido": 0}
     if antes:
         f["criado_em"] = ("lt", antes)
     limite = max(1, min(int(limite), 50))
-    rows = banco._selecionar("clan_announcements", f, cols, ordem="criado_em", desc=True, limite=limite + 1)
+    par = paralelo({"eu": lambda: _membro(clan_id, email), "rows": lambda: banco._selecionar("clan_announcements", f, cols, ordem="criado_em", desc=True, limite=limite + 1),
+                    "fixadas": lambda: [] if antes else banco._selecionar("clan_announcements", {"clan_id": clan_id, "fixado": 1, "removido": 0}, cols, ordem="criado_em", desc=True, limite=config()["fixados_max"])})
+    par["eu"].get()
+    _exigir_conversa(email)
+    fixadas, rows = par["fixadas"].get(), par["rows"].get()
     return {"fixadas": fixadas, "itens": rows[:limite], "tem_mais": len(rows) > limite}
 
 

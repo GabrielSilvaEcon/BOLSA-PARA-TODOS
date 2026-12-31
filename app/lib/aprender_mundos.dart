@@ -73,6 +73,7 @@ mixin _Busca<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     saldoMudou.addListener(_carregar);
+    _d = _api.lembrar('/aprender');
     _carregar();
   }
 

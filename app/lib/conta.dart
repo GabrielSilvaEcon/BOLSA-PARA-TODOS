@@ -94,6 +94,8 @@ class _ContaTelaState extends State<ContaTela> {
   @override
   void initState() {
     super.initState();
+    final antes = widget.api.lembrar('/conta');
+    if (antes != null) _mostrar(antes, widget.api.lembrar('/perfil'), widget.api.lembrar('/conta/atividades'));
     _carregar();
     AvisosCelular.preparar();
   }
@@ -120,35 +122,35 @@ class _ContaTelaState extends State<ContaTela> {
     _mudou.value++;
   }
 
+  /// Põe na tela a conta e o perfil (que pode faltar).
+  void _mostrar(Map<String, dynamic> conta, Map? perfil, Map? atividades) {
+    _c = conta;
+    _atividades = ((atividades?['itens'] as List?) ?? const []).whereType<Map>().toList();
+    _perfil = perfil;
+    if (perfil?['privacidade'] is Map) (_priv = Map<String, dynamic>.from(perfil!['privacidade'] as Map), _opcoes = (perfil['opcoes'] as Map?) ?? const {});
+    if (_nome.text.isEmpty) _nome.text = '${conta['nome'] ?? ''}';
+  }
+
   Future<void> _carregar() async {
+    Future<Map<String, dynamic>?> talvez(String c) async {
+      try {
+        return await widget.api.get(c);
+      } catch (_) {
+        return null; // sem isto a tela abre igual, só com menos coisas
+      }
+    }
+
     try {
-      final r = await widget.api.get('/conta');
-      List<Map> ativ = const [];
-      try {
-        ativ = ((await widget.api.get('/conta/atividades'))['itens'] as List).whereType<Map>().toList();
-      } catch (_) {}
-      Map? perfil;
-      try {
-        perfil = await widget.api.get('/perfil');
-      } catch (_) {}
-      Map<String, dynamic>? situacao;
-      try {
-        final s = await widget.api.get('/conta/situacao');
-        if ((s['itens'] as List).isNotEmpty) situacao = s;
-      } catch (_) {}
-      var admin = false;
-      try {
-        admin = (await widget.api.get('/admin/eu'))['admin'] == true; // só mostra o atalho; cada rota de admin confere o papel de novo
-      } catch (_) {}
+      // todos de uma vez: um não espera o outro
+      final conta = widget.api.get('/conta');
+      final outros = Future.wait([for (final c in const ['/conta/atividades', '/perfil', '/conta/situacao', '/admin/eu']) talvez(c)]);
+      final r = await conta;
+      final [ativ, perfil, situacao, admin] = await outros;
       _muda(() {
-        _c = r;
-        _admin = admin;
-        _situacao = situacao;
-        _atividades = ativ;
-        _perfil = perfil;
-        if (perfil?['privacidade'] is Map) (_priv = Map<String, dynamic>.from(perfil!['privacidade'] as Map), _opcoes = (perfil['opcoes'] as Map?) ?? const {});
+        _mostrar(r, perfil, ativ);
+        _admin = admin?['admin'] == true; // só mostra o atalho; cada rota de admin confere o papel de novo
+        _situacao = ((situacao?['itens'] as List?) ?? const []).isNotEmpty ? situacao : null;
         _erro = null;
-        if (_nome.text.isEmpty) _nome.text = '${r['nome'] ?? ''}';
       });
     } catch (e) {
       if (mounted) setState(() => _erro = '$e');

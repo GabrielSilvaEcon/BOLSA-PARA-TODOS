@@ -11,6 +11,7 @@ import threading
 import banco
 import cartas_dados as CD
 import setups as SU
+from paralelo import paralelo
 
 CH_COLECAO = "setups_colecao"
 PRESENTE_ID = "setup_classico"        # o setup de boas-vindas: o mais simples, para todo mundo começar com um
@@ -225,12 +226,14 @@ def _utc(iso_br: str) -> str:
 
 def trocas_cla(clan_id: str, email: str) -> dict:
     """As propostas abertas do clã (uma por membro, no máximo), com os dois setups e se eu posso aceitar."""
-    _membro_cla(clan_id, email)
-    meu, rec = ler(email), trofeus(email)
-    emails = [r["email"] for r in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)]
+    par = paralelo({"eu": lambda: _membro_cla(clan_id, email), "membros": lambda: banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)})
+    par["eu"].get()
+    emails = [r["email"] for r in par["membros"].get()]
+    with banco.pre_carregar_varios([(email, "trofeus"), *((e, CH_COLECAO) for e in {email, *emails})]):      # uma consulta para todos, e não uma por membro
+        meu, rec = ler(email), trofeus(email)
+        trocas = {e: (meu if e == email else ler(e)).get("troca") for e in emails}
     out = []
-    for e in emails:
-        t = (meu if e == email else ler(e)).get("troca")
+    for e, t in trocas.items():
         if not t or t["cla"] != clan_id:
             continue
         motivo = None if e == email else "Você não tem este setup repetido" if int(meu["frag"].get(t["quer"], 0)) < 1 else \

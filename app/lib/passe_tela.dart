@@ -58,6 +58,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/passe');
     _carregar();
   }
 

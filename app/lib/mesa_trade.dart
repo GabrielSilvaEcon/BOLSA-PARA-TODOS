@@ -52,6 +52,7 @@ class MesaDados extends ChangeNotifier {
   int get prontas => cartas.where((c) => c.pronta).length;
 
   Future<void> carregar() async {
+    if (d == null && (d = api.lembrar('/setups')) != null) _saldo(); // o que já se sabia aparece na hora
     try {
       d = await api.get('/setups');
       _saldo();

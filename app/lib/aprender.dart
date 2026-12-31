@@ -46,12 +46,15 @@ class _AreaTelaState extends State<AreaTela> {
     widget.api.get('/eu').then((r) {
       if (mounted) setState(() => _avatar = r['avatar_img']);
     }).catchError((_) {});
+    if (!widget.comecar) _d = widget.api.lembrar(_caminho); // quem veio para começar logo espera saber qual é a próxima lição
     _carregar().then((_) => _comecarProxima());
   }
 
+  String get _caminho => '/aprender/area/${widget.area}${widget.cert == null ? '' : '?cert=${widget.cert}'}';
+
   Future<void> _carregar() async {
     try {
-      final r = await widget.api.get('/aprender/area/${widget.area}${widget.cert == null ? '' : '?cert=${widget.cert}'}');
+      final r = await widget.api.get(_caminho);
       if (mounted) {
         setState(() {
           _d = r;

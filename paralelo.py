@@ -6,6 +6,7 @@ Segurança:
  · cada tarefa roda no contexto da requisição (ContextVar copiado: a pré-carga de estados e o isolamento por pessoa continuam valendo);
  · o erro de cada tarefa fica guardado e só sobe quando QUEM CHAMOU lê o resultado, então cada try/except original continua tratando o seu caso;
  · as threads do pool são fixas, então cada uma mantém a sua sessão HTTP com o banco (conexões reaproveitadas);
+ · a tarefa que ainda não achou vaga no pool é feita por quem está esperando: um `paralelo` dentro de outro, ou o servidor cheio, nunca trava;
  · se o pool não estiver disponível, as tarefas rodam em sequência, como antes.
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ from __future__ import annotations
 import concurrent.futures
 import contextvars
 
-_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="leitura")
+_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=16, thread_name_prefix="leitura")
 
 
 class Resultado:
@@ -39,7 +40,8 @@ def paralelo(tarefas: dict) -> dict:
     saida = {}
     for nome, f in tarefas.items():
         try:
-            saida[nome] = Resultado(valor=futuros[nome].result() if nome in futuros else f())
+            fut = futuros.get(nome)
+            saida[nome] = Resultado(valor=f() if fut is None or fut.cancel() else fut.result())      # cancel() só vale para a que ainda não começou
         except Exception as e:
             saida[nome] = Resultado(erro=e)
     return saida
