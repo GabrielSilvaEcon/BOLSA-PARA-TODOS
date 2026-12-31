@@ -79,7 +79,7 @@ Base: o que o código faz hoje. Revise se algo mudar.
 | Informações pessoais → Outras informações | Coletado: faixa de idade (não a data de nascimento) · app e conformidade |
 | Informações financeiras → Histórico de compras | Coletado, só de quem compra · app. **Não** coletamos cartão: é da Google Play |
 | Mensagens → Outras mensagens no app | Coletado · opcional · app, segurança |
-| Atividade no app → Interações | Coletado: partidas, progresso, tempo de uso dos 16 aos 17 anos · app |
+| Atividade no app → Interações | Coletado: partidas, progresso, dias em que entrou, tempo de uso dos 16 aos 17 anos · app, análise |
 | Atividade no app → Outros conteúdos gerados | Coletado: biografia, denúncias · app, segurança |
 | IDs do dispositivo ou outros | Coletado: endereço de avisos (Firebase), só com os avisos ligados. Coletado e compartilhado: identificador de publicidade (AdMob), só ao assistir a um vídeo · opcional |
 | Localização, contatos, fotos, saúde, navegação, falhas | Não |

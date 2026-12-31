@@ -34,6 +34,7 @@ from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 import json
 import banco
 import protecao as PT
+import retorno as RET
 import sentinela as SEN
 import travas
 from paralelo import paralelo
@@ -328,6 +329,7 @@ def quem(request: Request, authorization: str = Header(default="")) -> Quem:
         raise HTTPException(403, MSG_SUSPENSA)
     if not request.url.path.startswith(SEM_IDADE) and PT.faixa(conta["email"]) == "menor":
         raise HTTPException(403, MSG_IDADE)
+    RET.visita(conta["email"])
     return Quem(conta={k: v for k, v in conta.items() if k != "senha_hash"}, email=conta["email"], token=tok)
 
 
@@ -6411,6 +6413,16 @@ def admin_cyberguard_desbloquear(b: CgEndereco, q: Quem = Depends(quem)) -> dict
     except ValueError as e:
         raise HTTPException(400, str(e))
     return _central(q)
+
+
+@app.get("/admin/retorno")
+def admin_retorno(q: Quem = Depends(quem)) -> dict:
+    """Quantas pessoas voltam a jogar e em que ponto param (só somas)."""
+    _exigir_admin(q)
+    try:
+        return RET.painel(q.ator)
+    except banco.SemPermissao as e:
+        raise HTTPException(403, str(e))
 
 
 @app.post("/admin/cla/teste")

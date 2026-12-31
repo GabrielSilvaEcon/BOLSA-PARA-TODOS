@@ -1,6 +1,6 @@
 # TickerHunters Privacy Policy and Terms of Use
 
-**Last updated:** December 28, 2026
+**Last updated:** December 31, 2026
 
 ## Privacy Policy
 
@@ -26,6 +26,7 @@
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
 | How you play: pace of your moves, matches, results against the same person and requests made to the server | Detect bots, fixed results and break-ins. Fixed rules raise an alert; no account is suspended automatically |
+| The days you opened the game (at most the last 62) | Learn how many people come back to play and improve the game. Administrators only see totals, with no names |
 | When an app screen fails: the type of error and the point in the code | Fix the defect. We do not store your name or account with it |
 
 **Rewarded videos (optional):** if you choose to watch a video to earn TickerCoins, the ad is shown by **Google AdMob**. At that moment Google receives device data (such as the advertising identifier, IP address and model) and an internal code for your account, used only to credit the reward. We do not send your name or email. We request **non-personalized** ads and, on accounts of players aged 16 and 17, we tell Google that the player is a teen. If you don't watch the videos, you don't use this part of the app.
@@ -53,13 +54,14 @@ These services may store and process data outside your country, including outsid
 ### 4. Why we can use the data (legal basis)
 
 - performance of the contract (making the game work);
-- legitimate interests (security, moderation and fraud prevention);
+- legitimate interests (security, moderation, fraud prevention and improving the game);
 - consent, where the law requires it (ads);
 - compliance with a legal obligation.
 
 ### 5. How long we keep it
 
 - **Account, progress, messages, penalties and appeals:** as long as the account exists.
+- **Days you opened the game:** at most 62 days per account, as long as the account exists.
 - **Notifications:** up to about 6 months.
 - **Device notification address:** until you turn off notifications, sign out or delete the app.
 - **Security records:** up to about 13 months. After the account is deleted, they keep only an internal code, with no name or email.

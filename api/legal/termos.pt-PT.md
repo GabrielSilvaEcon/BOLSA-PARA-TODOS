@@ -1,6 +1,6 @@
 # Política de Privacidade e Termos de Utilização do TickerHunters
 
-**Última atualização:** 28 de dezembro de 2026
+**Última atualização:** 31 de dezembro de 2026
 
 ## Política de Privacidade
 
@@ -26,6 +26,7 @@
 | Registos de segurança (ex.: início de sessão, alteração da palavra-passe, eliminação) | Proteger a sua conta |
 | Endereço IP | Bloquear tentativas em excesso e abusos. Os fornecedores de início de sessão e de servidor também o podem registar por segurança |
 | Como joga: ritmo das jogadas, partidas, resultados contra a mesma pessoa e pedidos feitos ao servidor | Detetar bots, resultados combinados e intrusões. Regras fixas geram um alerta; nenhuma conta é suspensa automaticamente |
+| Os dias em que entrou no jogo (no máximo os últimos 62) | Saber quantas pessoas voltam a jogar e melhorar o jogo. A administração só vê os números somados, sem nome |
 | Quando um ecrã da app falha: o tipo do erro e o ponto do código | Corrigir o defeito. Não guardamos o seu nome nem a sua conta juntamente |
 
 **Vídeos com recompensa (opcional):** se escolher ver um vídeo para ganhar TickerCoins, o anúncio é apresentado pelo **Google AdMob**. Nesse momento, a Google recebe dados do dispositivo (como o identificador de publicidade, o endereço IP e o modelo) e um código interno da sua conta, usado apenas para creditar a recompensa. Não enviamos o seu nome nem o seu e-mail. Pedimos anúncios **não personalizados** e, em contas de 16 e 17 anos, avisamos a Google de que se trata de um adolescente. Quem não vê os vídeos não usa esta parte da app.
@@ -53,13 +54,14 @@ Estes serviços podem guardar e tratar os dados fora do seu país, incluindo for
 ### 4. Porque podemos usar os dados (fundamento jurídico)
 
 - execução do contrato (fazer o jogo funcionar);
-- interesse legítimo (segurança, moderação e prevenção de fraude);
+- interesse legítimo (segurança, moderação, prevenção de fraude e melhoria do jogo);
 - consentimento, onde a lei o exige (anúncios);
 - cumprimento de obrigação legal.
 
 ### 5. Durante quanto tempo guardamos
 
 - **Conta, progresso, mensagens, punições e contestações:** enquanto a conta existir.
+- **Dias em que entrou:** no máximo 62 dias por conta, enquanto a conta existir.
 - **Notificações:** até cerca de 6 meses.
 - **Endereço de avisos do dispositivo:** até desligar os avisos, terminar a sessão ou apagar a app.
 - **Registos de segurança:** até cerca de 13 meses. Depois de a conta ser eliminada, ficam apenas com um código interno, sem nome nem e-mail.
