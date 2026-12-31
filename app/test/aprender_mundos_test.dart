@@ -22,7 +22,7 @@ class _Api extends Api {
         'resumo': {'ofensiva': 4, 'xp_hoje': 15, 'meta_dia': 20},
         'areas': [
           area('economizar', 5, 5), area('financas', 8, 21, prox: 'Reserva'), area('cartoes', 0, 27, prox: 'Milhas'), area('investimentos', 4, 31, prox: 'Renda fixa'),
-          area('trading', 6, 21, erros: erros, prox: 'Suporte e resistência'), area('tecnica', 0, 10, prox: 'Candles'), area('cripto', 2, 16, prox: 'Bitcoin'), area('certificacoes', 0, 60), area('especializacoes', 0, 41, prox: 'MEI')
+          area('trading', 6, 21, erros: erros, prox: 'Suporte e resistência'), area('tecnica', 0, 10, prox: 'Candles'), area('cripto', 2, 16, prox: 'Bitcoin'), area('certificacoes', 0, 60), area('especializacoes', 0, 41, prox: 'MEI'), area('economia', 0, 60, prox: 'Inflação')
         ]
       };
     }
@@ -127,7 +127,7 @@ void main() {
       expect(find.byKey(Key('assunto_$g')).hitTestable(), findsOneWidget); // todos cabem na tela, sem rolar
     }
     expect(find.text('6/31'), findsOneWidget); // TRADE: 6/21 + 0/10
-    expect(find.text('6/47'), findsOneWidget); // MERCADO FINANCEIRO: 4/31 + 2/16
+    expect(find.text('6/107'), findsOneWidget); // MERCADO FINANCEIRO: 4/31 + 2/16 + 0/60
     expect(find.text('2 para revisar'), findsOneWidget);
     expect(find.text('TRADING'), findsNothing);
     await entrar(t, 'MERCADO\nFINANCEIRO');
@@ -142,9 +142,9 @@ void main() {
   test('cada mundo no assunto certo', () {
     expect({for (final e in gruposAprender.entries) e.key.replaceAll('\n', ' '): e.value.$1}, {
       'TRADE': ['trading', 'tecnica', 'risco', 'psicologia'],
-      'MERCADO FINANCEIRO': ['investimentos', 'cripto'],
-      'CUIDANDO DO DINHEIRO': ['financas', 'economizar', 'cartoes', 'especializacoes'],
-      'ECONOMIA E CARREIRA': ['economia', 'certificacoes'],
+      'MERCADO FINANCEIRO': ['investimentos', 'cripto', 'certificacoes'],
+      'MEU DINHEIRO': ['financas', 'economizar', 'cartoes', 'especializacoes'],
+      'ECONOMIA': ['economia'],
     });
     expect(mundosAprender['especializacoes']!.$1, 'VIDA PRÁTICA');
   });
@@ -164,15 +164,15 @@ void main() {
     await passar(t);
     expect(find.text('Próxima: Renda fixa').hitTestable(), findsOneWidget);
     await voltar(t);
-    await entrar(t, 'CUIDANDO\nDO DINHEIRO');
-    expect(find.text('CUIDANDO DO DINHEIRO'), findsOneWidget);
+    await entrar(t, 'MEU\nDINHEIRO');
+    expect(find.text('MEU DINHEIRO'), findsOneWidget);
     await t.tap(find.byKey(const Key('mundo_ic_economizar')));
     await passar(t);
     expect(find.text('Mundo completo!').hitTestable(), findsOneWidget);
     expect(find.text('VER TRILHA').hitTestable(), findsOneWidget);
     await voltar(t);
     // com um mundo só, o assunto abre direto a trilha
-    await entrar(t, 'ECONOMIA\nE CARREIRA');
+    await entrar(t, 'ECONOMIA');
     expect(find.byType(MundosTela), findsNothing);
     expect(find.byType(AreaTela), findsOneWidget);
     Navigator.of(t.element(find.byType(AreaTela))).pop();

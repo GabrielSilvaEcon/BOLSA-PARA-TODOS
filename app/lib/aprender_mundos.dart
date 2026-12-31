@@ -45,9 +45,9 @@ const mundosAprender = {
 /// Um mundo novo que ainda não esteja aqui aparece no último assunto.
 const gruposAprender = {
   'TRADE': (['trading', 'tecnica', 'risco', 'psicologia'], 'Bolsa, análise técnica, risco e psicologia', 'trading', -0.6, _ouro),
-  'MERCADO\nFINANCEIRO': (['investimentos', 'cripto'], 'Investimentos e criptomoedas', 'investimentos', -0.45, Color(0xFF4D8FE8)),
-  'CUIDANDO\nDO DINHEIRO': (['financas', 'economizar', 'cartoes', 'especializacoes'], 'Finanças, cartões e vida prática', 'financas', -0.1, Color(0xFF2BB5A8)),
-  'ECONOMIA\nE CARREIRA': (['economia', 'certificacoes'], 'Economia e certificações profissionais', 'economia', -0.45, Color(0xFF8A5CD6)),
+  'MERCADO\nFINANCEIRO': (['investimentos', 'cripto', 'certificacoes'], 'Investimentos, cripto e certificações', 'investimentos', -0.45, Color(0xFF4D8FE8)),
+  'MEU\nDINHEIRO': (['financas', 'economizar', 'cartoes', 'especializacoes'], 'Finanças, cartões e vida prática', 'financas', -0.1, Color(0xFF2BB5A8)),
+  'ECONOMIA': (['economia'], 'Preços, juros, governo e câmbio', 'economia', -0.45, Color(0xFF8A5CD6)),
 };
 
 /// Os mundos que o servidor mandou, separados por assunto (em outros idiomas, alguns ficam de fora).
