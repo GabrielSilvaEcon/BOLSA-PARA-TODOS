@@ -13,6 +13,7 @@ import 'replay.dart';
 import 'package:flutter/services.dart';
 
 import 'cla/cla_replay.dart';
+import 'avaliacao.dart';
 import 'compartilhar.dart';
 import 'confete.dart';
 import 'escudo.dart';
@@ -230,9 +231,12 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   /// Subiu de liga: os troféus terminam de contar e a festa toma a tela. Até ela aparecer, os botões esperam.
   late bool _esperaFesta = r.trofeus?['subiu'] == true;
   Future<void> _festaLiga() async {
-    if (!_esperaFesta || !mounted) return;
-    await celebrarSubida(context, r.trofeus!);
-    if (mounted) setState(() => _esperaFesta = false);
+    if (_esperaFesta && mounted) {
+      await celebrarSubida(context, r.trofeus!);
+      if (mounted) setState(() => _esperaFesta = false);
+    }
+    // só no fim de uma partida de verdade que a pessoa venceu, com a comemoração já terminada
+    if (mounted && r.estado == 'vitoria' && widget.jogarNovamente != null) await Avaliacao.venceu();
   }
 
   /// O toque do resultado: vitória é forte e em dois tempos; empate e derrota são leves (a derrota não é castigo).

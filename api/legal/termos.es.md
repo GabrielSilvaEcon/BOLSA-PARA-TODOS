@@ -1,6 +1,6 @@
 # Política de Privacidad y Términos de Uso de TickerHunters
 
-**Última actualización:** 28 de diciembre de 2026
+**Última actualización:** 31 de diciembre de 2026
 
 ## Política de Privacidad
 
@@ -26,6 +26,7 @@
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
 | Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |
 | Cómo juegas: ritmo de las jugadas, partidas, resultados contra la misma persona y solicitudes hechas al servidor | Detectar bots, resultados arreglados e intrusiones. Reglas fijas generan una alerta; ninguna cuenta se suspende automáticamente |
+| Los días en que entraste al juego (como máximo los últimos 62) | Saber cuántas personas vuelven a jugar y mejorar el juego. La administración solo ve los totales, sin nombres |
 | Cuando falla una pantalla de la app: el tipo de error y el punto del código | Corregir el defecto. No guardamos tu nombre ni tu cuenta junto a él |
 
 **Videos con recompensa (opcional):** si eliges ver un video para ganar TickerCoins, el anuncio lo muestra **Google AdMob**. En ese momento Google recibe datos del dispositivo (como el identificador de publicidad, la dirección IP y el modelo) y un código interno de tu cuenta, usado solo para acreditar la recompensa. No enviamos tu nombre ni tu correo. Pedimos anuncios **no personalizados** y, en cuentas de 16 y 17 años, avisamos a Google de que se trata de un adolescente. Quien no ve los videos no usa esta parte de la app.
@@ -53,13 +54,14 @@ Estos servicios pueden guardar y tratar los datos fuera de tu país, incluso fue
 ### 4. Por qué podemos usar los datos (base legal)
 
 - ejecución del contrato (hacer que el juego funcione);
-- interés legítimo (seguridad, moderación y prevención del fraude);
+- interés legítimo (seguridad, moderación, prevención del fraude y mejora del juego);
 - consentimiento, donde la ley lo exige (anuncios);
 - cumplimiento de una obligación legal.
 
 ### 5. Cuánto tiempo los guardamos
 
 - **Cuenta, progreso, mensajes, sanciones y apelaciones:** mientras exista la cuenta.
+- **Días en que entraste:** como máximo 62 días por cuenta, mientras exista la cuenta.
 - **Notificaciones:** hasta unos 6 meses.
 - **Dirección de avisos del dispositivo:** hasta que desactives los avisos, cierres sesión o borres la app.
 - **Registros de seguridad:** hasta unos 13 meses. Después de eliminar la cuenta, quedan solo con un código interno, sin nombre ni correo.
