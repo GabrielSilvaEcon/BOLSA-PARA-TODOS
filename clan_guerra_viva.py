@@ -25,6 +25,7 @@ import clan_base as B
 import clan_servico as S
 import mercado_jogo as MJ
 import seguranca as seg
+from paralelo import paralelo
 
 CHAVE_CFG = "clan_guerra_viva"
 CH_ESTADO = "guerra_viva"
@@ -377,6 +378,9 @@ def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None
     if j["estado"] != "encerrada":
         return None
     gid = j["id"]
+    r = banco.cfg_ler("gv:" + gid)
+    if r and (r["pago"] or not r["vencedor"]) and r["pontos_ok"] and r.get("lucro_ok"):       # já fechada por inteiro: só ler, sem disputar a trava
+        return r
     with B._wg().trava(f"__gv__:{gid}", espera=15.0):
         r = banco.cfg_ler("gv:" + gid)
         if not r:
@@ -422,16 +426,20 @@ def _somar_lucro(r: dict) -> None:
 
 def ranking_lucro(email: str, limite: int = 100) -> dict:
     """Ranking dos clãs pelo lucro somado em todas as guerras terminadas. Só entra quem já lutou; "eu" é o clã da pessoa (None se não tem)."""
+    campos = ["id", "nome", "sigla", "brasao", "lema", "nivel", "membros", "pontos_guerra", "publico"]
+    j = janela()
+    par = paralelo({"res": lambda: resultado(j["id"]), "soma": lambda: banco.cfg_ler(CH_LUCRO), "meu": lambda: S.meu_cla(email),
+                    "clas": lambda: banco._selecionar_todos("clan_clans", {"estado": "ativo"}, campos)})
+    soma = par["soma"].get()
     try:
-        j = janela()
-        if j["estado"] == "encerrada" and not (resultado(j["id"]) or {}).get("lucro_ok"):
+        if j["estado"] == "encerrada" and not (par["res"].get() or {}).get("lucro_ok"):
             apurar()                                                          # a guerra que acabou agora já entra
+            soma = banco.cfg_ler(CH_LUCRO)
     except Exception as e:
         banco.registrar_erro("clan_guerra_viva.ranking_lucro", e)
-    soma = banco.cfg_ler(CH_LUCRO).get("clas") or {}
-    campos = ["id", "nome", "sigla", "brasao", "lema", "nivel", "membros", "pontos_guerra", "publico"]
-    clas = {c["id"]: c for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, campos)}
-    meu = (S.meu_cla(email) or {}).get("clan_id")
+    soma = soma.get("clas") or {}
+    clas = {c["id"]: c for c in par["clas"].get()}
+    meu = (par["meu"].get() or {}).get("clan_id")
     vazio, maximo = {"lucro": 0, "guerras": 0, "vitorias": 0}, int(S.config()["max_membros"])
 
     def linha(pos, cid):
@@ -462,9 +470,11 @@ def resultado(gid: str) -> dict | None:
 # ------------------------------------------------------------------ tela (uma chamada)
 def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     agora, cfg = _agora(agora), config()
-    if not S.membro(clan_id, email):
-        raise B.ErroCla("Você não é membro deste clã.")
     j = janela(agora, cfg)
+    par = paralelo({"membro": lambda: S.membro(clan_id, email), "conta": lambda: _ler(email, j["id"], agora), "cla": lambda: S.cla(clan_id),
+                    "membros": lambda: banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)})
+    if not par["membro"].get():
+        raise B.ErroCla("Você não é membro deste clã.")
     ao_vivo = j["estado"] == "ao_vivo"
     ativo = ativo_da(j["id"], cfg)
     res = None
@@ -484,7 +494,7 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         precos = None
     out["precos"] = precos
     valem = precos if ao_vivo else (res or {}).get("fechos")                  # depois do fim, os retornos são os do preço de fechamento
-    c = _ler(email, j["id"], agora)
+    c = par["conta"].get()
     if c and c["clan"] != clan_id:
         c = None
     base = c or _vazia(j["id"], clan_id, cfg)
@@ -505,21 +515,21 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     tab = tabela_ao_vivo(j["id"], cfg) if ao_vivo and precos else (res or {}).get("clas", [])
     mine = next((x for x in tab if x["clan_id"] == clan_id), None)
     out["ranking"] = tab[:20] + ([mine] if mine and mine["posicao"] > 20 else [])
-    cl = S.cla(clan_id) or {}
+    cl = par["cla"].get() or {}
     out["meu_cla"] = {"clan_id": clan_id, "nome": cl.get("nome"), "sigla": cl.get("sigla"), "brasao": cl.get("brasao"), "posicao": mine["posicao"] if mine else None,
                       "lucro": mine["lucro"] if mine else 0, "jogadores": mine["jogadores"] if mine else 0,
                       "qualificado": bool(mine and mine["qualificado"]), "pontos": int((mine or {}).get("pontos") or 0),
-                      "membros": _membros(clan_id, j["id"], valem, cfg, agora) if valem else []}
+                      "membros": _membros(clan_id, j["id"], valem, cfg, agora, par["membros"].get()) if valem else []}
     return out
 
 
-def _membros(clan_id: str, gid: str, precos: dict, cfg: dict, agora: datetime | None = None) -> list[dict]:
-    rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)
-    nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", [x["email"] for x in rows])}, ["email", "nome"], limite=50)} if rows else {}
+def _membros(clan_id: str, gid: str, precos: dict, cfg: dict, agora: datetime | None, rows: list[dict]) -> list[dict]:
+    with banco.pre_carregar_varios([(r["email"], CH_ESTADO) for r in rows]):                   # uma consulta para todos, e não uma por membro
+        contas = {r["email"]: _ler(r["email"], gid, agora) for r in rows}
+    contas = {e: c for e, c in contas.items() if c and c["clan"] == clan_id and int(c["ops"]) >= 1}
+    nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", sorted(contas))}, ["email", "nome"], limite=50)} if contas else {}
     out = []
-    for r in rows:
-        c = _ler(r["email"], gid, agora)
-        if c and c["clan"] == clan_id and int(c["ops"]) >= 1:
-            out.append({"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "retorno_pct": retorno_pct(c, precos, cfg), "lucro": patrimonio(c, precos) - int(cfg["banca"]), "ops": int(c["ops"])})
+    for e, c in contas.items():
+        out.append({"email": e, "nome": nomes.get(e) or "Jogador", "retorno_pct": retorno_pct(c, precos, cfg), "lucro": patrimonio(c, precos) - int(cfg["banca"]), "ops": int(c["ops"])})
     out.sort(key=lambda x: -x["retorno_pct"])
     return out

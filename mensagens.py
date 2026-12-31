@@ -17,6 +17,7 @@ import filtro_texto as FT
 import moderacao as MO
 import protecao as PT
 import seguranca as seg
+from paralelo import paralelo
 
 TEXTO_MAX = 1000
 LIMITE_HORA = 30
@@ -98,19 +99,17 @@ def conversa(eu_email: str, outro_h: str, antes: str | None = None, limite: int 
     _exigir_conversas(eu_email)
     eu, outro = _h(eu_email), str(outro_h or "")[:40]
     limite = max(1, min(int(limite), 100))
-    linhas = []
-    for de, para in ((eu, outro), (outro, eu)):
-        f = {"de_h": de, "para_h": para, "removida": 0}
-        if antes:
-            f["criado_em"] = ("lt", str(antes))
-        linhas += banco._selecionar("msg_mensagens", f, _COLS, ordem="criado_em", desc=True, limite=limite + 1)
+    corte = {"criado_em": ("lt", str(antes))} if antes else {}
+    par = paralelo({f"{de}|{para}": lambda de=de, para=para: banco._selecionar("msg_mensagens", {"de_h": de, "para_h": para, "removida": 0, **corte}, _COLS, ordem="criado_em", desc=True,
+                                                                              limite=limite + 1) for de, para in ((eu, outro), (outro, eu))})
+    linhas = [r for x in par.values() for r in x.get()]
     linhas.sort(key=lambda r: (r["criado_em"], r["id"]), reverse=True)
     tem_mais = len(linhas) > limite
     pagina = list(reversed(linhas[:limite]))
     ler = [r["id"] for r in pagina if r["para_h"] == eu and not r["lida_em"]]
     quando = seg.iso()
-    for mid in ler:                  # no máximo uma página (30): uma atualização por mensagem
-        banco._atualizar_n("msg_mensagens", {"id": mid}, {"lida_em": quando})
+    if ler:                          # a página inteira de uma vez
+        banco._atualizar_n("msg_mensagens", {"id": ("in", ler)}, {"lida_em": quando})
     return {"itens": [{"id": r["id"], "meu": r["de_h"] == eu, "texto": r["texto"], "em": r["criado_em"], "lida": bool(r["lida_em"]) or r["id"] in ler}
                       for r in pagina], "tem_mais": tem_mais}
 
@@ -119,7 +118,7 @@ def _perfis(contas: list[str]) -> dict[str, dict]:
     """Nome e personagem de cada conta (por código), como na tela Amigos."""
     import perfis as PF
     try:
-        todos = banco.sis_perfis_por_hash()
+        todos = banco.sis_perfis_por_hash(30)                        # quem muda o perfil descarta esta cópia na hora
         return {h: PF.sanear(todos[h][1]) for h in contas if h in todos}
     except Exception:
         return {}
@@ -130,31 +129,32 @@ def _visto(conta_h: str, fonte: str) -> str:
     return r[0]["visto_em"] if r else ""
 
 
-def _avisos(eu_email: str) -> list[dict]:
-    m = S.meu_cla(eu_email)
+def _avisos(eu_email: str, m: dict | None) -> list[dict]:
+    """`m`: a linha da pessoa no clã dela (clan_servico.meu_cla)."""
     if not m or not PT.pode(eu_email, "cla"):              # o aviso é texto de outra pessoa: vale a mesma regra do bate-papo
         return []
     cid = m["clan_id"]
-    visto = _visto(_h(eu_email), f"aviso:{cid}")
-    nome = (S.cla(cid) or {}).get("nome") or "Clã"
-    rows = banco._selecionar("clan_announcements", {"clan_id": cid, "tipo": "aviso", "removido": 0}, ["id", "titulo", "texto", "criado_em"],
-                             ordem="criado_em", desc=True, limite=20)
+    par = paralelo({"visto": lambda: _visto(_h(eu_email), f"aviso:{cid}"), "cla": lambda: S.cla(cid),
+                    "rows": lambda: banco._selecionar("clan_announcements", {"clan_id": cid, "tipo": "aviso", "removido": 0}, ["id", "titulo", "texto", "criado_em"],
+                                                      ordem="criado_em", desc=True, limite=20)})
+    visto, nome, rows = par["visto"].get(), (par["cla"].get() or {}).get("nome") or "Clã", par["rows"].get()
     return [{"id": r["id"], "clan": nome, "titulo": r["titulo"] or "Aviso do clã", "texto": r["texto"], "em": r["criado_em"], "novo": r["criado_em"] > visto}
             for r in rows]
 
 
-def _avisos_na_caixa(eu_email: str, fora: dict | None = None) -> list[dict]:
-    vistos = (fora or _dispensadas(eu_email))["avisos"]
-    return [a for a in _avisos(eu_email) if str(a["id"]) not in vistos]
+def _avisos_na_caixa(eu_email: str, fora: dict, m: dict | None) -> list[dict]:
+    return [a for a in _avisos(eu_email, m) if str(a["id"]) not in fora["avisos"]]
 
 
 def caixa(eu_email: str) -> dict:
     """Conversas (uma por amigo, a mais recente primeiro, com não lidas) e avisos do meu clã. Os alertas do sistema a API junta."""
+    eu, base = _h(eu_email), {"fora": lambda: _dispensadas(eu_email), "cla": lambda: S.meu_cla(eu_email)}
     if not PT.pode(eu_email, "conversas"):
-        return {"conversas": [], "avisos": _avisos_na_caixa(eu_email)}
-    eu = _h(eu_email)
-    recebidas = banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)
-    enviadas = banco._selecionar("msg_mensagens", {"de_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)
+        par = paralelo(base)
+        return {"conversas": [], "avisos": _avisos_na_caixa(eu_email, par["fora"].get(), par["cla"].get())}
+    par = paralelo({**base, "recebidas": lambda: banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500),
+                    "enviadas": lambda: banco._selecionar("msg_mensagens", {"de_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)})
+    recebidas, enviadas = par["recebidas"].get(), par["enviadas"].get()
     por: dict[str, dict] = {}
     for r in recebidas + enviadas:
         outro = r["de_h"] if r["para_h"] == eu else r["para_h"]
@@ -163,13 +163,13 @@ def caixa(eu_email: str) -> dict:
             c["ultima"], c["em"], c["minha"] = r["texto"][:120], r["criado_em"], r["de_h"] == eu
         if r["para_h"] == eu and not r["lida_em"]:
             c["nao_lidas"] += 1
-    fora = _dispensadas(eu_email)
+    fora = par["fora"].get()
     conversas = sorted((c for c in por.values() if c["em"] > fora["conversas"].get(c["com_h"], "")), key=lambda c: c["em"], reverse=True)
     perfis = _perfis([c["com_h"] for c in conversas]) if conversas else {}
     for c in conversas:
         p = perfis.get(c["com_h"]) or {}
         c["nome"], c["personagem"] = p.get("nome") or p.get("usuario") or "Jogador", p.get("personagem")
-    return {"conversas": conversas, "avisos": _avisos_na_caixa(eu_email, fora)}
+    return {"conversas": conversas, "avisos": _avisos_na_caixa(eu_email, fora, par["cla"].get())}
 
 
 _CHAVE_FORA = "msg_dispensadas"
@@ -219,10 +219,10 @@ def avisos_vistos(eu_email: str, agora: datetime | None = None) -> None:
 def nao_lidas(eu_email: str) -> int:
     """Número para o sino: mensagens recebidas não lidas + avisos do clã ainda não vistos."""
     eu = _h(eu_email)
-    n = 0 if not PT.pode(eu_email, "conversas") else sum(
-        1 for r in banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, ["lida_em"], limite=1000) if not r["lida_em"])
-    fora = _dispensadas(eu_email)["avisos"]
-    return n + sum(1 for a in _avisos(eu_email) if a["novo"] and str(a["id"]) not in fora)
+    par = paralelo({"rec": lambda: banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, ["lida_em"], limite=1000) if PT.pode(eu_email, "conversas") else [],
+                    "fora": lambda: _dispensadas(eu_email), "cla": lambda: S.meu_cla(eu_email)})
+    n, fora = sum(1 for r in par["rec"].get() if not r["lida_em"]), par["fora"].get()["avisos"]
+    return n + sum(1 for a in _avisos(eu_email, par["cla"].get()) if a["novo"] and str(a["id"]) not in fora)
 
 
 def avisar_cla(clan_id: str, autor_email: str, texto: str, chave: str) -> dict:

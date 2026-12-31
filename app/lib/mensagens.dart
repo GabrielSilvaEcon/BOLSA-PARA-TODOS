@@ -60,7 +60,18 @@ class _MensagensTelaState extends State<MensagensTela> {
   @override
   void initState() {
     super.initState();
+    final antes = widget.api.lembrar('/mensagens');
+    if (antes != null) _receber(antes);
     _carregar();
+  }
+
+  void _receber(Map<String, dynamic> r) {
+    _conversas = _lista(r['conversas']);
+    _avisos = _lista(r['avisos']);
+    _sistema = _lista(r['sistema']);
+    _semMensagens = false;
+    _carregando = false;
+    _erro = null;
   }
 
   List<Map<String, dynamic>> _lista(Object? v) => ((v as List?) ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
@@ -69,14 +80,7 @@ class _MensagensTelaState extends State<MensagensTela> {
     try {
       final r = await widget.api.get('/mensagens');
       if (!mounted) return;
-      setState(() {
-        _conversas = _lista(r['conversas']);
-        _avisos = _lista(r['avisos']);
-        _sistema = _lista(r['sistema']);
-        _semMensagens = false;
-        _carregando = false;
-        _erro = null;
-      });
+      setState(() => _receber(r));
     } catch (_) {
       // servidor ainda sem Mensagens: mostra só os alertas, como o sino antigo
       try {
@@ -375,6 +379,8 @@ class _ConversaTelaState extends State<ConversaTela> {
   @override
   void initState() {
     super.initState();
+    final antes = widget.api.lembrar('/mensagens/conversa/${widget.com}');
+    if (antes != null) _receber(antes);
     _carregar();
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _carregar();
@@ -388,15 +394,17 @@ class _ConversaTelaState extends State<ConversaTela> {
     super.dispose();
   }
 
+  void _receber(Map<String, dynamic> r) {
+    _itens = ((r['itens'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    _carregando = false;
+    _erro = null;
+  }
+
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/mensagens/conversa/${widget.com}');
       if (!mounted) return;
-      setState(() {
-        _itens = ((r['itens'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-        _carregando = false;
-        _erro = null;
-      });
+      setState(() => _receber(r));
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;

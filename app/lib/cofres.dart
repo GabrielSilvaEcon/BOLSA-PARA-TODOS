@@ -235,6 +235,7 @@ class _ContaCofresState extends State<ContaCofres> {
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/loja');
     _ler();
     saldoMudou.addListener(_ler);
   }
@@ -304,6 +305,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/loja');
     _ler();
     saldoMudou.addListener(_ler);
   }

@@ -87,31 +87,40 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   Future<void> _carregar() async {
     try {
+      final antes = widget.api.lembrar('/perfil/personagem');
+      if (antes != null) {
+        _receber(antes);
+        _mostrarEscolhido();
+      }
       final r = await widget.api.get('/perfil/personagem');
       if (!mounted) return;
-      setState(() {
-        _itens = {
-          for (final a in ((r['catalogo'] as Map?)?['abas'] as List?) ?? const []) '${a['id']}': ((a['itens'] as List?) ?? const []).cast<Map<String, dynamic>>(),
-        };
-        final kit = widget.kit;
-        if (kit != null) {
-          _itens = {
-            for (final MapEntry(:key, :value) in _itens.entries)
-              if (_noKit.contains(key)) key: kit[key] is List ? [for (final it in value) if ((kit[key] as List).contains(it['id'])) it] : [for (final it in value) if (_livre(it)) it],
-          };
-          _cfg = {..._cfg, 'cabelo': '${(kit['cabelo'] as List?)?.firstOrNull ?? _cfg['cabelo']}'};
-        }
-        if (r['personagem'] != null) _cfg = personagemDe(r['personagem']);
-        _carregando = false;
-        _erro = null;
-      });
-      _mostrarEscolhido();
+      _receber(r);
+      if (antes == null) _mostrarEscolhido(); // a lista não pula com a pessoa já escolhendo
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;
         _erro = '$e';
       });
     }
+  }
+
+  void _receber(Map<String, dynamic> r) {
+    setState(() {
+      _itens = {
+        for (final a in ((r['catalogo'] as Map?)?['abas'] as List?) ?? const []) '${a['id']}': ((a['itens'] as List?) ?? const []).cast<Map<String, dynamic>>(),
+      };
+      final kit = widget.kit;
+      if (kit != null) {
+        _itens = {
+          for (final MapEntry(:key, :value) in _itens.entries)
+            if (_noKit.contains(key)) key: kit[key] is List ? [for (final it in value) if ((kit[key] as List).contains(it['id'])) it] : [for (final it in value) if (_livre(it)) it],
+        };
+        if (_historico.isEmpty) _cfg = {..._cfg, 'cabelo': '${(kit['cabelo'] as List?)?.firstOrNull ?? _cfg['cabelo']}'};
+      }
+      if (r['personagem'] != null && _historico.isEmpty) _cfg = personagemDe(r['personagem']); // quem já começou a mudar não perde o que escolheu
+      _carregando = false;
+      _erro = null;
+    });
   }
 
   void _escolher(String campo, String id) {

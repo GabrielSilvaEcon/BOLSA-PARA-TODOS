@@ -56,27 +56,31 @@ class _ClaInicioState extends State<ClaInicio> {
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/clas/meu');
+    _carregando = _d == null;
     _carregar();
   }
 
   Future<void> _carregar({bool forcar = false}) async {
     try {
       final r = await _c.meu(forcar: forcar);
-      var aoVivo = false;
       final cla = r['cla'] as Map?;
-      if (cla != null) {
-        final id = cla['id'] as String;
-        try {
-          aoVivo = (await _c.guerraViva(id))['guerra']?['estado'] == 'ao_vivo';
-        } catch (_) {}      // a etiqueta AO VIVO é enfeite: a aba abre a guerra mesmo assim
-      }
-      if (mounted) setState(() {
+      if (!mounted) return;
+      setState(() {
         _d = r;
-        _aoVivo = aoVivo;
-        if (cla == null) _aba = 0;
+        if (cla == null) {
+          _aba = 0;
+          _aoVivo = false;
+        }
         _carregando = false;
         _erro = null;
       });
+      if (cla != null) {
+        try {
+          final v = (await _c.guerraViva(cla['id'] as String))['guerra']?['estado'] == 'ao_vivo';
+          if (mounted) setState(() => _aoVivo = v);
+        } catch (_) {}      // a etiqueta AO VIVO é enfeite: a aba abre a guerra mesmo assim
+      }
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;

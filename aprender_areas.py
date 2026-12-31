@@ -34,7 +34,7 @@ AREAS = [
          descricao="Bitcoin, blockchain, carteiras, segurança e DeFi."),
     dict(id="certificacoes", titulo="Certificações", icone="🎓", cor="#B07CFF", arte="arena",
          descricao="Preparação para CPA, C-Pro R, C-Pro I e outras."),
-    dict(id="especializacoes", titulo="Especializações", icone="🧭", cor="#38D0E0", arte="touro",
+    dict(id="especializacoes", titulo="Vida prática", icone="🧭", cor="#38D0E0", arte="touro",
          descricao="Proteção contra golpes, seguros, Imposto de Renda, MEI, família e aposentadoria."),
 ]
 AREA_POR_ID = {a["id"]: a for a in AREAS}

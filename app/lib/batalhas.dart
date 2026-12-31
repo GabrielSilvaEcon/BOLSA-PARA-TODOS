@@ -50,6 +50,7 @@ class _BatalhasTelaState extends State<BatalhasTela> {
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/trade/batalhas');
     _carregar();
   }
 

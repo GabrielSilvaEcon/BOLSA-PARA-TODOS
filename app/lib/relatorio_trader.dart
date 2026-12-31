@@ -43,6 +43,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/trade/relatorio');
     _carregar();
     Recordes.todos().then((r) {
       if (mounted) setState(() => _rec = r);

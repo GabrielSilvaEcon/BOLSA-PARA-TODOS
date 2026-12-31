@@ -38,17 +38,16 @@ const mundosAprender = {
   'economizar': ('ECONOMIZAR', 'Pequenas economias no dia a dia', Color(0xFF35B45F)),
   'cartoes': ('CARTÕES E MILHAS', 'Pontos, milhas e cashback', Color(0xFFE8843C)),
   'certificacoes': ('CERTIFICAÇÕES', 'CPA, C-Pro R e C-Pro I', Color(0xFF8A5CD6)),
-  'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentar e evitar golpes', Color(0xFF35B3C6)),
+  'especializacoes': ('VIDA PRÁTICA', 'Golpes, seguros, impostos e aposentadoria', Color(0xFF35B3C6)),
 };
 
 /// Os assuntos da entrada: os mundos de cada um, a frase, a arte (com a altura do que importa nela) e a cor.
 /// Um mundo novo que ainda não esteja aqui aparece no último assunto.
 const gruposAprender = {
   'TRADE': (['trading', 'tecnica', 'risco', 'psicologia'], 'Bolsa, análise técnica, risco e psicologia', 'trading', -0.6, _ouro),
-  'INVESTIR': (['investimentos', 'economia', 'cripto'], 'Investimentos, economia e criptomoedas', 'investimentos', -0.45, Color(0xFF4D8FE8)),
-  'CUIDANDO\nDO DINHEIRO': (['financas', 'economizar', 'cartoes'], 'Finanças, economizar e cartões', 'financas', -0.1, Color(0xFF2BB5A8)),
-  'CARREIRA': (['certificacoes'], 'Certificações do mercado financeiro', 'certificacoes', -0.25, Color(0xFF8A5CD6)),
-  'ESPECIALIZAÇÕES': (['especializacoes'], 'Empreender, aposentar e evitar golpes', 'especializacoes', -0.62, Color(0xFF35B3C6)),
+  'MERCADO\nFINANCEIRO': (['investimentos', 'cripto', 'certificacoes'], 'Investimentos, cripto e certificações', 'investimentos', -0.45, Color(0xFF4D8FE8)),
+  'MEU\nDINHEIRO': (['financas', 'economizar', 'cartoes', 'especializacoes'], 'Finanças, cartões e vida prática', 'financas', -0.1, Color(0xFF2BB5A8)),
+  'ECONOMIA': (['economia'], 'Preços, juros, governo e câmbio', 'economia', -0.45, Color(0xFF8A5CD6)),
 };
 
 /// Os mundos que o servidor mandou, separados por assunto (em outros idiomas, alguns ficam de fora).
@@ -74,6 +73,7 @@ mixin _Busca<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     saldoMudou.addListener(_carregar);
+    _d = _api.lembrar('/aprender');
     _carregar();
   }
 
@@ -122,7 +122,7 @@ class _AprenderTelaState extends State<AprenderTela> with _Busca {
                 ? _espera()
                 : LayoutBuilder(builder: (_, a) {
                     // os cartões dividem a altura da tela; em tela baixa ficam no menor tamanho e a lista rola
-                    final alt = ((a.maxHeight - 176 * u) / grupos.length - 24 * u).clamp(300 * u, 440 * u);
+                    final alt = ((a.maxHeight - 176 * u) / grupos.length - 24 * u).clamp(300 * u, 520 * u);
                     return SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(32 * u, 48 * u, 32 * u, 20 * u),
                       child: Column(children: [

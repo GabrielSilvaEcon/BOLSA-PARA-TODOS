@@ -61,6 +61,7 @@ class _SocialTelaState extends State<SocialTela> {
   @override
   void initState() {
     super.initState();
+    _d = widget.api.lembrar('/social');
     _carregar();
   }
 

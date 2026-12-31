@@ -41,6 +41,9 @@ const _imagens = [
 /// Tudo o que a tela inicial pede ao servidor ao abrir (home.dart, cofres.dart e o portão do personagem).
 const _pedidos = ['/comeco', '/perfil/personagem', '/eu', '/home', '/trade/saldo', '/loja', '/batalha/conquistas', '/mensagens/contagem'];
 
+/// As telas a um toque da inicial, na ordem em que costumam ser abertas.
+const _outrasTelas = ['/perfil', '/clas/meu', '/setups', '/passe', '/trofeus', '/social', '/mensagens', '/aprender'];
+
 /// Servidor fora do ar: depois disto entra assim mesmo (a tela inicial tem o próprio "tentar de novo").
 const _limite = Duration(seconds: 90);
 
@@ -53,6 +56,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   bool _saindo = false; // a abertura está esmaecendo
   bool _fim = false;
   bool _comecou = false;
+  VoidCallback? _depoisDeAbrir; // com a tela inicial à vista: já busca as outras telas
 
   @override
   void didChangeDependencies() {
@@ -133,6 +137,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
       lento.cancel();
     }
     Api.encerrarAdiantadas(limpar: criarPersonagem); // primeiro acesso: o perfil muda ao criar o personagem
+    if (!criarPersonagem) _depoisDeAbrir = () => api.aquecer(_outrasTelas);
   }
 
   @override
@@ -150,6 +155,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
             onEnd: () {
               setState(() => _fim = true);
               aberturaNoAr.value = false;
+              _depoisDeAbrir?.call();
             },
             child: _tela(),
           ),

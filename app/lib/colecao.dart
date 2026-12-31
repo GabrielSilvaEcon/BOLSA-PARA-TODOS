@@ -56,6 +56,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
   void initState() {
     super.initState();
     PecasPersonagem.carregar();
+    _d = widget.api.lembrar('/colecao');
     _carregar();
   }
 
