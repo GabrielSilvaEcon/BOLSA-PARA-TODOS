@@ -152,12 +152,14 @@ flutter:
     - assets/idiomas/en/amigos/
     - assets/idiomas/en/avisos/
     - assets/idiomas/en/comeco/
+    - assets/idiomas/en/comprar/
     - assets/idiomas/en/config/
     - assets/idiomas/en/conquistas/
     - assets/idiomas/en/emotes/
     - assets/idiomas/en/evoluir/
     - assets/idiomas/en/liga/
     - assets/idiomas/en/mesa_incompleta/
+    - assets/idiomas/en/ordem/
     - assets/idiomas/en/passe/
     - assets/idiomas/en/perfil/
     - assets/idiomas/en/relatorio/
@@ -172,6 +174,7 @@ flutter:
     - assets/idiomas/es/emotes/
     - assets/idiomas/es/evoluir/
     - assets/idiomas/es/liga/
+    - assets/idiomas/es/ordem/
     - assets/idiomas/es/passe/
     - assets/idiomas/es/relatorio/
     - assets/idiomas/es/resultado/

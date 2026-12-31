@@ -248,13 +248,16 @@ def agora_iso() -> str:
 # Itens da Loja: uma peça nova entra no CATALOGO com preco_tc > 0 e o desenho SVG no adventurer.json (mesmo enquadramento 762×762).
 
 
+BOCAS_BATOM = ("variant05", "variant06", "variant08")
 PRECO_BOT = 75                            # os bots usam as peças simples também, para não terem todos a mesma cara
 
 
 def de_bot(nome: str) -> dict:
-    """Personagem do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome), só com peças simples (até PRECO_BOT) e disponíveis."""
+    """Personagem do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome), só com peças simples (até PRECO_BOT) e disponíveis.
+    Os bots do jogo (bots.NOMES) têm rosto e corpo que combinam com o nome; um nome de fora da lista ganha o que sair no sorteio."""
     import hashlib
     import random
+    import bots
     rng = random.Random(int(hashlib.sha256(("bot|" + str(nome)).encode()).hexdigest()[:12], 16))
     out = dict(PADRAO)
     for k in ("pele", "cabelo", "cor_cabelo", "olhos", "sobrancelhas", "boca", "detalhe", "oculos"):
@@ -268,6 +271,18 @@ def de_bot(nome: str) -> dict:
         out["barba"] = rng.choice([i for i, p in _ids("barba").items() if p["preco_tc"] <= PRECO_BOT])
     if out["cabelo"].startswith("long") and out["barba"] == "nenhum" and out["detalhe"] != "mustache":
         out["corpo"] = "feminino"
+    if nome in bots.NOMES:
+        mulher = nome in bots.MULHERES
+        out["corpo"] = "feminino" if mulher else "masculino"
+        out["cabelo"] = rng.choice(sorted(i for i, p in _ids("cabelo").items()
+                                          if i.startswith("long" if mulher else "short") and p["preco_tc"] <= PRECO_BOT and p.get("disponivel", True)))
+        if mulher:
+            out["barba"] = "nenhum"
+            if out["detalhe"] == "mustache":
+                out["detalhe"] = "nenhum"
+        if (mulher and rng.random() < 0.4) or (not mulher and out["boca"] in BOCAS_BATOM):
+            out["boca"] = rng.choice([i for i, p in _ids("boca").items()
+                                      if (i in BOCAS_BATOM) == mulher and p["preco_tc"] <= PRECO_BOT and p.get("disponivel", True)])
     return out
 
 
