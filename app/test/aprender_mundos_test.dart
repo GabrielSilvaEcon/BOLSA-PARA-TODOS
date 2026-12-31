@@ -127,16 +127,26 @@ void main() {
       expect(find.byKey(Key('assunto_$g')).hitTestable(), findsOneWidget); // todos cabem na tela, sem rolar
     }
     expect(find.text('6/31'), findsOneWidget); // TRADE: 6/21 + 0/10
-    expect(find.text('6/47'), findsOneWidget); // INVESTIR: 4/31 + 2/16
+    expect(find.text('6/47'), findsOneWidget); // MERCADO FINANCEIRO: 4/31 + 2/16
     expect(find.text('2 para revisar'), findsOneWidget);
     expect(find.text('TRADING'), findsNothing);
-    await entrar(t, 'INVESTIR');
+    await entrar(t, 'MERCADO\nFINANCEIRO');
     expect(find.byKey(const Key('nome_assunto')), findsOneWidget);
     expect(find.text('INVESTIMENTOS').hitTestable(), findsOneWidget);
     expect(find.byKey(const Key('mundo_ic_cripto')), findsOneWidget);
     expect(find.byKey(const Key('mundo_ic_trading')), findsNothing); // só os mundos do assunto escolhido
     await voltar(t);
     expect(find.text('O que você quer estudar?'), findsOneWidget);
+  });
+
+  test('cada mundo no assunto certo', () {
+    expect({for (final e in gruposAprender.entries) e.key.replaceAll('\n', ' '): e.value.$1}, {
+      'TRADE': ['trading', 'tecnica', 'risco', 'psicologia'],
+      'MERCADO FINANCEIRO': ['investimentos', 'cripto'],
+      'CUIDANDO DO DINHEIRO': ['financas', 'economizar', 'cartoes', 'especializacoes'],
+      'ECONOMIA E CARREIRA': ['economia', 'certificacoes'],
+    });
+    expect(mundosAprender['especializacoes']!.$1, 'VIDA PRÁTICA');
   });
 
   test('todo mundo do Aprender está em um assunto, e só em um', () {
@@ -146,7 +156,7 @@ void main() {
   });
 
   testWidgets('deslizar e tocar nos ícones troca de mundo; o completo mostra a trilha', (t) async {
-    await abrir(t, _Api(), assunto: 'INVESTIR');
+    await abrir(t, _Api(), assunto: 'MERCADO\nFINANCEIRO');
     await t.fling(find.text('INVESTIMENTOS'), const Offset(-250, 0), 900);
     await passar(t);
     expect(find.text('Próxima: Bitcoin').hitTestable(), findsOneWidget);
@@ -162,13 +172,11 @@ void main() {
     expect(find.text('VER TRILHA').hitTestable(), findsOneWidget);
     await voltar(t);
     // com um mundo só, o assunto abre direto a trilha
-    for (final g in ['CARREIRA', 'ESPECIALIZAÇÕES']) {
-      await entrar(t, g);
-      expect(find.byType(MundosTela), findsNothing);
-      expect(find.byType(AreaTela), findsOneWidget);
-      Navigator.of(t.element(find.byType(AreaTela))).pop();
-      await passar(t);
-    }
+    await entrar(t, 'ECONOMIA\nE CARREIRA');
+    expect(find.byType(MundosTela), findsNothing);
+    expect(find.byType(AreaTela), findsOneWidget);
+    Navigator.of(t.element(find.byType(AreaTela))).pop();
+    await passar(t);
     expect(t.takeException(), isNull);
   });
 
