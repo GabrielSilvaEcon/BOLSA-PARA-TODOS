@@ -22,7 +22,7 @@ class _Api extends Api {
         'resumo': {'ofensiva': 4, 'xp_hoje': 15, 'meta_dia': 20},
         'areas': [
           area('economizar', 5, 5), area('financas', 8, 21, prox: 'Reserva'), area('cartoes', 0, 27, prox: 'Milhas'), area('investimentos', 4, 31, prox: 'Renda fixa'),
-          area('trading', 6, 21, erros: erros, prox: 'Suporte e resistência'), area('cripto', 2, 16, prox: 'Bitcoin'), area('certificacoes', 0, 60), area('especializacoes', 0, 41, prox: 'MEI')
+          area('trading', 6, 21, erros: erros, prox: 'Suporte e resistência'), area('tecnica', 0, 10, prox: 'Candles'), area('cripto', 2, 16, prox: 'Bitcoin'), area('certificacoes', 0, 60), area('especializacoes', 0, 41, prox: 'MEI')
         ]
       };
     }
@@ -61,11 +61,25 @@ Future<void> abrirMapa(WidgetTester t, _Api api, [Size tela = const Size(393, 80
   await passar(t);
 }
 
-Future<void> abrir(WidgetTester t, _Api api, [Size tela = const Size(393, 873)]) async {
+/// Abre a entrada do Aprender e, com [assunto], os mundos dele.
+Future<void> abrir(WidgetTester t, _Api api, {Size tela = const Size(393, 873), String? assunto = 'TRADE'}) async {
   t.view.physicalSize = tela * 3;
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
-  await t.pumpWidget(MaterialApp(home: AprenderTela(api: api)));
+  await t.pumpWidget(MaterialApp(key: UniqueKey(), home: AprenderTela(api: api)));
+  await passar(t);
+  if (assunto != null) await entrar(t, assunto);
+}
+
+Future<void> entrar(WidgetTester t, String assunto) async {
+  await t.ensureVisible(find.byKey(Key('assunto_$assunto')));
+  await t.pump();
+  await t.tap(find.byKey(Key('assunto_$assunto')));
+  await passar(t);
+}
+
+Future<void> voltar(WidgetTester t) async {
+  await t.tap(find.byTooltip('Voltar'));
   await passar(t);
 }
 
@@ -76,7 +90,7 @@ Future<void> passar(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('abre em Trading; CONTINUAR começa a próxima lição', (t) async {
+  testWidgets('TRADE abre em Trading; CONTINUAR começa a próxima lição', (t) async {
     final api = _Api();
     await abrir(t, api);
     expect(find.text('4 dias'), findsOneWidget);
@@ -106,52 +120,65 @@ void main() {
     expect(api.pedidos, contains('/aprender/licao/revisao:trading'));
   });
 
-  testWidgets('os mundos ficam separados por assunto; a aba avisa quando há o que revisar', (t) async {
-    await abrir(t, _Api(erros: 2));
-    expect(find.byKey(const Key('mundo_ic_cripto')), findsNothing);
-    await t.tap(find.byKey(const Key('grupo_INVESTIR')));
-    await passar(t);
+  testWidgets('a entrada pergunta o que estudar: um cartão por assunto, com progresso e aviso de revisão', (t) async {
+    await abrir(t, _Api(erros: 2), assunto: null);
+    expect(find.text('O que você quer estudar?'), findsOneWidget);
+    for (final g in gruposAprender.keys) {
+      expect(find.byKey(Key('assunto_$g')).hitTestable(), findsOneWidget); // todos cabem na tela, sem rolar
+    }
+    expect(find.text('6/31'), findsOneWidget); // TRADE: 6/21 + 0/10
+    expect(find.text('6/47'), findsOneWidget); // INVESTIR: 4/31 + 2/16
+    expect(find.text('2 para revisar'), findsOneWidget);
+    expect(find.text('TRADING'), findsNothing);
+    await entrar(t, 'INVESTIR');
+    expect(find.byKey(const Key('nome_assunto')), findsOneWidget);
     expect(find.text('INVESTIMENTOS').hitTestable(), findsOneWidget);
     expect(find.byKey(const Key('mundo_ic_cripto')), findsOneWidget);
-    expect(find.byKey(const Key('mundo_ic_trading')), findsNothing);
-    bool ponto(String g) => t.widgetList<Container>(find.descendant(of: find.byKey(Key('grupo_$g')), matching: find.byType(Container))).any((c) => (c.decoration as BoxDecoration?)?.shape == BoxShape.circle);
-    expect(ponto('TRADE'), isTrue);
-    expect(ponto('CARREIRA'), isFalse);
+    expect(find.byKey(const Key('mundo_ic_trading')), findsNothing); // só os mundos do assunto escolhido
+    await voltar(t);
+    expect(find.text('O que você quer estudar?'), findsOneWidget);
   });
 
-  test('todo mundo do Aprender está em uma aba, e só em uma', () {
-    final l = [for (final g in gruposAprender.values) ...g];
+  test('todo mundo do Aprender está em um assunto, e só em um', () {
+    final l = [for (final g in gruposAprender.values) ...g.$1];
     expect(l.toSet(), mundosAprender.keys.toSet());
     expect(l.length, l.toSet().length);
   });
 
   testWidgets('deslizar e tocar nos ícones troca de mundo; o completo mostra a trilha', (t) async {
-    await abrir(t, _Api());
-    await t.tap(find.byKey(const Key('grupo_INVESTIR')));
-    await passar(t);
+    await abrir(t, _Api(), assunto: 'INVESTIR');
     await t.fling(find.text('INVESTIMENTOS'), const Offset(-250, 0), 900);
     await passar(t);
     expect(find.text('Próxima: Bitcoin').hitTestable(), findsOneWidget);
     await t.tap(find.byKey(const Key('mundo_ic_investimentos')));
     await passar(t);
     expect(find.text('Próxima: Renda fixa').hitTestable(), findsOneWidget);
-    await t.tap(find.byKey(const Key('grupo_CUIDANDO\nDO DINHEIRO')));
-    await passar(t);
+    await voltar(t);
+    await entrar(t, 'CUIDANDO\nDO DINHEIRO');
+    expect(find.text('CUIDANDO DO DINHEIRO'), findsOneWidget);
     await t.tap(find.byKey(const Key('mundo_ic_economizar')));
     await passar(t);
     expect(find.text('Mundo completo!').hitTestable(), findsOneWidget);
     expect(find.text('VER TRILHA').hitTestable(), findsOneWidget);
-    await t.tap(find.byKey(const Key('grupo_CARREIRA')));
-    await passar(t);
-    expect(find.text('Escolha a sua certificação').hitTestable(), findsOneWidget);
+    await voltar(t);
+    // com um mundo só, o assunto abre direto a trilha
+    for (final g in ['CARREIRA', 'ESPECIALIZAÇÕES']) {
+      await entrar(t, g);
+      expect(find.byType(MundosTela), findsNothing);
+      expect(find.byType(AreaTela), findsOneWidget);
+      Navigator.of(t.element(find.byType(AreaTela))).pop();
+      await passar(t);
+    }
     expect(t.takeException(), isNull);
   });
 
   testWidgets('tela pequena e tablet não estouram', (t) async {
-    await abrir(t, _Api(), const Size(320, 480));
-    expect(t.takeException(), isNull);
-    await abrir(t, _Api(), const Size(800, 1000));
-    expect(t.takeException(), isNull);
+    for (final tela in const [Size(320, 480), Size(393, 873), Size(800, 1000)]) {
+      for (final g in [null, ...gruposAprender.keys]) {
+        await abrir(t, _Api(erros: 12), tela: tela, assunto: g);
+        expect(t.takeException(), isNull);
+      }
+    }
   });
 
   test('trilha grande se divide em mapas de tamanho parecido; os botões se espalham pela estrada', () {

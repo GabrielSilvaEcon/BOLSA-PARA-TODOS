@@ -1,7 +1,7 @@
 """Áreas do Aprender (aprender_areas.py) e as rotas /aprender e /aprender/area."""
 import aprender_areas as AA
 import jornada_conteudo as J
-from test_api import cli  # noqa: F401  (mesma conta de teste)
+from test_api import _resposta_certa, cli  # noqa: F401  (mesma conta de teste)
 
 
 def test_toda_unidade_tem_area_e_nada_se_perde():
@@ -79,8 +79,7 @@ def test_fase3_trading_investimentos_e_nivelamento(cli):
     fim, primeira = None, True
     while fim is None:
         ex = JC.EX_POR_ID[r["exercicio"]["id"]]
-        certa = {"escolha": ex.get("correta"), "completar": ex.get("correta"), "vf": ex.get("correta"),
-                 "ordenar": ex.get("itens"), "pares": dict(ex.get("pares") or [])}[ex["tipo"]]
+        certa = _resposta_certa(ex)
         if primeira:
             certa = {"vf": not ex["correta"]}.get(ex["tipo"], -1)
             primeira = False
@@ -119,12 +118,28 @@ def test_fase5_cpa_e_simulado(cli):
     fim = None
     while fim is None:
         ex = J.EX_POR_ID[r["exercicio"]["id"]]
-        certa = {"escolha": ex.get("correta"), "completar": ex.get("correta"), "vf": ex.get("correta"),
-                 "ordenar": ex.get("itens"), "pares": dict(ex.get("pares") or [])}[ex["tipo"]]
+        certa = _resposta_certa(ex)
         r = cli.post("/aprender/responder", json={"id": ex["id"], "resposta": certa}).json()
         fim = r.get("fim")
     assert fim["simulado"] and fim["aprovado"] and fim["pct"] == 1.0 and fim["xp"] > 0
     assert cli.post("/aprender/licao/simulado:inexistente").status_code == 400
+
+
+def test_simulado_de_qualquer_dia_aceita_a_resposta_certa(cli, monkeypatch):
+    """O sorteio muda a cada dia e pode trazer qualquer tipo de pergunta, inclusive a de marcar todas as certas."""
+    sortear, tipos = AA.iniciar_simulado, set()
+    for dia in (4, 5):                                                     # poucos dias: responder demais em um minuto aciona o limite contra robô
+        monkeypatch.setattr(AA, "iniciar_simulado", lambda c, _hoje, dia=dia: sortear(c, f"2027-01-{dia:02d}"))
+        r, fim = cli.post("/aprender/licao/simulado:cpa").json(), None
+        while fim is None:
+            ex = J.EX_POR_ID[r["exercicio"]["id"]]
+            tipos.add(ex["tipo"])
+            r = cli.post("/aprender/responder", json={"id": ex["id"], "resposta": _resposta_certa(ex)}).json()
+            fim = r.get("fim")
+        assert fim["simulado"] and fim["pct"] == 1.0, dia
+    assert "multipla" in tipos
+    import jornada as JO
+    assert all(JO.corrigir(e, _resposta_certa(e)) for c in AA.CERTIFICACOES for l in AA.licoes_da_area("certificacoes", c["id"]) for e in J.LICAO_POR_ID[l]["exercicios"])
 
 
 def test_fase5_cpro_r_e_cpro_i_sem_misturar():
