@@ -88,7 +88,7 @@ ORDEM_TRILHAS = {
     "psicologia": ["ut_emocoes", "up_mente"],
     "economia": ["ux_pensar", "ux_micro", "ux_macro", "ue_economia", "ux_monetaria", "ux_fiscal", "ux_reforma"],
     "cripto": ["ub_cripto", "uk_seg", "uk_avanc"],
-    "especializacoes": ["ub_seg", "uv_seguros", "uv_ir", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"],
+    "especializacoes": ["ub_seg", "uv_seguros", "uv_ir", "uv_declara", "ub_mei", "ue_autonomo", "ue_familia", "ub_apos"],
 }
 
 
