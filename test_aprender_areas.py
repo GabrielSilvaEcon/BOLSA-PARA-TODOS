@@ -63,7 +63,7 @@ def test_fase2_educacao_financeira_e_cartoes():
 
 def test_fase3_trading_investimentos_e_nivelamento(cli):
     assert [u["id"] for u in AA.mapa_area({}, "trading")] == ["ut_bolsa", "ut_modal", "ut_ferramentas", "ut_tributos"]
-    assert [u["id"] for u in AA.mapa_area({}, "tecnica")] == ["ub_trade", "ut_grafico", "ut_analise", "ut_wyckoff", "ut_elliott"]
+    assert [u["id"] for u in AA.mapa_area({}, "tecnica")] == ["ub_trade", "ut_grafico", "ut_indica", "ut_analise", "ut_wyckoff", "ut_elliott"]
     assert [u["id"] for u in AA.mapa_area({}, "risco")] == ["ut_gestao", "ur_capital", "u_riscos"]
     assert [u["id"] for u in AA.mapa_area({}, "psicologia")] == ["ut_emocoes", "up_mente"]
     assert [u["id"] for u in cli.get("/aprender/area/trading").json()["mapa"]] == [u["id"] for u in AA.mapa_area({}, "trading")]
