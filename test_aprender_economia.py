@@ -14,9 +14,9 @@ LICOES = [J.LICAO_POR_ID[l["id"]] for l in EC.LICOES + TM.LICOES]
 EX = [e for l in LICOES for e in l["exercicios"]]
 
 
-def test_onze_trilhas_e_cada_uma_fecha_com_o_desafio():
+def test_doze_trilhas_e_cada_uma_fecha_com_o_desafio():
     us = AA.unidades_da_area("economia")
-    assert len(us) == 11 and us[0]["id"] == "ux_pensar"
+    assert len(us) == 12 and us[0]["id"] == "ux_pensar"
     for u in us:
         assert [bool(J.LICAO_POR_ID[i].get("desafio")) for i in u["licoes"]] == [False] * (len(u["licoes"]) - 1) + [True]
     assert AA.tem_nivelamento("economia")
