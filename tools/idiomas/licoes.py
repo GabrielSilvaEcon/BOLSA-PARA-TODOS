@@ -36,8 +36,8 @@ def pedacos_aula(texto: str) -> list[str]:
     return out
 
 
-def textos(area: str) -> list[str]:
-    """Todo texto que uma pessoa vê nas lições da área, em português do Brasil, sem repetir."""
+def textos(area: str, trilha: str | None = None) -> list[str]:
+    """Todo texto que uma pessoa vê nas lições da área (ou de uma trilha dela), em português do Brasil, sem repetir."""
     import aprender_areas as AA
     import edu_conteudo as E
     import jornada_conteudo as J
@@ -54,6 +54,8 @@ def textos(area: str) -> list[str]:
         s += [c[k] for c in AA.CERTIFICACOES for k in ("titulo", "sub", "descricao")]
         unidades = [u for c in AA.CERTIFICACOES for u in AA.unidades_da_area(area, c["id"])]
     for u in unidades:
+        if trilha and u["id"] != trilha:
+            continue
         s += [u["titulo"], u.get("descricao") or ""]
         for l in J.LICOES:
             if l["unidade"] != u["id"]:

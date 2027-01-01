@@ -50,9 +50,10 @@ def test_alternativas_nao_se_repetem():
 
 def test_nada_do_brasil_sobrou():
     br = re.compile(r"R\$|\bB3\b|\bCVM\b|Selic|Copom|Receita Federal|Banco Central(?! Europeu)|\bBrasil\b")
+    caso_brasil = set(L.textos("economia", "ux_reforma"))           # esta trilha conta o caso do Brasil, e só nela a tradução pode dizer o nome do país
     for d in DIC.values():
         for pt, t in d.items():
-            assert not br.search(t), pt
+            assert not br.search(t.replace("Brasil", "") if pt in caso_brasil else t), pt
     for area in AREAS:
         for t in L.textos(area):
             assert not br.search(t) or t in DIC["pt-PT"], t
