@@ -8,8 +8,9 @@ import 'package:flutter/services.dart';
 import 'animacoes.dart' show Conta, Pressionavel, Salta;
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart';
+import 'estilo_toon.dart';
 import 'moedas_voando.dart';
-import 'pecas_ouro.dart' show barlow, escalaArte;
+import 'pecas_ouro.dart' show escalaArte;
 import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
 import 'som.dart';
@@ -17,14 +18,6 @@ import 'treino/alvos.dart';
 
 /// Último saldo T\$ conhecido (a Batalha e o topo das abas dividem): o topo nunca volta a mostrar "—" por uma leitura lenta.
 Object? patrimonioConhecido;
-
-const contornoHud = [
-  Shadow(color: Color(0xFF07112E), offset: Offset(1.2, 1.2)),
-  Shadow(color: Color(0xFF07112E), offset: Offset(-1.2, 1.2)),
-  Shadow(color: Color(0xFF07112E), offset: Offset(1.2, -1.2)),
-  Shadow(color: Color(0xFF07112E), offset: Offset(-1.2, -1.2)),
-  Shadow(color: Color(0x99000000), offset: Offset(0, 2.5), blurRadius: 2),
-];
 
 /// 1234 vira "1.234".
 String inteiroHud(num v) {
@@ -64,17 +57,15 @@ class TopoJogador extends StatelessWidget {
   /// perfil, carteira, loja, mensagens ou config.
   final void Function(String) aoTocar;
 
-  static const _claro = Colors.white, _cinza = Color(0xFFDCEBFF);
-
   @override
   Widget build(BuildContext context) {
     Widget em(double a, double b, double larg, double al, Widget f) => Positioned(left: a * v, top: b * v, width: larg * v, height: al * v, child: f);
     return Stack(clipBehavior: Clip.none, children: [
-      em(34, 0, 588, 200, _jogador()),
-      em(630, 17, 268, 80, _dinheiro()),
-      em(630, 103, 268, 80, Alvo(id: 'cab_moedas', child: _tc())),
-      em(904, 40, 100, 120, _icone('mensagens', 'Mensagens', aviso: mensagens > 0)),
-      em(1006, 40, 100, 120, _icone('config', 'Configurações', arte: 'engrenagem')),
+      em(20, -4, 1085, 204, _jogador()),
+      em(238, 110, 282, 84, _dinheiro()),
+      em(536, 110, 352, 84, Alvo(id: 'cab_moedas', child: _tc())),
+      em(900, 98, 102, 104, _icone('mensagens', 'Mensagens', aviso: mensagens > 0)),
+      em(1006, 98, 102, 104, _icone('config', 'Configurações')),
     ]);
   }
 
@@ -83,56 +74,49 @@ class TopoJogador extends StatelessWidget {
   Widget _jogador() {
     final p = (eu['perfil'] as Map?) ?? const {}, cfg = personagemDe(p['personagem']), n = eu['nivel'] as Map?;
     final nome = '${p['nome'] ?? p['usuario'] ?? ''}'.trim();
-    Widget linha(String t, TextStyle e, {Key? key}) => FittedBox(fit: BoxFit.scaleDown, child: Text(t, key: key, maxLines: 1, style: e));
     return _toque(
         'perfil',
         'Meu Perfil',
-        Row(children: [
-          SizedBox(width: 5 * v),
-          SizedBox.square(
-            dimension: 190 * v,
-            // solto na frente do cenário, sem círculo
-            child: OverflowBox(maxWidth: 230 * v, maxHeight: 230 * v, child: PersonagemFigura(cfg: cfg, tamanho: 222 * v, cabe: true)),
-          ),
-          SizedBox(width: 24 * v),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              linha(nome.isEmpty ? 'Jogador' : nome, barlow(54 * v, forte: true, cor: _claro)),
-              linha('Nível ${n?['nivel'] ?? '—'}', barlow(38 * v, cor: const Color(0xFFFFD257)), key: const Key('home_nivel')),
-              if (cla != null) linha('$cla', barlow(33 * v, cor: _cinza), key: const Key('home_cla')),
+        Stack(clipBehavior: Clip.none, children: [
+          // solto na frente do cenário, sem círculo
+          Positioned(left: -12 * v, top: -16 * v, width: 232 * v, height: 232 * v, child: PersonagemFigura(cfg: cfg, tamanho: 232 * v, cabe: true)),
+          Positioned(
+            left: 218 * v,
+            right: 0,
+            top: 0,
+            height: 62 * v,
+            child: Row(children: [
+              Flexible(child: TextoToon(nome.isEmpty ? 'Jogador' : nome, tam: 54 * v, alinha: Alignment.centerLeft)),
+              SizedBox(width: 12 * v),
+              if (n != null) SizedBox(width: 84 * v, child: OverflowBox(maxHeight: 100 * v, child: EscudoNivel(key: const Key('home_nivel'), nivel: (n['nivel'] as num?)?.toInt() ?? 1, larg: 84 * v))),
             ]),
           ),
+          if (cla != null) Positioned(left: 218 * v, right: 300 * v, top: 62 * v, height: 40 * v, child: TextoToon('$cla', key: const Key('home_cla'), tam: 34 * v, cor: ouroToon, alinha: Alignment.centerLeft)),
         ]),
         key: const Key('home_avatar'));
   }
 
-  Widget _saldo(String arte, double larg, double esq, Widget numero, {bool mais = false}) => Stack(children: [
-        Positioned(
-          left: 40 * v,
-          right: 4 * v,
-          top: 7 * v,
-          bottom: 7 * v,
-          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xE6051638), borderRadius: BorderRadius.circular(33 * v), border: Border.all(color: const Color(0xFF1E4684), width: 2 * v))),
-        ),
-        Positioned(left: esq * v, width: larg * v, top: 2 * v, bottom: 2 * v, child: Image.asset('assets/moedas/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-        Positioned(left: 106 * v, right: (mais ? 68 : 20) * v, top: 8 * v, bottom: 8 * v, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: numero))),
-        if (mais) Positioned(right: 14 * v, top: 16 * v, width: 48 * v, height: 48 * v, child: CustomPaint(painter: _Mais(v * 1.2))),
+  Widget _saldo(String arte, double larg, Widget numero, {bool mais = false}) => Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 34 * v, right: (mais ? 12 : 0) * v, top: 4 * v, bottom: 4 * v, child: CaixaToon(u: v, raio: 26, borda: 5, volume: 4, fundo: const [Color(0xFF1D3A66), Color(0xFF24467A)])),
+        Positioned(left: -4 * v, width: larg * v, top: -8 * v, bottom: -8 * v, child: Image.asset('assets/moedas/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+        Positioned(left: (larg - 2) * v, right: (mais ? 76 : 16) * v, top: 14 * v, bottom: 16 * v, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: numero))),
+        if (mais) Positioned(right: 0, top: 8 * v, width: 68 * v, height: 68 * v, child: CustomPaint(painter: _Mais(v))),
       ]);
 
-  TextStyle get _numero => barlow(44 * v, forte: true, cor: const Color(0xFFF4D592));
+  TextStyle get _numero => letraToon(44 * v);
 
-  Widget _dinheiro() => _toque('carteira', 'Saldo', _saldo('ts', 98, 4, SaldoAnimado(valor: saldo, estilo: _numero)), key: const Key('home_ts'));
+  Widget _dinheiro() => _toque('carteira', 'Saldo', _saldo('ts', 112, SaldoAnimado(valor: saldo, estilo: _numero)), key: const Key('home_ts'));
 
   Widget _tc() => _toque('loja', 'TickerCoins',
-      _saldo('tc', 76, 24, eu['moedas'] is num ? Conta(eu['moedas'] as num, doZero: false, builder: (n) => Text(inteiroHud(n.round()), style: _numero)) : Text('—', style: _numero), mais: true),
+      _saldo('tc', 92, eu['moedas'] is num ? Conta(eu['moedas'] as num, doZero: false, builder: (n) => Text(inteiroHud(n.round()), style: _numero)) : Text('—', style: _numero), mais: true),
       key: const Key('home_tc'));
 
-  Widget _icone(String id, String nome, {String? arte, bool aviso = false}) => _toque(
+  Widget _icone(String id, String nome, {bool aviso = false}) => _toque(
       id,
       nome,
       Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        Image.asset('assets/inicio/${arte ?? id}.webp', height: 74 * v, filterQuality: FilterQuality.medium),
-        if (aviso) Positioned(right: 6 * v, top: 14 * v, child: KeyedSubtree(key: Key('home_${id}_aviso'), child: PontoAviso(v * 1.2))),
+        Image.asset('${pastaToon}$id.webp', width: 94 * v, filterQuality: FilterQuality.medium),
+        if (aviso) Positioned(right: 0, top: 0, child: KeyedSubtree(key: Key('home_${id}_aviso'), child: PontoAviso(v * 1.3))),
       ]));
 }
 
@@ -152,19 +136,26 @@ class _Mais extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s, m = a.center;
-    c.drawCircle(m, s.width / 2, _deg(a, const [Color(0xFFF0D08A), Color(0xFFC49A54)]));
-    final p = Paint()..color = const Color(0xFF16283A);
-    for (final (l, h) in [(20.0, 4.6), (4.6, 20.0)]) {
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: m, width: l * v, height: h * v), Radius.circular(2 * v)), p);
+    final r = s.width / 2;
+    c.drawCircle(m, r, Paint()..color = contornoMarrom);
+    c.drawCircle(m, r - 4 * v, _deg(a, const [Color(0xFFFFE59A), Color(0xFFD98F22)]));
+    c.drawCircle(m, r - 9 * v, _deg(a, const [Color(0xFFFFCB4D), Color(0xFFF2A526)]));
+    void cruz(double folga, Color cor) {
+      for (final (l, h) in [(32.0, 9.0), (9.0, 32.0)]) {
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: m, width: (l + folga) * v, height: (h + folga) * v), Radius.circular(3 * v)), Paint()..color = cor);
+      }
     }
+
+    cruz(8, const Color(0xFF7A4410));
+    cruz(0, Colors.white);
   }
 
   @override
   bool shouldRepaint(_Mais o) => o.v != v;
 }
 
-/// O cenário que a pessoa escolheu no perfil, atrás de todo o topo da tela inicial. É uma faixa fechada, com o mesmo fio dourado do menu de
-/// baixo: assim o cenário não se mistura com a sala da arena. Escurece para o lado do nome. `v` é o tamanho de 1 ponto da arte.
+/// O cenário que a pessoa escolheu no perfil, atrás do topo da tela inicial. Embaixo, a faixa azul onde ficam os saldos e a prateleira dourada que
+/// fecha o topo: assim o cenário não se mistura com a sala da arena. `v` é o tamanho de 1 ponto da arte.
 class CenarioTopo extends StatelessWidget {
   const CenarioTopo({super.key, required this.eu, required this.v});
   final Map eu;
@@ -174,15 +165,24 @@ class CenarioTopo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = (eu['perfil'] as Map?)?['personagem'];
     return IgnorePointer(
-      child: FaixaCenario(
-        v: v,
-        child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Color(0xFF0B2A62)),
-          if (eu['perfil'] != null) MiniCenario(personagemDe(p)['cenario']!, rosto: const SizedBox.shrink()), // ainda chegando: não pisca o cenário de outra pessoa
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x1A061C4D), Color(0x99061C4D), Color(0xB3061C4D)], stops: [.08, .36, .75]))),
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66061C4D), Color(0x00061C4D), Color(0x80061C4D)], stops: [0, .4, 1]))),
-        ]),
-      ),
+      child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
+        const ColoredBox(color: Color(0xFF1B3050)),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 76 * v,
+          child: ClipRect(
+            child: Stack(fit: StackFit.expand, children: [
+              if (eu['perfil'] != null) MiniCenario(personagemDe(p)['cenario']!, rosto: const SizedBox.shrink()), // ainda chegando: não pisca o cenário de outra pessoa
+              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x4D0E1C36), Color(0x800E1C36), Color(0x330E1C36)], stops: [0, .4, .85]))),
+              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x800E1C36), Color(0x000E1C36)], stops: [0, .4]))),
+            ]),
+          ),
+        ),
+        Positioned(left: 0, right: 0, bottom: 76 * v, height: 5 * v, child: const ColoredBox(color: contornoAzul)),
+        Positioned(left: 0, right: 0, bottom: 0, height: 22 * v, child: PrateleiraToon(u: v)),
+      ]),
     );
   }
 }
@@ -338,9 +338,8 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
             scale: 1 + 0.28 * pulo,
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: inteiroHud(v), style: e.copyWith(color: Color.lerp(e.color ?? Colors.white, const Color(0xFF7CFFB0), brilho))),
+                TextSpan(text: inteiroHud(v), style: e.copyWith(color: Color.lerp(e.color ?? Colors.white, const Color(0xFF7CFFB0), brilho), shadows: [if (brilho > 0) Shadow(color: const Color(0xFF3DFFA0).withValues(alpha: brilho), blurRadius: 14), ...?e.shadows])),
               ]),
-              style: TextStyle(fontWeight: FontWeight.w900, shadows: [...contornoHud, if (brilho > 0) Shadow(color: const Color(0xFF3DFFA0).withValues(alpha: brilho), blurRadius: 14)]),
             ),
           ),
           // "+T$ 8,80" aparece embaixo do saldo (por cima ficava fora da tela) e sobe até ele

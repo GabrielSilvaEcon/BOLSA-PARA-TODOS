@@ -98,7 +98,10 @@ class _Mapa {
   static double peArena(int liga, double y) => liga == 0 ? y - 63 : y - 26;
   static double topoArena(int liga, double y) => peArena(liga, y) + _ligas[liga].alt;
 
-  /// Onde o mundo da liga começa: no meio da onda, logo abaixo da arena.
+  /// Metade da faixa em que um mundo vai virando o outro.
+  static const mistura = 230.0;
+
+  /// Onde o mundo da liga começa: no meio da passagem, logo abaixo da arena.
   double comeco(int liga) => liga == 0 ? -400 : portais[liga]! - 185;
 }
 
@@ -135,7 +138,7 @@ class LigaTela extends StatefulWidget {
 }
 
 class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin {
-  /// O relógio do mar: ondas, bolhas, a luz correndo no trilho e o brilho dos prêmios prontos.
+  /// O relógio do mar: bolhas, a luz correndo no trilho e o brilho dos prêmios prontos.
   late final _mar = AnimationController(vsync: this, duration: const Duration(seconds: 9));
   ScrollController? _rol;
   late Map<String, dynamic> _t = widget.t;
@@ -257,11 +260,11 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
                       final off = _rol!.hasClients ? _rol!.offset : _rol!.initialScrollOffset;
                       final baixo = (alto - off - altura) / u - 420, cima = (alto - off) / u + 420;
                       bool perto(double a, double b) => b >= baixo && a <= cima;
-                      final perL = [for (final l in mapa.portais.keys) if (perto(mapa.comeco(l), (mapa.portais.containsKey(l + 1) ? mapa.comeco(l + 1) : alto / u) + 200)) l];
+                      final perL = [for (final l in mapa.portais.keys) if (perto(mapa.comeco(l) - _Mapa.mistura, (mapa.portais.containsKey(l + 1) ? mapa.comeco(l + 1) : alto / u) + _Mapa.mistura)) l];
                       return Stack(clipBehavior: Clip.none, children: [
                         for (final l in perL) _mundo(l, mapa, u, alto),
                         for (final l in perL)
-                          if (l > 0) Positioned(left: 0, right: 0, top: alto - (mapa.portais[l]! + 205) * u, height: 535 * u, child: IgnorePointer(child: _onda(u))),
+                          if (l > 0) _nevoa(l, mapa, u, alto),
                         for (final l in perL) _bordas(l, mapa, u, alto),
                         Positioned.fill(child: CustomPaint(painter: _Trilho(u, x0, mapa.ys.first + 200, nos.last.portal ? _Mapa.topoArena(nos.last.liga, mapa.ys.last) : mapa.ys.last, mapa.voce, baixo, cima))),
                         if (Efeitos.ligados(context)) Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _LuzTrilho(_mar, u, x0, mapa.ys.first + 200, mapa.voce - 90, baixo, cima))))),
@@ -295,35 +298,58 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
   }
 
   // ---- o mundo de cada liga
+  /// A pessoa já entrou nesta liga na temporada? As outras aparecem desfocadas, para dar vontade de descobrir.
+  bool _entrou(_No n) => n.i == 0 || n.pego || n.pode || n.m <= _trofeus;
+  bool _conhece(int liga) => _nos.any((n) => n.portal && n.liga == liga && _entrou(n));
+
+  /// O mundo da liga. Embaixo ele vai ficando transparente sobre o da liga anterior: um vira o outro aos poucos.
   Widget _mundo(int l, _Mapa m, double u, double alto) {
-    final de = m.comeco(l), ate = m.portais.containsKey(l + 1) ? m.comeco(l + 1) : alto / u, liga = _ligas[l];
+    const meia = _Mapa.mistura;
+    final de = math.max(l == 0 ? 0.0 : m.comeco(l) - meia, 0.0), ate = m.portais.containsKey(l + 1) ? m.comeco(l + 1) + meia : alto / u, h = (ate - de) * u, faixa = l == 0 ? 0.0 : 2 * meia * u;
+    final arte = Image.asset(_conhece(l) ? '${_pasta}mundo_${_ligas[l].id}.webp' : '${_pasta}misterio/mundo_${_ligas[l].id}.webp', width: double.infinity, height: h, fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium);
+    Widget parte(Alignment a) => ClipRect(child: OverflowBox(alignment: a, minHeight: h, maxHeight: h, child: arte));
     return Positioned(
       key: Key('liga_mundo_$l'),
       left: 0,
       right: 0,
       top: alto - ate * u,
-      height: (ate - math.max(de, 0)) * u,
-      child: Image.asset('${_pasta}mundo_${liga.id}.webp', fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium),
+      height: h,
+      child: l == 0
+          ? arte
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: parte(Alignment.topCenter)),
+              SizedBox(
+                height: faixa,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .25, .5, .75, 1], colors: [Color(0xFFFFFFFF), Color(0xD9FFFFFF), Color(0x80FFFFFF), Color(0x26FFFFFF), Color(0x00FFFFFF)]).createShader(r),
+                  child: parte(Alignment.bottomCenter),
+                ),
+              ),
+            ]),
     );
   }
 
-  /// A onda entre dois mundos, balançando (um pouco mais larga que a tela, para a ponta nunca aparecer).
-  Widget _onda(double u) => ClipRect(
-        clipper: const _SoLados(),
-        child: AnimatedBuilder(
-          animation: _mar,
-          child: Image.asset('${_pasta}onda.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium),
-          builder: (_, f) => Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.translationValues(22 * u * math.sin(_mar.value * 4 * math.pi), 9 * u * math.sin(_mar.value * 6 * math.pi), 0)..scaleByDouble(1.04, 1, 1, 1),
-            child: f,
+  /// A névoa clara na passagem de uma liga para a outra.
+  Widget _nevoa(int l, _Mapa m, double u, double alto) => Positioned(
+        left: 0,
+        right: 0,
+        top: alto - (m.comeco(l) + _Mapa.mistura) * u,
+        height: 2 * _Mapa.mistura * u,
+        child: const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .28, .5, .72, 1], colors: [Color(0x00CFE8FF), Color(0x38CFE8FF), Color(0x66CFE8FF), Color(0x38CFE8FF), Color(0x00CFE8FF)]),
+            ),
           ),
         ),
       );
 
   Widget _bordas(int l, _Mapa m, double u, double alto) {
-    final de = math.max(m.comeco(l), 0.0), ate = m.portais.containsKey(l + 1) ? m.comeco(l + 1) : alto / u;
-    return Positioned(left: 0, right: 0, top: alto - ate * u, height: (ate - de) * u, child: IgnorePointer(child: CustomPaint(painter: _Bordas(u, _ligas[l].metal))));
+    const meia = _Mapa.mistura;
+    final de = l == 0 ? 0.0 : math.max(m.comeco(l) - meia, 0.0), ate = m.portais.containsKey(l + 1) ? m.comeco(l + 1) - meia : alto / u;
+    return Positioned(
+        left: 0, right: 0, top: alto - ate * u, height: (ate - de) * u, child: IgnorePointer(child: CustomPaint(painter: _Bordas(u, _ligas[l].metal, l == 0 ? null : _ligas[l - 1].metal, 2 * meia * u))));
   }
 
   // ---- barra de cima
@@ -452,7 +478,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
   }
 
   /// O que a liga nova dá: o cenário da arena dela para o perfil (só se ganha aqui) ou, para quem já tem, T$.
-  Widget _premioDaArena(Map p, double u) {
+  Widget _premioDaArena(Map p, double u, bool entrou) {
     if (p['tipo'] != 'avatar') {
       return Padding(
         padding: EdgeInsets.fromLTRB(40 * u, 12 * u, 16 * u, 12 * u),
@@ -467,7 +493,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10 * u),
             child: Stack(fit: StackFit.expand, children: [
-              Image.asset('assets/perfil/cenario_${p['cenario']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              Image.asset(entrou ? 'assets/perfil/cenario_${p['cenario']}.webp' : '${_pasta}misterio/cenario_${p['cenario']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
               if (cabeca != null) const ColoredBox(color: Color(0x73041028)), // a peça salta do cenário
               if (cabeca != null) Align(alignment: setup ? const Alignment(1, .4) : Alignment.center, child: FractionallySizedBox(widthFactor: setup ? .5 : .8, heightFactor: .94, child: PecaDaLiga(cabeca))),
               if (setup) const Align(alignment: Alignment(-1, .6), child: FractionallySizedBox(widthFactor: .54, heightFactor: .8, child: GolpeCapa('baleia'))),
@@ -502,7 +528,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
 
   // ---- a entrada de uma liga: a arena, a placa com o nome e os troféus dela
   List<Widget> _portal(_No n, double u, double x0, double alto, double y) {
-    final l = _ligas[n.liga], entrou = n.i == 0 || n.pego || n.pode || n.m <= _trofeus, pe = _Mapa.peArena(n.liga, y);
+    final l = _ligas[n.liga], entrou = _entrou(n), pe = _Mapa.peArena(n.liga, y);
     final larg = l.nome.length > 8 ? 560.0 : 428.0;
     Widget em(double x, double dy, double w, double h, Widget f, {Key? key}) => Positioned(key: key, left: x0 + (x - w / 2) * u, top: alto - (y - dy + h / 2) * u, width: w * u, height: h * u, child: f);
     final nome = Row(mainAxisSize: MainAxisSize.min, children: [
@@ -516,7 +542,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
         top: alto - (pe + l.alt) * u,
         width: l.larg * u,
         height: l.alt * u,
-        child: Image.asset('assets/arena/${l.id}.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium),
+        child: Image.asset(entrou ? 'assets/arena/${l.id}.webp' : '${_pasta}misterio/arena_${l.id}.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium),
       ),
       if (n.i == 0)
         em(_meio, 0, 500, 92, CustomPaint(key: const Key('liga_marco_0'), painter: _FaixaNome(u, l.metal), child: Center(child: SizedBox(width: 380 * u, child: FittedBox(fit: BoxFit.scaleDown, child: nome)))))
@@ -548,9 +574,9 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
         ),
         em(_meio, -80, larg, 92, CustomPaint(painter: _PlacaNome(u, l.metal), child: Center(child: SizedBox(width: (larg - 80) * u, child: FittedBox(fit: BoxFit.scaleDown, child: nome))))),
         if (!n.pego && n.premio?['tipo'] == 'avatar')
-          em(1268, -52, 318, 288, CustomPaint(key: Key('liga_visual_${n.m}'), painter: _Balao(u), child: _premioDaArena(n.premio!, u)))
+          em(1268, -52, 318, 288, CustomPaint(key: Key('liga_visual_${n.m}'), painter: _Balao(u), child: _premioDaArena(n.premio!, u, entrou)))
         else if (!n.pego && !n.pode && n.premio != null)
-          em(1000, -6, 260, 86, CustomPaint(key: Key('liga_visual_${n.m}'), painter: _Balao(u), child: _premioDaArena(n.premio!, u))),
+          em(1000, -6, 260, 86, CustomPaint(key: Key('liga_visual_${n.m}'), painter: _Balao(u), child: _premioDaArena(n.premio!, u, entrou))),
         if (n.pode) em(988, 0, 232, 84, _resgate(n, u)),
       ],
     ];
@@ -722,16 +748,31 @@ class _SetaVoltar extends _Fixa {
 
 /// As molduras de metal dos lados da tela, na cor da liga.
 class _Bordas extends _Fixa {
-  _Bordas(super.u, this.metal);
+  _Bordas(super.u, this.metal, this.anterior, this.faixa);
   final List<Color> metal;
+
+  /// O metal da liga de baixo: nos últimos [faixa] pontos um vai virando o outro.
+  final List<Color>? anterior;
+  final double faixa;
+
   @override
   void paint(Canvas c, Size s) {
+    final a = anterior, h = a == null ? s.height : s.height - faixa;
+    _trecho(c, s.width, 0, h, metal);
+    if (a == null) return;
+    const n = 40;
+    for (var i = 0; i < n; i++) {
+      _trecho(c, s.width, h + faixa * i / n, h + faixa * (i + 1) / n + (i == n - 1 ? 0 : .6), [for (var k = 0; k < 3; k++) Color.lerp(metal[k], a[k], (i + .5) / n)!]);
+    }
+  }
+
+  void _trecho(Canvas c, double larg, double y0, double y1, List<Color> metal) {
     for (final dir in [false, true]) {
-      final a = Rect.fromLTWH(dir ? s.width - 30 * u : 0, 0, 30 * u, s.height);
-      c.drawRect(a.inflate(4 * u), Paint()..color = const Color(0x33000000));
+      final a = Rect.fromLTRB(dir ? larg - 30 * u : 0, y0, dir ? larg : 30 * u, y1);
+      c.drawRect(Rect.fromLTRB(dir ? a.left - 4 * u : a.right, y0, dir ? a.left : a.right + 4 * u, y1), Paint()..color = const Color(0x33000000));
       c.drawRect(a, _deg(a, dir ? [metal[2], metal[0], metal[1]] : [metal[1], metal[0], metal[2]], deitado: true));
-      c.drawRect(Rect.fromLTWH(dir ? a.left : a.right - 5 * u, 0, 5 * u, s.height), Paint()..color = Color.lerp(metal[2], Colors.black, .45)!);
-      c.drawRect(Rect.fromLTWH(dir ? a.left + 9 * u : a.right - 12 * u, 0, 3 * u, s.height), Paint()..color = metal[2]);
+      c.drawRect(Rect.fromLTRB(dir ? a.left : a.right - 5 * u, y0, dir ? a.left + 5 * u : a.right, y1), Paint()..color = Color.lerp(metal[2], Colors.black, .45)!);
+      c.drawRect(Rect.fromLTRB(dir ? a.left + 9 * u : a.right - 12 * u, y0, dir ? a.left + 12 * u : a.right - 9 * u, y1), Paint()..color = metal[2]);
     }
   }
 }
@@ -935,15 +976,6 @@ class _ConfereVerde extends StatelessWidget {
         Transform.scale(scale: 1.16, child: Confere(tam: tam, cor: const Color(0xFF145A22))),
         Confere(tam: tam * 0.97, cor: const Color(0xFF43CF4F)),
       ]);
-}
-
-/// Corta só o que passa dos lados (em cima e embaixo a onda pode subir e descer).
-class _SoLados extends CustomClipper<Rect> {
-  const _SoLados();
-  @override
-  Rect getClip(Size s) => Rect.fromLTRB(0, -s.height, s.width, s.height * 2);
-  @override
-  bool shouldReclip(_SoLados o) => false;
 }
 
 /// Pulsos de luz subindo pela parte acesa do trilho, até o rosto do jogador.

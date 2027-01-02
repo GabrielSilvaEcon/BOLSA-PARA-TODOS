@@ -8,6 +8,7 @@ import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
+import 'estilo_toon.dart';
 import 'grafico_carta.dart';
 import 'evoluiu.dart';
 import 'liga_tela.dart' show milharLiga;
@@ -92,12 +93,13 @@ class MesaDados extends ChangeNotifier {
 
 /// Fundo e escala das telas da mesa. Em telas largas (tablet) o conteúdo fica no meio.
 class _Quadro extends StatelessWidget {
-  const _Quadro({required this.filho});
+  const _Quadro({required this.filho, this.cor = fundoMesa});
   final Widget Function(double u, double alt) filho;
+  final Color cor;
 
   @override
   Widget build(BuildContext context) => Material(
-        color: fundoMesa,
+        color: cor,
         child: SafeArea(
           bottom: false,
           child: LayoutBuilder(builder: (_, c) {
@@ -186,34 +188,30 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
 
   @override
   Widget build(BuildContext context) => _Quadro(
+        cor: fundoToon.first,
         filho: (u, alt) => ListenableBuilder(
           listenable: _m,
           builder: (_, __) {
             if (_m.d == null) return _m.caiu ? SemConexao(aoTentar: _m.carregar, motivo: _m.motivo) : const Center(child: CircularProgressIndicator(color: ouroMesa));
-            // em tela alta os monitores crescem até quase encostar nos lados; o que ainda sobra vira respiro
-            final double livre = max(0, alt / u - 1773), k = 1 + min(livre / 890, .2), resto = livre - 890 * (k - 1);
-            return SingleChildScrollView(child: Column(children: [SizedBox(height: min(resto * .25, 60) * u), _corpo(u, k, min(resto * .22, 50)), SizedBox(height: 24 * u)]));
+            return SingleChildScrollView(child: _corpo(u, alt / u, MediaQuery.sizeOf(context).width > 1125 * u + 1));
           },
         ),
       );
 
-  /// Tudo na posição da arte; [y0] é o que sobra em cima dela (a barra do celular já fica fora). A sala com os monitores aparece [k] vezes maior e
-  /// empurra o que vem embaixo; [ar] é o respiro antes de cada um deles.
-  Widget _corpo(double u, double k, double ar) {
-    const y0 = 66.0;
+  /// Tudo na posição da arte; [_y0] é o que sobra em cima dela (a barra do celular já fica fora). Em tela alta, os monitores ficam mais altos e a mesa
+  /// desce; o que ainda sobra vira respiro. [alt] é a altura da tela em pontos da arte; [solta] = no tablet, a sala não vai até a borda da tela.
+  static const _y0 = 142.0, _base = 1830.0 - _y0;
+
+  Widget _corpo(double u, double alt, bool solta) {
     final mesa = _m.mesa, plano = _m.plano;
     final usadas = mesa.whereType<Map<String, dynamic>>().toList();
     final alta = usadas.where((c) => c.avisaAlta).length, queda = usadas.where((c) => c.avisaQueda).length;
+    final double livre = max(0, alt - _base), mais = min(livre * .36, 100), desce = 2 * mais, resto = livre - desce, ar = min(resto * .45, 70), cima = min(resto * .2, 36);
+    final y0 = _y0 - cima, total = max(alt, _base);
     Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: (y - y0) * u, width: w * u, height: h * u, child: f);
-    final um = u * k, desce = 890 * (k - 1) + ar;
-    Offset sala(Offset o) => Offset(562.5 * u + (o.dx - 562.5) * um, (366 - y0) * u + (o.dy - 366) * um);
-    Widget naSala(double x, double y, double w, double h, Widget f) {
-      final o = sala(Offset(x, y));
-      return Positioned(left: o.dx, top: o.dy, width: w * um, height: h * um, child: f);
-    }
 
     Widget monitor(int i, double w, double h) => TelaMonitor(
-          u: um,
+          u: u,
           carta: mesa[i],
           larg: w,
           alt: h,
@@ -221,74 +219,82 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
           aoAbrir: mesa[i] == null ? null : () => _detalhe(mesa[i]!),
           aoEvoluir: mesa[i] == null || !mesa[i]!.pronta ? null : () => evoluirCarta(context, _m, mesa[i]!),
         );
-    Widget torto(int i, double w, double h, List<Offset> q) => Positioned(
+    // os de baixo, de leve virados um para o outro
+    Widget torto(int i, List<Offset> q) => Positioned(
           left: 0,
           top: 0,
-          child: Transform(transform: perspectiva(w * um, h * um, [for (final o in q) sala(o)]), child: monitor(i, w, h)),
+          child: Transform(transform: perspectiva(523 * u, (326 + mais) * u, [for (final o in q) Offset(o.dx, o.dy - y0) * u]), child: monitor(i, 523, 326 + mais)),
         );
+    final d1 = 926 + mais, d2 = d1 + 326 + mais;
+    Image img(String n, [BoxFit fit = BoxFit.fill]) => Image.asset('$pastaToon$n.webp', fit: fit, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+
+    Widget sala = Stack(clipBehavior: Clip.none, children: [
+      em(0, 400, 1125, 89 + desce, img('mesa_parede')),
+      em(0, 488 + desce, 1125, 1340, img('mesa')),
+      if (total + y0 > 1827 + desce) em(0, 1827 + desce, 1125, total + y0 - 1827 - desce + 2, img('mesa_chao')),
+      em(0, 400, 1125, 90, const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x8016263F), Color(0x0016263F)])))),
+    ]);
+    if (solta) {
+      sala = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(stops: [0, 0.1, 0.9, 1], colors: [Color(0x00FFFFFF), Colors.white, Colors.white, Color(0x00FFFFFF)]).createShader(r),
+        child: sala,
+      );
+    }
 
     return SizedBox(
       width: 1125 * u,
-      height: (1779 - y0 + desce + ar) * u,
+      height: total * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        naSala(0, 366, 1125, 890, _cena(MediaQuery.sizeOf(context).width > 1125 * u + 1)),
-        naSala(110, 415, 905, 600, const Alvo(id: 'mesa_monitores', child: SizedBox.expand())),
-        Positioned(left: 78 * u, top: (126 - y0 - 0.199 * 70) * u, child: TituloMesa('MINHA MESA', u: u)),
+        if (!solta) const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .16], colors: fundoToon)))),
+        Positioned.fill(child: sala),
+        em(54, 166, 770, 96, Align(alignment: Alignment.centerLeft, child: TituloMesa('MINHA MESA', u: u, tam: 92))),
         em(
-            655,
-            105,
-            394,
-            90,
+            846,
+            156,
+            222,
+            112,
             Pressionavel(
               key: const Key('mesa_biblioteca'),
               aoTocar: () => _abrir(BibliotecaTela(m: _m)),
-              child: CaixaMesa(
+              child: CaixaToon(
                 u: u,
-                raio: 45,
-                ouro: true,
-                larg: 7,
-                linha: true,
-                child: Center(child: Text('SETUPS ${_m.cartas.length}/${_m.total}', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, brancoMesa))),
+                fundo: const [Color(0xFF4A83BF), Color(0xFF2F5F99)],
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20 * u, 12 * u, 20 * u, 20 * u),
+                  child: Column(children: [
+                    Expanded(flex: 11, child: TextoToon('SETUPS', tam: 40 * u)),
+                    Expanded(flex: 10, child: TextoToon('${_m.cartas.length}/${_m.total}', key: const Key('mesa_quantos'), tam: 36 * u, cor: ouroToon)),
+                  ]),
+                ),
               ),
             )),
         if (_m.prontas > 0)
-          em(1015, 94, 46, 46,
-              IgnorePointer(child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE5484D)), alignment: Alignment.center, child: Text('${_m.prontas}', key: const Key('mesa_prontas'), textScaler: TextScaler.noScaling, style: letraMesa(30 * u, brancoMesa))))),
+          em(1036, 142, 50, 50,
+              IgnorePointer(child: Container(decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFE5484D), border: Border.all(color: contornoAzul, width: 3 * u)), alignment: Alignment.center, child: Text('${_m.prontas}', key: const Key('mesa_prontas'), textScaler: TextScaler.noScaling, style: letraToon(30 * u))))),
         for (var i = 0; i < 3; i++)
-          em(const [76.0, 408.0, 741.0][i], 260, 308, 88,
-              Semantics(button: true, selected: i == plano, child: Pressionavel(key: Key('plano_$i'), aoTocar: () => _plano(i), child: AbaMesa(u: u, texto: nomesPlano[i], ativa: i == plano, altura: 88, raio: 24, tam: 40)))),
+          em(const [58.0, 401.0, 744.0][i], 294, 323, 96, Semantics(button: true, selected: i == plano, child: Pressionavel(key: Key('plano_$i'), aoTocar: () => _plano(i), child: AbaToon(u: u, texto: nomesPlano[i], ativa: i == plano)))),
+        if (solta) em(0, 384, 1125, 24, ClipRRect(borderRadius: BorderRadius.circular(12 * u), child: PrateleiraToon(u: u))) else em(0, 384, 1125, 24, PrateleiraToon(u: u)),
         em(
             76,
-            362,
+            422,
             973,
-            42,
-            Center(
-              child: FittedBox(
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 15 * u, height: 15 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: usadas.length == 3 ? const Color(0xFF3CCB7F) : const Color(0xFFEEA02B))),
-                  SizedBox(width: 11 * u),
-                  Text(usadas.length == 3 ? '${nomesPlano[plano]} VAI PARA A PARTIDA' : 'FALTA${usadas.length == 2 ? '' : 'M'} ${3 - usadas.length} SETUP${usadas.length == 2 ? '' : 'S'} NO ${nomesPlano[plano]}',
-                      textScaler: TextScaler.noScaling, style: letraMesa(28 * u, const Color(0xFFA4B2CD), FontWeight.w400)),
-                ]),
-              ),
+            52,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 22 * u, height: 22 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: usadas.length == 3 ? const Color(0xFF45D37C) : const Color(0xFFF5A62B), border: Border.all(color: contornoAzul, width: 3 * u))),
+                SizedBox(width: 10 * u),
+                TextoToon(usadas.length == 3 ? '${nomesPlano[plano]} VAI PARA A PARTIDA' : 'FALTA${usadas.length == 2 ? '' : 'M'} ${3 - usadas.length} SETUP${usadas.length == 2 ? '' : 'S'} NO ${nomesPlano[plano]}', tam: 38 * u, cor: ouroToon),
+              ]),
             )),
-        torto(1, 417, 258, const [Offset(125, 732), Offset(542, 742), Offset(542, 979), Offset(125, 1000)]),
-        torto(2, 417, 258, const [Offset(582, 741), Offset(1000, 733), Offset(1000, 1001), Offset(582, 979)]),
-        naSala(327, 429, 471, 266, Alvo(id: 'mesa_monitor_0', child: monitor(0, 471, 266))),
-        em(76, 1253 + desce, 973, 311, _leitura(u, alta, queda, usadas.length)),
-        em(250, 1633 + desce + ar, 625, 140, Alvo(id: 'mesa_montar', child: BotaoOuroMesa('MONTAR PARA MIM', key: const Key('mesa_montar'), u: u, aoTocar: _montar, ocupado: _m.ocupado))),
+        em(30, 510, 1065, 742 + desce, const IgnorePointer(child: Alvo(id: 'mesa_monitores', child: SizedBox.expand()))),
+        torto(1, [Offset(28, d1), Offset(551, d1 + 7), Offset(551, d2 - 6), Offset(28, d2)]),
+        torto(2, [Offset(574, d1 + 7), Offset(1097, d1), Offset(1097, d2), Offset(574, d2 - 6)]),
+        em(226, 512, 660, 374 + mais, Alvo(id: 'mesa_monitor_0', child: monitor(0, 660, 374 + mais))),
+        em(74, 1362 + desce, 977, 298, _leitura(u, alta, queda, usadas.length)),
+        em(252, 1688 + desce + ar, 621, 124, Alvo(id: 'mesa_montar', child: BotaoToon('MONTAR PARA MIM', key: const Key('mesa_montar'), u: u, altura: 124, aoTocar: _montar, ocupado: _m.ocupado))),
       ]),
-    );
-  }
-
-  /// No tablet a sala não vai até a borda da tela: os lados somem aos poucos.
-  Widget _cena(bool solta) {
-    final i = Image.asset('${pastaMesa}cena.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium);
-    if (!solta) return i;
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (r) => const LinearGradient(stops: [0, 0.1, 0.9, 1], colors: [Color(0x00FFFFFF), Colors.white, Colors.white, Color(0x00FFFFFF)]).createShader(r),
-      child: i,
     );
   }
 
@@ -298,59 +304,57 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
         : alta > 0 && queda > 0
             ? (true, 'Mesa equilibrada: cobre alta e queda.')
             : (false, alta > 0 ? 'Sua mesa não avisa quedas.' : 'Sua mesa não avisa altas.');
-    Widget lado(double x, String t, int q, Color cor, List<Color> cheia) => Positioned(
-          left: x * u,
-          top: 0,
-          width: 428 * u,
-          bottom: 0,
-          child: Stack(children: [
-            TextoMesa('$t: $q SETUP${q == 1 ? '' : 'S'}', u: u, x: 0, cap: 116, tam: 31.2, cor: cor, larg: 428),
-            Positioned(left: 0, top: 157 * u, child: CustomPaint(size: Size(428 * u, 40 * u), painter: _BarraLeitura(q / 3, u, cheia))),
-          ]),
-        );
-    return CaixaMesa(
-      u: u,
-      child: Stack(children: [
-        TextoMesa('LEITURA DA MESA', u: u, x: 0, cap: 40, tam: 38.5, cor: ouroMesa, larg: 973, alinha: Alignment.center),
-        lado(38, 'AVISA ALTA', alta, verdeMesa, const [Color(0xFF3DBE7C), Color(0xFF2B9A60)]),
-        lado(507, 'AVISA QUEDA', queda, vermelhoMesa, const [Color(0xFFF06A66), Color(0xFFD64542)]),
-        Positioned(
-          left: 30 * u,
-          right: 30 * u,
-          top: 222 * u,
-          height: 56 * u,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(children: [
-              if (ok) Confere(tam: 38 * u, cor: const Color(0xFF35B871)) else Icon(Icons.warning_amber_rounded, size: 46 * u, color: const Color(0xFFEEA02B)),
-              SizedBox(width: 17 * u),
-              Text(frase, textScaler: TextScaler.noScaling, style: letraMesa(38.5 * u, brancoMesa)),
-            ]),
+    Widget lado(String id, String t, int q, Color cor) => Expanded(
+          child: Opacity(
+            opacity: q == 0 ? .6 : 1,
+            child: CaixaToon(
+              u: u,
+              ouro: false,
+              raio: 26,
+              borda: 4,
+              volume: 5,
+              fundo: const [Color(0xFF21426E), Color(0xFF1D3A62)],
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(24 * u, 12 * u, 20 * u, 16 * u),
+                child: Row(children: [
+                  Image.asset('$pastaToon$id.webp', width: 96 * u, filterQuality: FilterQuality.medium),
+                  SizedBox(width: 14 * u),
+                  Expanded(
+                    child: Column(children: [
+                      Expanded(child: Align(alignment: Alignment.centerLeft, child: TextoToon(t, tam: 42 * u, cor: cor, alinha: Alignment.centerLeft))),
+                      Expanded(child: Align(alignment: Alignment.centerLeft, child: TextoToon('$q SETUP${q == 1 ? '' : 'S'}', key: Key('leitura_$id'), tam: 42 * u, alinha: Alignment.centerLeft))),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
           ),
-        ),
-      ]),
+        );
+    return CaixaToon(
+      u: u,
+      fundo: const [Color(0xFF2C5186), Color(0xFF254672)],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(32 * u, 18 * u, 32 * u, 28 * u),
+        child: Column(children: [
+          SizedBox(height: 54 * u, child: TextoToon('LEITURA DA MESA', tam: 48 * u, cor: ouroToon)),
+          SizedBox(height: 8 * u),
+          Expanded(child: Row(children: [lado('alta', 'AVISA ALTA', alta, const Color(0xFF5BE07C)), SizedBox(width: 22 * u), lado('queda', 'AVISA QUEDA', queda, const Color(0xFFFF6B66))])),
+          SizedBox(height: 10 * u),
+          SizedBox(
+            height: 44 * u,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(children: [
+                if (ok) Confere(tam: 36 * u, cor: const Color(0xFF45D37C)) else Icon(Icons.warning_amber_rounded, size: 44 * u, color: const Color(0xFFF5A62B)),
+                SizedBox(width: 12 * u),
+                TextoToon(frase, tam: 35 * u),
+              ]),
+            ),
+          ),
+        ]),
+      ),
     );
   }
-}
-
-class _BarraLeitura extends CustomPainter {
-  const _BarraLeitura(this.v, this.u, this.cores);
-  final double v, u;
-  final List<Color> cores;
-
-  @override
-  void paint(Canvas c, Size z) {
-    final r = RRect.fromRectAndRadius(Offset.zero & z, Radius.circular(z.height / 2));
-    c.drawRRect(r, Paint()..color = const Color(0xFF1E326A));
-    c.drawRRect(r.deflate(1.8 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 3.6 * u..color = const Color(0xFF314E97));
-    if (v <= 0) return;
-    final f = Rect.fromLTWH(7 * u, 7 * u, (z.width - 14 * u) * v, z.height - 14 * u);
-    c.drawRRect(RRect.fromRectAndRadius(f, Radius.circular(f.height / 2)), Paint()..color = cores.last);
-    c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(f.left, f.top, f.right, f.center.dy), topLeft: Radius.circular(f.height / 2), topRight: Radius.circular(f.height / 2)), Paint()..color = cores.first);
-  }
-
-  @override
-  bool shouldRepaint(_BarraLeitura o) => o.v != v || o.u != u || o.cores != cores;
 }
 
 /// TROCAR CARTA: quem sai do monitor, as cartas que podem entrar e como a mesa fica.
@@ -403,12 +407,10 @@ class _TrocarCartaTelaState extends State<TrocarCartaTela> {
                 child: ListView(padding: EdgeInsets.only(bottom: 20 * u), children: [
                   if (_sai != null)
                     SizedBox(
-                      height: 485 * u,
+                      height: 507 * u,
                       child: Stack(clipBehavior: Clip.none, children: [
-                        // a luz do monitor passa por trás do título: 220 é onde esta parte começa na arte
-                        Positioned(left: 150 * u, top: (284 - 220) * u, width: 825 * u, height: 418 * u, child: Image.asset('${pastaMesa}monitor_troca.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
                         TextoMesa('SAI DA MESA', u: u, x: 76, cap: 251 - 220, tam: 37.5, cor: cinzaAzul, larg: 973, alinha: Alignment.center),
-                        Positioned(left: 308 * u, top: (316 - 220) * u, child: TelaMonitor(u: u * 1.1, carta: _sai, larg: 462, alt: 270)),
+                        Positioned(left: 252 * u, top: (316 - 220) * u, child: TelaMonitor(u: u, carta: _sai, larg: 621, alt: 372)),
                       ]),
                     ),
                   FiltrosLado(u: u, atual: _filtro, aoTocar: (f) => setState(() => _filtro = f)),
@@ -592,8 +594,7 @@ class LinhaBiblioteca extends StatelessWidget {
       child: CaixaMesa(
         u: u,
         acesa: pronta,
-        borda: trancada ? const [Color(0xFF3C5388), Color(0xFF3B5084)] : azulBorda,
-        fundo: trancada ? const [Color(0xFF2F436F), Color(0xFF31446D)] : const [Color(0xFF203876), Color(0xFF1D3673)],
+        fundo: trancada ? const [Color(0xFF2F436F), Color(0xFF31446D)] : const [Color(0xFF274A78), Color(0xFF213F68)],
         child: SizedBox(
           height: (trancada ? 160 : (pronta ? 175 : 171)) * u,
           child: Row(children: [
@@ -671,11 +672,11 @@ class CartaDetalheTela extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(children: [
                     SizedBox(
-                      height: 574 * u,
+                      height: 510 * u,
                       child: Stack(clipBehavior: Clip.none, children: [
-                        Positioned(left: 80 * u, top: -30 * u, width: 965 * u, height: 600 * u, child: Image.asset('${pastaMesa}monitor_det.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+                        Positioned(left: 206 * u, top: 39 * u, width: 713 * u, height: 416 * u, child: const VidroMonitor()),
                         Positioned(left: 217 * u, top: 50 * u, width: 691 * u, height: 394 * u, child: CustomPaint(key: const Key('det_grafico'), painter: GraficoCarta(id, tela: TelaGrafico.detalhe))),
-                        if (!trancada) Positioned(left: 200 * u, top: 33 * u, width: 725 * u, height: 428 * u, child: MolduraNivel(nivel: s.nivelMesa, e: 1.3 * u)),
+                        Positioned(left: 187 * u, top: 20 * u, width: 751 * u, height: 454 * u, child: MolduraNivel(nivel: trancada ? 1 : s.nivelMesa, e: 1.3 * u)),
                       ]),
                     ),
                     Padding(
@@ -748,7 +749,7 @@ class CartaDetalheTela extends StatelessWidget {
     ];
     return CaixaMesa(
       u: u,
-      fundo: const [Color(0xFF1B3576), Color(0xFF19316F)],
+      fundo: const [Color(0xFF274A78), Color(0xFF213F68)],
       child: Padding(
         padding: EdgeInsets.fromLTRB(38 * u, 28 * u, 34 * u, 24 * u),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

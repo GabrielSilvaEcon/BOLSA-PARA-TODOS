@@ -203,7 +203,7 @@ void main() {
       final toques = <String>[];
       await montar(t, Scaffold(body: SizedBox(width: 337.5, height: 60, child: TopoJogador(v: .3, eu: const {'perfil': {'usuario': 'Hunter'}, 'nivel': {'nivel': 3}, 'moedas': 1234}, cla: 'Touros', saldo: 85296, mensagens: 2, aoTocar: toques.add))));
       await t.pump(const Duration(milliseconds: 100));
-      for (final s in ['Hunter', 'Nível 3', 'Touros', '1.234', '85.296']) {
+      for (final s in ['Hunter', '3', 'Touros', '1.234', '85.296']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
       expect(find.byKey(const Key('home_mensagens_aviso')), findsOneWidget);

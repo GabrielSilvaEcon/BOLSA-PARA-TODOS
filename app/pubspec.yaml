@@ -100,7 +100,9 @@ flutter:
     - assets/fonts/Nunito-OFL.txt
     - assets/fonts/Rubik-OFL.txt
     - assets/mesa_trade/
+    - assets/toon/
     - assets/liga/
+    - assets/liga/misterio/
     - assets/mascote.webp
     - assets/abertura.webp
     - assets/abertura_movimento.webp

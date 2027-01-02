@@ -72,26 +72,42 @@ def corrida_aberta(nome):
 
 
 SEG_POR_CANDLE = 2.5
-# RETA FINAL: o resultado dos últimos 30 s do replay vale 2x NO PLACAR DA BATALHA (troféus/vencedor). O dinheiro (Carteira) e o ranking
+# RETA FINAL: o resultado feito nos últimos 30 s do replay vale 2x NO PLACAR DA BATALHA (troféus/vencedor). O 2x nunca passa do dobro do resultado
+# de cada operação nem troca o sinal dele: lucro de centavos termina em centavos. O dinheiro (Carteira) e o ranking
 # continuam com o lucro real da operação, sem esse 2x. Preços, stop e alvo não mudam.
 RETA_FINAL_S = 30.0
 RETA_FINAL_MULT = 2.0
 
 
-def reta_final_pnl(trades: list[dict], candles_replay: list[dict], n_velas: int) -> float:
-    """Lucro/prejuízo (T$) que aconteceu dentro da Reta Final (últimos RETA_FINAL_S do replay), operação por operação.
+def reta_final_movimentos(trades: list[dict], candles_replay: list[dict], n_velas: int) -> list[float]:
+    """Quanto (T$) cada operação andou dentro da Reta Final (últimos RETA_FINAL_S do replay), sem limite nenhum.
     Operação aberta antes da Reta Final conta só o movimento a partir do fechamento do candle anterior a ela. Índices em candles do gráfico."""
     s = max(0, n_velas - int(round(RETA_FINAL_S / SEG_POR_CANDLE)))
     if s <= 0 or not trades:
-        return 0.0
+        return [0.0] * len(trades)
     ref_s = float(candles_replay[s - 1]["c"])
-    tot = 0.0
+    out = []
     for t in trades:
+        tot = 0.0
+        out.append(tot)
         if t["i_saida"] < s or "q" not in t:
             continue
         for i, q, px in t.get("lotes") or [[t["i_entrada"], t["q"], t["entrada"]]]:      # quem aumentou a posição: cada entrada conta desde o seu candle
             tot += _lado(t["direcao"]) * (float(t["saida"]) - (float(px) if i >= s else ref_s)) * float(q)
+        out[-1] = tot
+    return out
+
+
+def reta_final_pnl(trades: list[dict], candles_replay: list[dict], n_velas: int) -> float:
+    """O extra (T$) que a Reta Final soma ao placar: a parte do resultado de cada operação feita dentro dela.
+    Fica entre zero e o próprio resultado da operação (`pnl`, já com as taxas): quem perdia 10 e saiu com 0,30 dobra os 0,30, e não a recuperação."""
+    tot = 0.0
+    for t, mov in zip(trades, reta_final_movimentos(trades, candles_replay, n_velas)):
+        pnl = float(t["pnl"])
+        tot += min(max(mov, 0.0), pnl) if pnl > 0 else max(min(mov, 0.0), pnl)
     return round(tot, 2)
+
+
 JOGADORES_MIN, JOGADORES_MAX = 1, 4          # nesta etapa joga 1; a estrutura já aceita 2 a 4
 DIRECOES = ("alta", "baixa", "lateral")
 ESTRATEGIAS = ("continuacao", "reversao", "rompimento", "aguardar")
@@ -947,7 +963,7 @@ def _placar_pct(p: dict, cenario: dict, st: dict, ini: int, n: int, jog: str) ->
         velas, g, pos = velas_replay(cenario, ini, n), cenario.get("grupo"), st["pos"]
         trades = list(st["trades"])
         if pos and velas:
-            trades.append({**pos, "lotes": [[_idx_vela(cenario, i), q, v] for i, q, v in pos["lotes"]], "saida": px, "i_saida": len(velas) - 1})
+            trades.append({**pos, "lotes": [[_idx_vela(cenario, i), q, v] for i, q, v in pos["lotes"]], "saida": px, "i_saida": len(velas) - 1, "pnl": sai})
         total = int(cfg_de(p).get("n_velas") or (g[-1] + 1 if g else _nrp(p)))
         if len(velas) > total - int(round(RETA_FINAL_S / SEG_POR_CANDLE)):                      # a Reta Final já começou
             tot += (RETA_FINAL_MULT - 1) * reta_final_pnl(trades, velas, total)

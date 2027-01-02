@@ -153,7 +153,8 @@ void main() {
     expect(find.text('LIGA ATUM'), findsNothing); // a arena já diz a liga
     expect(find.text('420'), findsOneWidget);
     expect(find.text('Faltam 580 para Peixe-Espada'), findsOneWidget);
-    expect(find.text('Nível 10'), findsOneWidget);
+    expect(find.byKey(const Key('home_prox_misterio')), findsOneWidget); // a próxima liga fica desfocada até a pessoa chegar nela
+    expect(find.descendant(of: find.byKey(const Key('home_nivel')), matching: find.text('10')), findsOneWidget);
     expect(find.text('Touros'), findsOneWidget);
     expect(find.text('3 setups ativos'), findsOneWidget);
     expect(find.text('10.169'), findsOneWidget);
