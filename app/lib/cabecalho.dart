@@ -1,4 +1,5 @@
-import 'dart:math' show max, pi, sin;
+import 'dart:convert';
+import 'dart:math' show max, min, pi, sin;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
@@ -6,6 +7,7 @@ import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import 'animacoes.dart' show Conta, Pressionavel, Salta;
+import 'corpo_inteiro.dart' show CorpoDanca, alturaDaCabeca, posesDanca;
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart';
 import 'estilo_toon.dart';
@@ -78,8 +80,8 @@ class TopoJogador extends StatelessWidget {
         'perfil',
         'Meu Perfil',
         Stack(clipBehavior: Clip.none, children: [
-          // solto na frente do cenário, sem círculo
-          Positioned(left: -12 * v, top: -16 * v, width: 232 * v, height: 232 * v, child: PersonagemFigura(cfg: cfg, tamanho: 232 * v, cabe: true)),
+          // solto na frente do cenário, sem círculo: a cabeça e os ombros, cortados pela prateleira dourada
+          Positioned(left: -40 * v, top: -160 * v, width: 250 * v, height: 358 * v, child: ClipRect(child: Stack(clipBehavior: Clip.none, children: [_busto(cfg)]))),
           Positioned(
             left: 218 * v,
             right: 0,
@@ -95,6 +97,21 @@ class TopoJogador extends StatelessWidget {
         ]),
         key: const Key('home_avatar'));
   }
+
+  /// O corpo de braços cruzados até o peito. Quem usa peça alta na cabeça encolhe um pouco, para não chegar na hora do celular.
+  Widget _busto(Map<String, String> cfg) {
+    final p = posesDanca[3], k = min(.54, 244 / (alturaDaCabeca(cfg) - p.rosto.dy + _peito));
+    return Positioned(
+      left: (140 - p.rosto.dx * k) * v,
+      top: (358 - _peito * k) * v,
+      width: p.larg * k * v,
+      height: p.alt * k * v,
+      child: CorpoDanca(3, caraDele: true, avatar: 'pg:${jsonEncode(cfg)}'),
+    );
+  }
+
+  /// Até onde o corpo aparece, em pontos da pose.
+  static const _peito = 124.0;
 
   Widget _saldo(String arte, double larg, Widget numero, {bool mais = false}) => Stack(clipBehavior: Clip.none, children: [
         Positioned(left: 34 * v, right: (mais ? 12 : 0) * v, top: 4 * v, bottom: 4 * v, child: CaixaToon(u: v, raio: 26, borda: 5, volume: 4, fundo: const [Color(0xFF1D3A66), Color(0xFF24467A)])),
@@ -165,7 +182,7 @@ class CenarioTopo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = (eu['perfil'] as Map?)?['personagem'];
     return IgnorePointer(
-      child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
+      child: Stack(fit: StackFit.expand, children: [
         const ColoredBox(color: Color(0xFF1B3050)),
         Positioned(
           left: 0,
@@ -175,12 +192,20 @@ class CenarioTopo extends StatelessWidget {
           child: ClipRect(
             child: Stack(fit: StackFit.expand, children: [
               if (eu['perfil'] != null) MiniCenario(personagemDe(p)['cenario']!, rosto: const SizedBox.shrink()), // ainda chegando: não pisca o cenário de outra pessoa
-              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x4D0E1C36), Color(0x800E1C36), Color(0x330E1C36)], stops: [0, .4, .85]))),
+              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2B5088), Color(0xF5264879), Color(0xB31B355E), Color(0x260E1C36)], stops: [0, .2, .46, .82]))),
               const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x800E1C36), Color(0x000E1C36)], stops: [0, .4]))),
             ]),
           ),
         ),
         Positioned(left: 0, right: 0, bottom: 76 * v, height: 5 * v, child: const ColoredBox(color: contornoAzul)),
+        // a luz atrás do avatar: cobre a emenda da faixa e destaca a jaqueta escura
+        Positioned(
+          left: -130 * v,
+          bottom: -170 * v,
+          width: 500 * v,
+          height: 500 * v,
+          child: const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF6FA6E6), Color(0xF25288CC), Color(0x993A69A8), Color(0x002B5088)], stops: [0, .34, .64, 1]))),
+        ),
         Positioned(left: 0, right: 0, bottom: 0, height: 22 * v, child: PrateleiraToon(u: v)),
       ]),
     );
