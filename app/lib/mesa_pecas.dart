@@ -6,16 +6,16 @@ import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'aprender_pecas.dart' show PintorCaixa, textoAprender;
+import 'estilo_toon.dart';
 import 'grafico_carta.dart';
 import 'monitor_setup.dart' show MolduraNivel;
 import 'toque.dart';
 
 /// Peças da Mesa de Trade, medidas nas artes aprovadas (1125 x 2000). Em todas, [u] é o tamanho na tela de 1 ponto da arte.
 const pastaMesa = 'assets/mesa_trade/';
-const fundoMesa = Color(0xFF192A5E), marinho = Color(0xFF24366C), ouroMesa = Color(0xFFEDB641), cinzaAzul = Color(0xFF99A8C7), brancoMesa = Color(0xFFF6F8FC);
-const verdeMesa = Color(0xFF37AE72), vermelhoMesa = Color(0xFFFF6B6E), azulBorda = [Color(0xFF35549B), Color(0xFF314F95)];
-const bordaMesaOuro = [Color(0xFFEBB346), Color(0xFFD29733)], ouroVivo = [Color(0xFFF9D56C), Color(0xFFECAC36), Color(0xFFE09E2D)];
-const _painelFundo = [Color(0xFF233A77), Color(0xFF1F3773)];
+const fundoMesa = Color(0xFF1A2D4C), ouroMesa = Color(0xFFEDB641), cinzaAzul = Color(0xFF99A8C7), brancoMesa = Color(0xFFF6F8FC);
+const verdeMesa = Color(0xFF37AE72), vermelhoMesa = Color(0xFFFF6B6E);
+const _painelFundo = [Color(0xFF274A78), Color(0xFF213F68)];
 
 /// Texto numa posição exata da arte: [cap] é o topo das letras maiúsculas.
 class TextoMesa extends StatelessWidget {
@@ -42,18 +42,14 @@ class TextoMesa extends StatelessWidget {
 
 TextStyle letraMesa(double tam, Color cor, [FontWeight peso = FontWeight.w700]) => textoAprender(tam, cor, peso);
 
-/// Título dourado em degradê.
+/// Título do estilo: branco com contorno marrom.
 class TituloMesa extends StatelessWidget {
   const TituloMesa(this.t, {super.key, required this.u, this.tam = 69});
   final String t;
   final double u, tam;
 
   @override
-  Widget build(BuildContext context) => ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.2, 0.8], colors: [Color(0xFFF6C95F), Color(0xFFE09F35)]).createShader(r),
-        child: Text(t, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: letraMesa(tam * u, Colors.white)),
-      );
+  Widget build(BuildContext context) => TextoToon(t, tam: tam * u, contorno: contornoMarrom, alinha: Alignment.centerLeft);
 }
 
 /// Topo das telas de dentro: seta de voltar, título e o que vier à direita.
@@ -154,30 +150,16 @@ class _PintorConfere extends CustomPainter {
   bool shouldRepaint(_PintorConfere o) => o.cor != cor;
 }
 
-/// Caixa padrão da mesa: azul-marinho com borda azul, ou dourada (com brilho quando [acesa]).
+/// Caixa padrão da mesa: azul com borda azul, ou dourada ([acesa] = mais clara por dentro).
 class CaixaMesa extends StatelessWidget {
-  const CaixaMesa({super.key, required this.u, this.child, this.raio = 30, this.ouro = false, this.acesa = false, this.fundo = _painelFundo, this.borda = azulBorda, this.larg = 5, this.linha = false});
-  final double u, raio, larg;
+  const CaixaMesa({super.key, required this.u, this.child, this.raio = 30, this.ouro = false, this.acesa = false, this.fundo = _painelFundo});
+  final double u, raio;
   final Widget? child;
-  final bool ouro, acesa, linha;
-  final List<Color> fundo, borda;
+  final bool ouro, acesa;
+  final List<Color> fundo;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: PintorCaixa(
-          raio: raio * u,
-          larg: (acesa ? 6 : larg) * u,
-          borda: acesa ? const [Color(0xFFEDB03C), Color(0xFFD89930)] : (ouro ? bordaMesaOuro : borda),
-          fundo: acesa ? const [Color(0xFF2B4583), Color(0xFF28417C)] : (ouro ? const [Color(0xFF254083), Color(0xFF243D7A)] : fundo),
-          brilho: acesa ? const Color(0xAAEBA72C) : const Color(0x55050914),
-          brilhoTam: (acesa ? 13 : 7) * u,
-          fio: acesa ? const Color(0xFFFFE79E) : null,
-          linha: linha ? const Color(0xFF36569D) : null,
-          recuo: 11 * u,
-          linhaLarg: 2.5 * u,
-        ),
-        child: child,
-      );
+  Widget build(BuildContext context) => CaixaToon(u: u, raio: raio, borda: 5, volume: 5, ouro: ouro || acesa, fundo: acesa ? const [Color(0xFF365F97), Color(0xFF2B4F81)] : fundo, child: child);
 }
 
 /// COMPRA, VENDA ou OS DOIS.
@@ -201,7 +183,7 @@ class EtiquetaLado extends StatelessWidget {
       child: SizedBox(
         height: altura * u,
         width: larg == null ? null : larg! * u,
-        child: Padding(padding: EdgeInsets.symmetric(horizontal: altura * 0.32 * u), child: Center(widthFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome(direcao), textScaler: TextScaler.noScaling, style: letraMesa(tam * u, brancoMesa))))),
+        child: Padding(padding: EdgeInsets.symmetric(horizontal: altura * 0.32 * u), child: Center(widthFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: TextoToon(nome(direcao), tam: tam * u)))),
       ),
     );
   }
@@ -277,7 +259,7 @@ class _PintorBarraCopias extends CustomPainter {
   bool shouldRepaint(_PintorBarraCopias o) => o.v != v || o.u != u || o.cheia != cheia;
 }
 
-/// O botão grande dourado (arte recortada). Apagado quando não há o que fazer.
+/// O botão grande dourado. Apagado quando não há o que fazer.
 class BotaoOuroMesa extends StatelessWidget {
   const BotaoOuroMesa(this.texto, {super.key, required this.u, required this.aoTocar, this.seta = false, this.ocupado = false});
   final String texto;
@@ -286,35 +268,7 @@ class BotaoOuroMesa extends StatelessWidget {
   final VoidCallback? aoTocar;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        child: Pressionavel(
-          aoTocar: ocupado ? null : aoTocar,
-          child: Opacity(
-            opacity: aoTocar == null ? 0.45 : 1,
-            child: SizedBox(
-              width: 625 * u,
-              height: 140 * u,
-              child: Stack(alignment: Alignment.center, children: [
-                Positioned.fill(child: Image.asset('${pastaMesa}botao.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
-                if (ocupado)
-                  SizedBox.square(dimension: 60 * u, child: CircularProgressIndicator(strokeWidth: 6 * u, color: marinho))
-                else
-                  SizedBox(
-                    width: 530 * u,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (seta) Padding(padding: EdgeInsets.only(right: 26 * u), child: SetaFina(tam: 48 * u, cor: marinho, cima: true, esp: 0.14)),
-                        Text(texto, textScaler: TextScaler.noScaling, style: letraMesa(53.8 * u, marinho)),
-                      ]),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => SizedBox(width: 625 * u, child: BotaoToon(texto, u: u, altura: 130, icone: seta ? Icons.arrow_upward_rounded : null, aoTocar: aoTocar, ocupado: ocupado));
 }
 
 /// Filtros TODAS / COMPRA / VENDA / OS DOIS.
@@ -353,22 +307,16 @@ class AbaMesa extends StatelessWidget {
   final Color apagado;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: PintorCaixa(
-          raio: raio * u,
-          larg: (ativa ? 4 : 5) * u,
-          borda: ativa ? const [Color(0xFFFADC89), Color(0xFFDC982B)] : azulBorda,
-          fundo: ativa ? ouroVivo : const [Color(0xFF213670), Color(0xFF1F336D)],
-          brilho: ativa ? const Color(0x99EAA52B) : null,
-          brilhoTam: 14 * u,
-          fio: ativa ? const Color(0xFFFFF0BC) : null,
-          linha: ativa ? const Color(0x55FFF0BC) : null,
-          recuo: 7 * u,
-          linhaLarg: 2.5 * u,
-        ),
+  Widget build(BuildContext context) => CaixaToon(
+        u: u,
+        raio: raio,
+        borda: 4,
+        volume: 5,
+        ouro: ativa,
+        fundo: ativa ? const [Color(0xFFFFCB4D), Color(0xFFF2A526)] : const [Color(0xFF274A78), Color(0xFF213F68)],
         child: SizedBox(
           height: altura * u,
-          child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 16 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, textScaler: TextScaler.noScaling, style: letraMesa(tam * u, ativa ? marinho : apagado))))),
+          child: Padding(padding: EdgeInsets.fromLTRB(16 * u, 0, 16 * u, 5 * u), child: Center(child: TextoToon(texto, tam: tam * u, cor: ativa ? Colors.white : apagado, contorno: ativa ? contornoMarrom : contornoAzul))),
         ),
       );
 }
@@ -393,76 +341,109 @@ extension CartaMesa on Map<String, dynamic> {
   bool get avisaQueda => this['direcao'] != null && this['direcao'] != 'compra';
 }
 
-/// O que aparece dentro da tela de um monitor. Desenhado em pontos da arte: [larg] x [alt].
+/// Um monitor da mesa, com a moldura do nível, em pontos da arte: [larg] x [alt] com a moldura. Os botões ficam na borda de baixo e passam dela.
 class TelaMonitor extends StatelessWidget {
   const TelaMonitor({super.key, required this.u, required this.carta, required this.larg, required this.alt, this.aoTrocar, this.aoEvoluir, this.aoAbrir});
   final double u, larg, alt;
   final Map<String, dynamic>? carta;
   final VoidCallback? aoTrocar, aoEvoluir, aoAbrir;
 
+  /// A grossura da moldura, e quanto os botões passam dela.
+  static const _m = 27.0, _passa = 12.0;
+
   @override
   Widget build(BuildContext context) {
-    final s = carta;
+    final s = carta, w = larg - 2 * _m, h = alt - 2 * _m, grande = larg > 600;
+    Widget em(double x, double y, double a, double b, Widget f) => Positioned(left: x * u, top: y * u, width: a * u, height: b * u, child: f);
+    final vidro = em(
+      _m - 4,
+      _m - 4,
+      w + 8,
+      h + 8,
+      Toque(
+        behavior: HitTestBehavior.opaque,
+        onTap: s == null ? aoTrocar : aoAbrir,
+        child: const VidroMonitor(),
+      ),
+    );
+    Widget moldura(int nivel) => Positioned.fill(child: MolduraNivel(key: ValueKey('nivel_$nivel'), nivel: nivel, e: 1.45 * u));
     if (s == null) {
-      return Pressionavel(
-        aoTocar: aoTrocar,
-        child: SizedBox(
-          width: larg * u,
-          height: alt * u,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(width: 74 * u, height: 74 * u, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ouroMesa, width: 4 * u)), child: Icon(Icons.add_rounded, color: ouroMesa, size: 54 * u)),
-            SizedBox(height: 16 * u),
-            Text('ESCOLHER SETUP', textScaler: TextScaler.noScaling, style: letraMesa(30 * u, cinzaAzul)),
-          ]),
-        ),
+      return SizedBox(
+        width: larg * u,
+        height: alt * u,
+        child: Stack(clipBehavior: Clip.none, children: [
+          vidro,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.add_circle_rounded, color: const Color(0xFFFFCB4D), size: 104 * u, shadows: letraToon(70 * u, contorno: contornoMarrom).shadows),
+                SizedBox(height: 10 * u),
+                SizedBox(width: (w - 30) * u, child: TextoToon('ESCOLHER SETUP', tam: 36 * u)),
+              ]),
+            ),
+          ),
+          moldura(1),
+        ]),
       );
     }
-    final pronta = s.pronta && aoEvoluir != null, pe = alt - 266; // o rodapé acompanha a altura da tela
-    final baixo = larg < 440, k = baixo ? 0.88 : 1.0; // nos monitores de baixo (de lado), as letras são menores
-    final larguraBarra = (baixo ? (pronta ? 155.0 : 195.0) : 202.0) - max(0, s.textoCopias.length - 5) * (baixo ? 36 : 26); // números maiores (292/280): a barra cede o lugar, para não entrar embaixo do botão
+    final nv = s.nivelMesa, pronta = s.pronta && aoEvoluir != null, escudo = grande ? 128.0 : 108.0, k = grande ? 1.0 : .88;
+    final info = alt - _m - (grande ? 88 : 84); // a linha das cópias e do lado, logo acima dos botões
+    final topo = _m + 60 * k, esc = min(w / (grande ? 471 : 417), (info - topo) / 150); // o gráfico ocupa de 35 a 185 na arte dele
+    final bt = grande ? 82.0 : 76.0, lb = pronta ? (grande ? 226.0 : 214.0) : (grande ? 250.0 : 232.0), vao = 14.0, x0 = (larg - (pronta ? 2 * lb + vao : lb)) / 2;
     return SizedBox(
       width: larg * u,
       height: alt * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        if (s.pronta) Positioned.fill(left: -13 * u, top: -12 * u, right: -14 * u, bottom: -12 * u, child: IgnorePointer(child: CustomPaint(painter: _LuzEvoluir(u)))),
-        Positioned.fill(child: Toque(behavior: HitTestBehavior.opaque, onTap: aoAbrir, child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: larg)))),
-        Positioned.fill(left: -17 * u, top: -15 * u, right: -17 * u, bottom: -15 * u, child: MolduraNivel(key: ValueKey('nivel_${s.nivelMesa}'), nivel: s.nivelMesa, e: 1.1 * u)),
-        TextoMesa(s.nomeMesa, u: u, x: 17, cap: 20, tam: 32.5 * k, larg: larg - 112),
-        TextoMesa('NÍVEL ${s.nivelMesa}', u: u, x: 17, cap: 180 + pe + (baixo ? 2 : 0), tam: 25.5 * k),
-        TextoMesa(s.textoAcerto, u: u, x: 17, cap: 206.5 + pe + (baixo ? 1 : 0), tam: 25 * k, peso: FontWeight.w400, cor: const Color(0xFFA6B2C9)),
-        Positioned(left: 17 * u, top: (235.5 + pe) * u, child: BarraCopiasMesa(u: u, frac: s.fracCopias, larg: larguraBarra, cheia: s.pronta || s.noMaximo)),
-        TextoMesa(s.textoCopias, u: u, x: 17 + larguraBarra + 11, cap: 233 + pe + (baixo ? 1.5 : 0), tam: 25 * k, peso: s.pronta || s.noMaximo ? FontWeight.w500 : FontWeight.w400, cor: s.pronta || s.noMaximo ? const Color(0xFFF5C050) : const Color(0xFFA6B2C9)),
-        Positioned(right: 15 * u, top: (pronta ? 156 : (baixo ? 205 : 208) + pe) * u, child: IgnorePointer(child: EtiquetaLado(s['direcao'] ?? 'compra', u: u, altura: 42 * (baixo ? 0.93 : 1), tam: 27.5 * k))),
-        if (pronta) Positioned(right: 15 * u, top: 208 * u, child: BotaoEvoluir(key: Key('evoluir_${s['id']}'), u: u, seta: true, altura: 44, tam: 26, larg: 145, aoTocar: aoEvoluir)),
+        if (s.pronta) Positioned.fill(left: 6 * u, top: 6 * u, right: 6 * u, bottom: 6 * u, child: IgnorePointer(child: CustomPaint(painter: _LuzEvoluir(u)))),
+        vidro,
+        em(_m + (w - (grande ? 471 : 417) * esc) / 2, topo + (info - topo - 150 * esc) / 2 - 35 * esc, (grande ? 471 : 417) * esc, 266 * esc, IgnorePointer(child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: grande ? 471 : 417)))),
+        moldura(nv),
+        em(escudo - 14, _m + 8 * k, larg - escudo - _m, 46 * k, IgnorePointer(child: TextoToon(s.nomeMesa, tam: 40 * k * u))),
+        em(-14, nv >= 5 ? -4 : -22, escudo, escudo * 1.1, IgnorePointer(child: EscudoNivel(key: Key('mesa_nivel_${s['id']}'), nivel: nv, faixa: nv, larg: escudo * u))),
+        em(_m + 14, info, w - 28, 40, IgnorePointer(
+          child: Row(children: [
+            SizedBox(width: 128 * k * u, height: 20 * u, child: BarraCopiasMesa(u: u, frac: s.fracCopias, larg: 128 * k, altura: 20, cheia: s.pronta || s.noMaximo)),
+            SizedBox(width: 8 * u),
+            Expanded(child: Align(alignment: Alignment.centerLeft, child: TextoToon(s.textoCopias, tam: 28 * u, cor: s.pronta || s.noMaximo ? ouroToon : const Color(0xFFD3E2F5), alinha: Alignment.centerLeft))),
+            EtiquetaLado(s['direcao'] ?? 'compra', u: u, altura: 38, tam: 25),
+          ]),
+        )),
         if (aoTrocar != null)
-          Positioned(
-            right: 2 * u,
-            top: 2 * u,
-            child: Tooltip(
-              message: 'Trocar setup',
-              child: Pressionavel(
-                key: Key('trocar_${s['id']}'),
-                aoTocar: aoTrocar,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16 * u, 9 * u, 9 * u, 18 * u),
-                  child: Container(
-                    width: 72 * u,
-                    height: 72 * u,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16 * u),
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDC78), Color(0xFFF0A92C)]),
-                      border: Border.all(color: const Color(0xFFFFF0BE), width: 3 * u),
-                      boxShadow: [BoxShadow(color: const Color(0xB3050B16), blurRadius: 9 * u, offset: Offset(0, 4 * u))],
-                    ),
-                    child: Icon(Icons.swap_horiz_rounded, size: 60 * u, color: const Color(0xFF14285C)),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          em(x0, alt - bt + _passa, lb, bt, Tooltip(message: 'Trocar setup', child: BotaoToon('TROCAR', key: Key('trocar_${s['id']}'), u: u, altura: bt, tam: 41, raio: 22, icone: Icons.cached_rounded, aoTocar: aoTrocar))),
+        if (pronta) em(x0 + lb + vao, alt - bt + _passa, lb, bt, BotaoToon('EVOLUIR', key: Key('evoluir_${s['id']}'), u: u, altura: bt, tam: 41, raio: 22, verde: true, icone: Icons.arrow_upward_rounded, aoTocar: aoEvoluir)),
       ]),
     );
   }
+}
+
+/// O vidro escuro do monitor, com a grade fina.
+class VidroMonitor extends StatelessWidget {
+  const VidroMonitor({super.key});
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(gradient: RadialGradient(radius: .9, colors: [Color(0xFF1F3A63), Color(0xFF14263F)])),
+        child: CustomPaint(painter: _GradeMonitor(), child: SizedBox.expand()),
+      );
+}
+
+/// A grade fina no vidro do monitor.
+class _GradeMonitor extends CustomPainter {
+  const _GradeMonitor();
+
+  @override
+  void paint(Canvas c, Size z) {
+    final p = Paint()..color = const Color(0x24659DCB)..strokeWidth = z.width * .0026;
+    for (var i = 1; i < 10; i++) {
+      c.drawLine(Offset(z.width * i / 10, 0), Offset(z.width * i / 10, z.height), p);
+    }
+    for (var y = z.width / 10; y < z.height; y += z.width / 10) {
+      c.drawLine(Offset(0, y), Offset(z.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GradeMonitor o) => false;
 }
 
 /// A luz dourada em volta do monitor cuja carta pode evoluir.

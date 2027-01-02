@@ -172,6 +172,33 @@ void main() {
     expect(find.textContaining('primeira partida online'), findsOneWidget);
   });
 
+  testWidgets('liga que a pessoa ainda não alcançou aparece desfocada; ao entrar (ou se já entrou e caiu), aparece de verdade', (t) async {
+    List<String> artes(String k) => [
+          for (final i in t.widgetList<Image>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(Image)))) ((i.image as AssetImage).assetName),
+        ];
+    await _mostra(t, _t(320, pegos: {100, 200, 300}));
+    expect(artes('liga_arena_1'), ['assets/liga/misterio/arena_prata.webp']);
+    expect(artes('liga_mundo_1').toSet(), {'assets/liga/misterio/mundo_prata.webp'});
+    expect(artes('liga_visual_400'), contains('assets/liga/misterio/cenario_liga_atum.webp'));
+    for (final d in [_t(420), _t(320, recorde: 450)]) {
+      await _mostra(t, d);
+      expect(artes('liga_arena_1'), ['assets/arena/prata.webp']);
+      expect(artes('liga_mundo_1').toSet(), {'assets/liga/mundo_prata.webp'});
+      expect(artes('liga_visual_400'), contains('assets/perfil/cenario_liga_atum.webp'));
+    }
+  });
+
+  testWidgets('todo mundo ocupa a largura inteira e a passagem entre dois deles não deixa buraco', (t) async {
+    for (final tela in [const Size(320, 568), const Size(390, 844), const Size(800, 1180)]) {
+      await _mostra(t, _t(320), tela: tela);
+      final cima = t.getRect(find.byKey(const Key('liga_mundo_1'))), baixo = t.getRect(find.byKey(const Key('liga_mundo_0')));
+      for (final e in find.descendant(of: find.byKey(const Key('liga_mundo_1')), matching: find.byType(Image)).evaluate()) {
+        expect(t.getSize(find.byWidget(e.widget).first).width, tela.width);
+      }
+      expect(cima.bottom, greaterThan(baixo.top + 400 * escalaArte(tela.width))); // um passa por cima do outro
+    }
+  });
+
   testWidgets('servidor antigo (sem o caminho): abre sem quebrar', (t) async {
     await _mostra(t, _t(150, antigo: true));
     expect(t.widget<Text>(find.byKey(const Key('liga_nome'))).data, 'LIGA SARDINHA');

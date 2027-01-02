@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -100,10 +101,13 @@ void main() {
 
   testWidgets('a mesa mostra as 3 cartas, a leitura e quantas podem evoluir', (t) async {
     await _abre(t, MesaTradeTela(api: _Api()));
-    expect(find.text('SETUPS 5/7'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mesa_biblioteca')), matching: find.text('5/7')), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const Key('mesa_prontas'))).data, '1');
-    for (final n in ['MARTELO', 'ENGOLFO DE ALTA', 'HARAMI DE ALTA', 'PLANO A VAI PARA A PARTIDA', 'AVISA ALTA: 3 SETUPS', 'AVISA QUEDA: 0 SETUPS', 'Sua mesa não avisa quedas.']) {
+    for (final n in ['MARTELO', 'ENGOLFO DE ALTA', 'HARAMI DE ALTA', 'PLANO A VAI PARA A PARTIDA', 'AVISA ALTA', 'AVISA QUEDA', 'Sua mesa não avisa quedas.']) {
       expect(find.text(n), findsOneWidget, reason: n);
+    }
+    for (final (k, n) in [('leitura_alta', '3 SETUPS'), ('leitura_queda', '0 SETUPS')]) {
+      expect(find.descendant(of: find.byKey(Key(k)), matching: find.text(n)), findsOneWidget, reason: k);
     }
     expect(find.byKey(const Key('evoluir_martelo')), findsOneWidget);
     expect(find.byKey(const Key('evoluir_engolfo_alta')), findsNothing);
@@ -111,12 +115,14 @@ void main() {
   });
 
   testWidgets('em tela alta os monitores crescem, sem sair da tela', (t) async {
-    double larg() => t.getSize(find.byType(TelaMonitor).first).width;
+    double alto() => t.getSize(find.byType(TelaMonitor).first).height;
     await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 600));
-    final baixa = larg();
+    final baixa = alto();
     await t.pumpWidget(const SizedBox());
     await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 740));
-    expect(larg(), greaterThan(baixa * 1.15));
+    expect(alto(), greaterThan(baixa * 1.15));
+    final lados = [for (final e in find.byType(TelaMonitor).evaluate()) t.getRect(find.byWidget(e.widget))];
+    expect(lados.map((r) => r.right).reduce(max) - lados.map((r) => r.left).reduce(min), greaterThan(390 * .92)); // os de baixo quase encostam nos lados
     for (final e in find.byType(TelaMonitor).evaluate()) {
       final r = t.getRect(find.byWidget(e.widget));
       expect(r.left >= 0 && r.right <= 390, isTrue, reason: '$r');
@@ -219,7 +225,7 @@ void main() {
     expect(find.byKey(const Key('evoluiu_maximo')), findsNothing);
     await _toca(t, find.byKey(const Key('evoluiu_ok')));
     expect(api.chamadas, ['/setups/evoluir {id: martelo}']);
-    expect(find.text('NÍVEL 4'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mesa_nivel_martelo')), matching: find.text('4')), findsOneWidget);
     expect(find.byKey(const Key('evoluir_martelo')), findsNothing);
     expect(find.byKey(const Key('mesa_prontas')), findsNothing);
   });
@@ -231,7 +237,7 @@ void main() {
     await _toca(t, find.byKey(const Key('evoluir_martelo')));
     expect(find.text('Ainda faltam cartas para evoluir.'), findsOneWidget);
     expect(find.byKey(const Key('evoluiu_nivel')), findsNothing);
-    expect(find.text('NÍVEL 3'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mesa_nivel_martelo')), matching: find.text('3')), findsOneWidget);
   });
 
   testWidgets('biblioteca: prontas na frente, filtro e cartas para descobrir', (t) async {

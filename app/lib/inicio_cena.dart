@@ -140,15 +140,23 @@ class CenaInicio extends StatelessWidget {
   /// O arco do emblema de agora até o da próxima liga, com os troféus no meio (faixa de 1125 x 345 que começa em 880 da arte).
   Widget _progresso(double v) {
     final prox = _div['prox'] as Map?, falta = (_div['falta'] as num?)?.toInt(), premios = (_comp['premios'] as num?)?.toInt() ?? 0;
-    Widget emblema(double cx, String id, bool apagado) {
-      final i = Image.asset('assets/liga/escudo_$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium);
-      return Positioned(left: (cx - 95) * v, top: 14 * v, width: 190 * v, height: 186 * v, child: apagado ? ColorFiltered(colorFilter: const ColorFilter.matrix([.17, .24, .06, 0, 18, .17, .25, .07, 0, 28, .17, .26, .08, 0, 36, 0, 0, 0, 1, 0]), child: i) : i);
-    }
+    // a próxima liga fica desfocada até a pessoa entrar nela na temporada (quem caiu já conhece)
+    final recorde = ((_comp['jogos'] as Map?)?[_comp['jogo']] as Map?)?['max'] as num?, misterio = prox != null && (recorde ?? _trofeus) < ((prox['min'] as num?) ?? double.infinity);
+    Widget emblema(double cx, String id, {bool misterio = false}) => Positioned(
+          left: (cx - 95) * v,
+          top: 14 * v,
+          width: 190 * v,
+          height: 186 * v,
+          child: Stack(alignment: Alignment.center, children: [
+            Positioned.fill(child: Image.asset('assets/liga/${misterio ? 'misterio/' : ''}escudo_$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+            if (misterio) Image.asset('assets/liga/cadeado.webp', key: const Key('home_prox_misterio'), height: 74 * v, filterQuality: FilterQuality.medium),
+          ]),
+        );
 
     return Stack(clipBehavior: Clip.none, children: [
       Positioned.fill(child: Conta(prox == null ? 1 : ((_div['pct'] as num?) ?? 0), tempo: const Duration(milliseconds: 1300), builder: (p) => CustomPaint(painter: _Arco(v, p)))),
-      emblema(124, '${_div['id'] ?? 'bronze'}', false),
-      if (prox != null) emblema(1000, '${prox['id'] ?? 'prata'}', true),
+      emblema(124, '${_div['id'] ?? 'bronze'}'),
+      if (prox != null) emblema(1000, '${prox['id'] ?? 'prata'}', misterio: misterio),
       Positioned(
         left: 442 * v,
         width: 241 * v,
