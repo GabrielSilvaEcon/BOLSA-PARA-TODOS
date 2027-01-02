@@ -10,6 +10,7 @@ import 'package:tickerhunters/barra.dart';
 import 'package:tickerhunters/cabecalho.dart' show CenarioTopo;
 import 'package:tickerhunters/personagem/cenario.dart' show MiniCenario;
 import 'package:tickerhunters/cofres.dart';
+import 'package:tickerhunters/corpo_inteiro.dart' show CorpoDanca;
 import 'package:tickerhunters/conta.dart';
 import 'package:tickerhunters/home.dart';
 import 'package:tickerhunters/som.dart';
@@ -159,6 +160,11 @@ void main() {
     expect(find.text('3 setups ativos'), findsOneWidget);
     expect(find.text('10.169'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('2/4')), findsOneWidget); // o diário e os dois de prêmio
+    // o avatar aparece com os ombros (e não só a cabeça), sem passar por cima do nome
+    final busto = find.descendant(of: find.byKey(const Key('home_avatar')), matching: find.byType(CorpoDanca));
+    expect(busto, findsOneWidget);
+    expect(t.getRect(busto).right, lessThan(t.getRect(find.byKey(const Key('home_ts'))).left + 12));
+    expect(t.getRect(busto).bottom, greaterThan(t.getRect(find.byKey(const Key('home_cenario'))).bottom)); // o corpo passa da prateleira, que o corta
     // de cima para baixo: jogador, Pass, arena, progresso da liga, os três botões e os três quadros
     Rect r(String k) => t.getRect(find.byKey(Key(k)));
     expect(r('home_passe').top, greaterThan(r('home_avatar').bottom));
