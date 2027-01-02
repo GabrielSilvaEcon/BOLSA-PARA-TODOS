@@ -219,11 +219,46 @@ def test_reta_final_so_conta_o_que_aconteceu_nos_ultimos_30s():
     n = 36
     s = n - int(round(TB.RETA_FINAL_S / TB.SEG_POR_CANDLE))                 # 12 candles finais
     velas = [{"c": 100.0 + i} for i in range(n)]
-    antes = {"direcao": "alta", "entrada": 100.0, "saida": 110.0, "i_entrada": 0, "i_saida": s - 2, "q": 10}       # fechou antes: nada
-    cruza = {"direcao": "alta", "entrada": 100.0, "saida": 135.0, "i_entrada": 0, "i_saida": n - 1, "q": 10}       # só o trecho final
-    dentro = {"direcao": "baixa", "entrada": 130.0, "saida": 132.0, "i_entrada": s + 2, "i_saida": s + 5, "q": 10}  # prejuízo também conta
+    antes = {"direcao": "alta", "entrada": 100.0, "saida": 110.0, "i_entrada": 0, "i_saida": s - 2, "q": 10, "pnl": 100.0}       # fechou antes: nada
+    cruza = {"direcao": "alta", "entrada": 100.0, "saida": 135.0, "i_entrada": 0, "i_saida": n - 1, "q": 10, "pnl": 350.0}       # só o trecho final
+    dentro = {"direcao": "baixa", "entrada": 130.0, "saida": 132.0, "i_entrada": s + 2, "i_saida": s + 5, "q": 10, "pnl": -20.0}  # prejuízo também conta
     rf = TB.reta_final_pnl([antes, cruza, dentro], velas, n)
     assert rf == (135.0 - velas[s - 1]["c"]) * 10 + (-(132.0 - 130.0) * 10)
+
+
+def test_reta_final_nunca_passa_do_dobro_do_resultado_nem_troca_o_sinal():
+    """Lucro de centavos não vira 9 no placar: o 2x é sobre o resultado da operação, e não sobre o vai e vem do preço."""
+    n = 36
+    s = n - int(round(TB.RETA_FINAL_S / TB.SEG_POR_CANDLE))
+
+    def rf(ref, entrada, saida, pnl, q=10):
+        velas = [{"c": ref if i == s - 1 else entrada} for i in range(n)]
+        return TB.reta_final_pnl([{"direcao": "alta", "entrada": entrada, "saida": saida, "i_entrada": 0, "i_saida": n - 1, "q": q, "pnl": pnl}], velas, n)
+    assert rf(99.0, 100.0, 100.03, .3) == .3                                  # perdia 10, recuperou: dobra os 0,30, e não a recuperação
+    assert rf(101.0, 100.0, 100.03, .3) == 0.0                                # ganhava 10 e devolveu: o lucro que sobrou fica como está
+    assert rf(101.0, 100.0, 99.97, -.3) == -.3                                # o prejuízo também só dobra até ele mesmo
+    assert rf(99.0, 100.0, 99.97, -.3) == 0.0
+    assert rf(100.5, 100.0, 101.0, 10.0) == 5.0                               # metade do lucro veio no fim: só ela vale 2x
+    assert rf(99.0, 100.0, 100.01, -.02) == 0.0                               # a taxa comeu o lucro: o placar também é prejuízo
+
+
+@pytest.mark.parametrize("semente,lado", [(7, "baixa"), (7, "alta"), (52, "baixa"), (1, "alta"), (16, "baixa"), (18, "baixa")])
+def test_partida_de_uma_operacao_termina_entre_o_lucro_e_o_dobro_dele(semente, lado):
+    cen = TD.demo_corrida("rapida", semente)
+    ult, pen = cen["candles"][-1], cen["candles"][-2]
+    ult.update(o=pen["c"], h=pen["c"], l=pen["c"], c=pen["c"])                # último preço parado: nada muda depois do último segundo
+    p = TB.nova_partida(cen, "15m", ["eu@x.com"], 1000.0, apostas={"eu@x.com": {"stake": 500.0, "pat": 10_000.0}}, corrida="rapida")
+    TB.salvar_estrategia(p, "eu@x.com", {"direcao": None, "tipo": "aguardar"}, None, 0, 1002.0)
+    TB.iniciar_replay(p, "eu@x.com", 1002.0)
+    TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a", "tipo": "mercado", "direcao": lado, "q": 10 ** 6}, 1007.1)
+    fim = 1002.0 + TB.cfg_de(p)["t_replay_s"]
+    vivo = TB.visao(p, cen, fim - .05, "eu@x.com")["mesa"]["placar_pct"]
+    TB.avancar(p, fim + 1, TD.por_id([cen]))
+    r = p["resultados"]["1:eu@x.com"]
+    lucro = r["fin"]["pnl"]
+    assert lucro != 0
+    assert min(lucro, 2 * lucro) - .011 <= r["pontos"] <= max(lucro, 2 * lucro) + .011
+    assert abs(vivo - TB.pct_total(p, "eu@x.com")) <= .011                    # o topo da mesa e o resultado continuam iguais
 
 
 def test_contas_da_partida_batem_com_um_extrato_independente(monkeypatch):
@@ -265,7 +300,11 @@ def test_contas_da_partida_batem_com_um_extrato_independente(monkeypatch):
         assert all(velas[i]["l"] - 1e-9 <= px <= velas[i]["h"] + 1e-9 for i, _, _, px in livro), semente
         levava = sum(lado * q for i, lado, q, _ in livro if i < s)
         final = sum(-lado * q * px for i, lado, q, px in livro if i >= s) - levava * velas[s - 1]["c"]
-        assert abs(TB.reta_final_pnl(tr, velas, n) - final) <= .011, semente
+        mov = TB.reta_final_movimentos(tr, velas, n)
+        assert abs(sum(mov) - final) <= .011, semente
+        for t, m in zip(tr, mov):                                            # o extra de cada operação fica entre zero e o resultado dela
+            x = TB.reta_final_pnl([t], velas, n)
+            assert min(0, t["pnl"]) - .006 <= x <= max(0, t["pnl"]) + .006 and (x == 0 or x * m > 0) and abs(x) <= abs(m) + .006, semente
         aumentou += any(len(t["lotes"]) > 1 and t["lotes"][-1][0] >= s for t in tr)
     assert aumentou > 20                                                     # o caso que errava está mesmo no sorteio
 
